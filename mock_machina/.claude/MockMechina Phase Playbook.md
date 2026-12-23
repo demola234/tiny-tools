@@ -4,26 +4,43 @@ Oct 5, 2026 · @Ademola Kolawole
 
 ## How to use this playbook
 
-This playbook plans MockMechina one phase at a time, in enough depth to start coding from it. Each phase is planned only after the previous one is reviewed, so later phases can learn from earlier ones. Phases 0 to 2, 4 and 5 are planned below; Phase 3 was planned in conversation and is built; Phases 5 to 9 are placeholders until their turn.
+This playbook plans MockMechina one phase at a time, in enough depth to start coding from it. Each phase is planned only after the previous one is reviewed, so later phases can learn from earlier ones. Phases 0 to 9 are built and released; Phase 3 was planned in conversation, so it has no section here. The Phase 9 follow-up and polish, Phase 9.5 and the roadmap after it are planned below.
 
 Every phase section answers the same questions: what it delivers and doesn't, which decisions must close first, the flows, what gets built and where, the tools and things we need, the build order, and how we know it's done.
 
-| Phase | Version | Delivers | Status |
+The "Phase version" column is the version each phase was planned under. Releases didn't follow it: phases were bundled into the releases in the last column.
+
+| Phase | Phase version | Delivers | Status | Released in |
+| --- | --- | --- | --- | --- |
+| 0 | – | Repo, data model, loader, frozen file format, CI | Built | 0.1.0 |
+| 1 | v0.1 | init, add, start, switchable states, hot reload | Built | 0.1.0 |
+| 2 | v0.2 | Schemas, lint, OpenAPI / Swagger / Postman | Built | 0.1.0 |
+| 3 | v0.3 | Diff, breaking changes, GitHub Action, verify, proxy | Built (`verify` became `diff --live`; recording left out); see [verification debt](#verification-debt) | 0.1.0 |
+| 4 | v0.4 | MCP server, AI draft and suggest | Built; see [verification debt](#verification-debt) | 0.1.0 |
+| 5 | v0.5 | Latency, faults, fake data, rules, CRUD | Built | 0.1.0 |
+| 6 | v0.6 | WebSocket, SSE, webhooks, GraphQL and gRPC | Built | 0.2.0 |
+| 7 | v0.7 | TUI, Docker, releases, HTTPS | Built; see [verification debt](#verification-debt) | 0.1.0 |
+| 8 | v0.8 | Control API and live events | Built | 0.2.0 |
+| 9 | v0.9 | Web dashboard, scenarios, coverage | Built; the Safari and Firefox checks didn't happen before release (see [verification debt](#verification-debt)) | 0.2.0 |
+| 9 follow-up | – | Small gaps against the mockup | Built; browser checks for its new checklist rows left | 0.2.1 (unreleased) |
+| 9 polish | – | Look and feel | Planned | 0.3.0 |
+| 9.5 | – | Hostable runtime | Planned | 0.3.x |
+
+Releases: 0.1.0 to 0.1.2 (2026-10-09) and 0.2.0 (2026-10-15, tag `mock_machina/v0.2.0`). `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
+
+Scope and ordering came from an implementation plan artifact (`claude.ai/code/artifact/780af24a…`). It could no longer be read on 2026-12-23, so this playbook is now the only source of truth for scope and order.
+
+### Verification debt
+
+Checks the phases left for a person to do. They were never done before the releases that included them. Clear them before the next release that touches their area, and tick them off here.
+
+| Phase | Check | Where it's described | Status |
 | --- | --- | --- | --- |
-| 0 | – | Repo, data model, loader, frozen file format, CI | Planned below |
-| 1 | v0.1 | init, add, start, switchable states, hot reload | Planned below |
-| 2 | v0.2 | Schemas, lint, OpenAPI / Swagger / Postman | Built; release left |
-| 3 | v0.3 | Diff, breaking changes, GitHub Action, verify, proxy | Built; manual checks left (`verify` became `diff --live`; recording left out) |
-| 4 | v0.4 | MCP server, AI draft and suggest | Built; manual checks left |
-| 5 | v0.5 | Latency, faults, fake data, rules, CRUD | Built; release left |
-| 6 | v0.6 | WebSocket, SSE, webhooks, GraphQL and gRPC | Built; ships in 0.2.0 |
-| 7 | v0.7 | TUI, Docker, releases, HTTPS | Built; release, Docker build and device checks left |
-| 8 | v0.8 | Control API and live events | Built; ships in 0.2.0 |
-| 9 | v0.9 | Web dashboard, scenarios, coverage | Built; ships in 0.2.0 after the Safari and Firefox checks |
-
-Phases 6, 8 and 9 ship together as 0.2.0: `CHANGELOG.md` keeps them under `[Unreleased]` until the release, and renaming that heading to `[0.2.0] - <date>` on `main` makes the release workflow tag it. A dry run on 2026-10-15 built every archive, the formula and the Scoop manifest, and the macOS arm64 binary served the dashboard.
-
-Scope and ordering come from the [implementation plan](https://claude.ai/code/artifact/780af24a-0683-4734-9dfd-ffda4546ab2a). When this playbook changes a decision, the plan is updated too.
+| 3 | The manual checks for diff, the GitHub Action and `diff --live` | Phase 3 was planned in conversation; re-derive them from `docs/diff.md` | Open |
+| 4 | ChatGPT connects to `mockmachina mcp --http` through a tunnel | Phase 4, build order task 11 | Open |
+| 7 | Device checks for HTTPS (iOS, Android, Flutter on Android) | `docs/https.md` | Open |
+| 7 | The multi-arch Docker image publishes on a release | Phase 7, build order task 3 | Open: check that the 0.2.0 image is on `ghcr.io` for amd64 and arm64 |
+| 9 | The dashboard browser checklist in Safari and Firefox, both themes, phone width | `docs/dashboard-checklist.md` (5 of 18 rows ticked, Chrome only) | Open |
 
 ## Phase 0: Foundations
 
@@ -1812,7 +1829,7 @@ states:
 
 ### Goal and scope
 
-A comparison with [the mockup](MockMechina%20Dashboard.html) on 2026-10-15 found features that a local mock can offer and Phase 9 left out. This follow-up builds the small ones: those that sit on what already exists. They ship in 0.2.0 with the rest of Phase 9.
+A comparison with [the mockup](MockMechina%20Dashboard.html) on 2026-10-15 found features that a local mock can offer and Phase 9 left out. This follow-up builds the small ones: those that sit on what already exists. They were meant to ship in 0.2.0, but 0.2.0 went out on 2026-10-15 without them, so they ship in **0.2.1**. Scope is unchanged.
 
 **In scope**
 
@@ -1862,14 +1879,14 @@ A comparison with [the mockup](MockMechina%20Dashboard.html) on 2026-10-15 found
 
 | # | Task | Done when | Status |
 | --- | --- | --- | --- |
-| 1 | Coverage cards and route bars | Golden file with each card and a bar | Planned |
-| 2 | Coverage actions: click to serve, Serve next unseen, Copy QA checklist | A click pins the state; next unseen pins the first one in order and names it; the checklist lists every unseen state | Planned |
-| 3 | Overview: contract status panel and an Errors filter | Golden file; the filter shows only error rows | Planned |
-| 4 | Routes pane: owners, webhooks, call count (`Memory.Calls`) | Golden file; the count follows requests and reset | Planned |
-| 5 | Scenarios: copy buttons, and Save current states (`config.SaveScenario`, `POST /__mockmachina/scenarios`, a form) | The file is written and lints clean; a taken name, a bad name and no pins are refused | Planned |
-| 6 | Data: Add an item (`POST /__mockmachina/collections/{name}`, a form) | The item is listed with an id; bad JSON and a duplicate id are refused | Planned |
-| 7 | Sidebar entries, API docs and the OpenAPI file | Docs show the current routes; the file downloads; a reload changes both | Planned |
-| 8 | Docs, changelog and checklist rows | `docs/dashboard.md` and `docs/control-api.md` cover every new action | Planned |
+| 1 | Coverage cards and route bars | Golden file with each card and a bar | Done (`3b0bc18`); `errorState` in `ops.go` applies G-1 to states. The JSON gains `unseen`, `error_served`, `error_total`, `routes_covered`, `routes_total` |
+| 2 | Coverage actions: click to serve, Serve next unseen, Copy QA checklist | A click pins the state; next unseen pins the first one in order and names it; the checklist lists every unseen state | Done (`faf5645`); `POST ui/coverage/pin` and `ui/coverage/next`, `POST /__mockmachina/coverage/next` (404 `nothing_unseen`). The checklist is a `<pre data-copy>` in a `<details>`, so no new script |
+| 3 | Overview: contract status panel and an Errors filter | Golden file; the filter shows only error rows | Done (`f68e1f5`); no status counts as draft (`Status.Effective`). The Errors tab filters the live stream with `events?filter=errors`, as Traffic does, so `app.js` didn't change |
+| 4 | Routes pane: owners, webhooks, call count (`Memory.Calls`) | Golden file; the count follows requests and reset | Done (`afef6d3`); `calls` and `owners` added to the routes JSON |
+| 5 | Scenarios: copy buttons, and Save current states (`config.SaveScenario`, `POST /__mockmachina/scenarios`, a form) | The file is written and lints clean; a taken name, a bad name and no pins are refused | Done (`4df84e3`); the file is linked into place (`os.Link`), so a racing save can't overwrite. Errors `no_pins`, `bad_name`, `exists`. Needs `Memory.Pins` |
+| 6 | Data: Add an item (`POST /__mockmachina/collections/{name}`, a form) | The item is listed with an id; bad JSON and a duplicate id are refused | Done (`14b1a4a`); `collection.insert` shared with the CRUD route; `Memory.AddItem` gives missing ids a random UUID. Errors `invalid_body`, `conflict` |
+| 7 | Sidebar entries, API docs and the OpenAPI file | Docs show the current routes; the file downloads; a reload changes both | Done (`9d47e6c`); `control/docs.go`. The archtest package map lets `control` import `docs` and `openapi`. The session cookie's path widened to `/__mockmachina/` so the docs open from another machine; the JSON API still ignores it |
+| 8 | Docs, changelog and checklist rows | `docs/dashboard.md` and `docs/control-api.md` cover every new action | Done; checklist rows 19–24 are new and not yet run in any browser |
 
 ## Roadmap after Phase 9: closing the gap with the mockup
 
@@ -1912,20 +1929,46 @@ The mockup spells the name "MockMechina" in places; the product is MockMachina.
 | New route, Draft an endpoint with AI | `mockmachina add` in a dialog; AI draft | 10; AI draft in 14 |
 | Environments, Deploy to cloud, custom domain, PR previews | Hosted mocks | Cloud |
 | Billing, plans, invoices, payment, Enterprise, Delete organization, audit log, access, approvals | Accounts and money | Cloud |
+| Alerts, notification bell, presence and typing, per-route discussion | Slack, Discord and email alerts; who's looking at a spec | Cloud (needs the realtime layer in the Cloud plan) |
+
+**Unscheduled.** Found in the mockup on 2026-12-23, with no phase yet. Each one names the phase it most likely belongs to; confirm or cut it when that phase is planned.
+
+| Mockup area | What it shows | Likely phase |
+| --- | --- | --- |
+| Routes | File responses: upload and download speed, a max size, "Replace file" | 10 (file format), 11 (runtime speeds) |
+| Routes | Lint problems shown live in the route editor | 10 |
+| Routes | Try it for WebSocket and gRPC: connect, send a message, send a ping, call a method | 11 |
+| Routes | Versions of a route | 13 (from git history); Cloud if it needs hosted history |
+| Traffic | Recordings hide personal data: emails, phone numbers and tokens are swapped for fakes | 12 (required before recordings can be committed) |
+| Coverage | Coverage across sessions ("plus QA sessions this week") | 12 or 13 (a coverage file); Cloud for team-wide coverage |
+| Scenarios | "Save current states" also saves the network profile | 11 (needs network profiles first) |
+| Import / Export | Generate a TypeScript client (`gen client`) | 10 or later; not yet decided whether it belongs in the product |
 
 ### Phases
 
 | Phase | Theme | Main work | Size |
 | --- | --- | --- | --- |
-| 9 follow-up | Small gaps | Already planned above | S |
-| 9 polish | Look and feel | Planned below; with the follow-up, it comes before the 0.2.0 release | M |
+| 9 follow-up | Small gaps | Already planned above; ships in 0.2.1 | S |
+| 9 polish | Look and feel | Planned below; ships in 0.3.0, because PL-4 changes how state chips behave. Also strips or labels cloud-only parts of the shipped UI, and clears the Phase 9 browser debt | M |
+| 9.5 | Hostable runtime | Planned below; ships in 0.3.x. Makes the binary safe to run on the internet: Docker self-hosting today, the Cloud plan's environment runtimes later | M |
 | 10 | Authoring in the browser | Edits that keep comments and layout (built on `config`'s existing writers: `add`, `add_state`, `SetActive`); New route, New state and Edit route details dialogs (status, latency, jitter, fault, headers, body); behaviours (pagination, rate limit) in the file format; editing Settings (`config.yaml`); Import and Export dialogs; editing collection items | L |
 | 11 | Runtime controls | A Serve toggle per route at runtime; network profiles (normal, slow 3G, flaky, offline) with a top-bar selector and `X-Mock-Network`; a side-effect-free render for the rendered preview; per-route traffic; a live view of WebSocket and SSE sessions | M |
 | 12 | Recording | Recording proxied responses as new states. The simulators (clock, fake OIDC server) were dropped on 2026-10-15 | M |
 | 13 | Team work in the repo | A Review view (`diff` against the base branch, lint, `diff --live` checks); "Since you last looked" from git history; feature specs in `.mockmachina/specs/` (viewer, then editor); `team.yaml` with people, roles and route-group owners, invites as a branch and a setup message; setup guides (connect your app, GitHub check, open on a phone with a QR code) and the onboarding checklist | L |
 | 14 | AI on the running mock | MCP tools for the control API (pin, reset, scenarios, coverage, traffic); "Suggest missing states" and "Draft an endpoint" in the dashboard as a hand-off to your assistant first, with an opt-in direct call to the Claude API later (`ANTHROPIC_API_KEY`, off by default); an optional AI explanation in the pull-request comment | M |
 
-Order, chosen on 2026-10-15: the follow-up and the polish, then release 0.2.0, then 10 (editing, the heart of the Routes page), then 11 and 14. 12 and 13 are independent. Each phase gets its own section in this playbook, with decisions and a build order, before any code.
+Order, chosen on 2026-10-15 and revised on 2026-12-23, after 0.2.0 had shipped without the follow-up and polish:
+
+| # | Work | Release |
+| --- | --- | --- |
+| 1 | Phase 9 follow-up | 0.2.1 |
+| 2 | Phase 9 polish, cloud-only parts of the UI stripped or labelled, Safari and Firefox checks | 0.3.0 |
+| 3 | Phase 9.5: hostable runtime | 0.3.x |
+| 4 | The decisions below, then Phase 10 (editing, the heart of the Routes page) | 0.4.0 |
+| 5 | Phases 11 and 14, in parallel | 0.5.0 |
+| 6 | Phases 12 and 13, independent | 0.6.0 and later |
+
+The Cloud plan's decisions can be settled alongside steps 4 to 6. Its first four phases (C1 to C4) need only Phase 9.5; C5 and C8 also need Phase 13. Each local phase gets its own section in this playbook, with decisions and a build order, before any code.
 
 ### Decisions to make before Phase 10
 
@@ -1937,7 +1980,7 @@ Order, chosen on 2026-10-15: the follow-up and the polish, then release 0.2.0, t
 
 ### Goal and scope
 
-Make the dashboard feel like the mockup, not only work like it. It comes before the 0.2.0 release, with the follow-up above.
+Make the dashboard feel like the mockup, not only work like it. It ships in 0.3.0, after the follow-up's 0.2.1. It's a minor release because PL-4 changes what clicking a state chip does.
 
 **In scope**
 
@@ -1957,6 +2000,13 @@ Make the dashboard feel like the mockup, not only work like it. It comes before 
 - **Settings:** a read-only view of the effective settings: host, ports, proxy, seed, locale, CORS, the control token's source (never its value), and the dashboard's theme. Editing comes in Phase 10.
 - **All the states:** in the Routes pane, a state chip also opens that state's details without pinning it. Tabs for Response, Rules and Webhooks, and a "Pin this state" button, as in the mockup.
 - **Visual pass against the mockup:** spacing, type sizes, colours of methods and statuses, card headers and empty states.
+- **Nothing from the cloud half:** the visual pass copies the mockup's look, not its cloud-only parts. Leave out:
+  - the bell, the organisation and project switcher, the user menu and the greeting by name;
+  - the "Verify on staging" card, presence avatars and the cloud chip;
+  - docs at a cloud URL.
+
+  Where a view needs a place for one of these later, it says what's coming and nothing more.
+- **Phase 9 verification debt:** run `docs/dashboard-checklist.md` in Safari and Firefox before 0.3.0 ships.
 
 **Out of scope**
 
@@ -1980,4 +2030,80 @@ Make the dashboard feel like the mockup, not only work like it. It comes before 
 | 3 | Phone layout: drawer, compact rows, pane and tables | Screenshots at 390 px for every view; no sideways scroll; the drawer works with the keyboard | Planned |
 | 4 | State tabs in the Routes pane (view, then pin) | Golden files for each tab; pinning still works; checklist updated | Planned |
 | 5 | Settings view | Golden file; the token's value never appears | Planned |
-| 6 | Visual pass against the mockup, side by side | Screenshots of each view next to the mockup's | Planned |
+| 6 | Visual pass against the mockup, side by side | Screenshots of each view next to the mockup's; no cloud-only element ships | Planned |
+| 7 | Browser checklist in Safari and Firefox, both themes, phone width | Every row of `docs/dashboard-checklist.md` ticked in all three browsers | Planned |
+
+## Phase 9.5: Hostable runtime
+
+### Goal and scope
+
+Make the `mockmachina` binary safe and practical to run on the internet. The Docker image already runs `start --host 0.0.0.0`, and the [Cloud plan](MockMachina%20Cloud%20Plan.md) runs one copy per hosted environment, but the server was built for one machine and its Wi-Fi. A review on 2026-12-23 found:
+
+- `internal/server/webhook.go` and `proxy.go` call any address a contract or template names, including loopback, private ranges and cloud metadata (`169.254.169.254`): server-side request forgery;
+- request bodies have no size limit (no `MaxBytesReader`), there's no inbound rate limit, and CRUD collections can grow without bound;
+- behind a proxy that handles TLS, the dashboard cookie loses `Secure`, because `ui_login.go` reads it from `req.TLS`, and the "this machine" check in `control.go` sees the proxy's address;
+- there's no health endpoint, `PORT` is ignored, and gRPC needs a second port, which one-port platforms such as Cloud Run don't offer;
+- "Make default" and the other actions that write files have nowhere to write when the contract comes from a deployed commit;
+- logs are plain lines, and there are no metrics to run a service or bill on;
+- HTML bodies are served as they are, which Cloud plan decision C-7 says public environments must block.
+
+Nothing here needs an account or the Cloud, and all of it is useful to anyone self-hosting the image today.
+
+**In scope**
+
+- **Outbound policy** for webhooks, the proxy and templated URLs:
+  - loopback, link-local, private and metadata addresses are refused by default when the host isn't loopback;
+  - the check runs at connect time, so DNS rebinding can't get round it;
+  - a flag or `config.yaml` setting allows chosen hosts or ranges.
+- **Inbound limits:**
+  - a maximum request body size;
+  - per-client rate limits;
+  - a cap on items per CRUD collection;
+  - read and write timeouts beyond today's `ReadHeaderTimeout`.
+
+  All have defaults, and all can be changed.
+- **Running behind a proxy:**
+  - trust `X-Forwarded-For` and `X-Forwarded-Proto` only from configured proxies;
+  - the Secure cookie and the "this machine" check use them.
+- **Platform basics:**
+  - `GET /__mockmachina/healthz`;
+  - `PORT` honoured when `--port` isn't given;
+  - gRPC served on the HTTP port (HTTP/2 without TLS) when asked.
+- **Hosted mode:** a switch that turns off every action that writes files (Make default, `persist: true`, and later Save current states and Phase 10's editors). Turned-off actions answer with a clear problem, and the dashboard hides their buttons.
+- **Logs and metrics:**
+  - JSON logs through `log/slog` (`--log-format json`);
+  - request counts and durations by route and status, on a metrics endpoint under the control API's access rules.
+- **HTML bodies:** a setting that refuses `text/html` responses. Hosted mode turns it on.
+
+**Out of scope**
+
+- Accounts, deploys, routing between environments, TLS certificates for public domains: Cloud plan phases C1 to C4.
+- Saving runtime state across restarts (pins, CRUD data, coverage). This is Cloud decision C-1's question; decide it there first.
+
+### Decisions to close first
+
+| # | Question | Options | Recommendation |
+| --- | --- | --- | --- |
+| H-1 | When the outbound policy applies | Always / only off loopback / only in hosted mode | Off loopback, and always in hosted mode. On a laptop, webhooks to `localhost` are the normal case and must keep working |
+| H-2 | Name and shape of hosted mode | `--hosted` flag / `MOCKMACHINA_HOSTED` / `config.yaml` | A flag with an environment variable, never `config.yaml`: the contract's author shouldn't be able to turn safety off for whoever hosts it |
+| H-3 | Default limits | Body size, rate, collection size | 1 MB bodies, 50 requests a second per client with bursts of 100, 1,000 items per collection; all configurable |
+| H-4 | gRPC on one port | Always / opt-in | Opt in with a separate flag (`--grpc-shared`), not `--grpc-port 0`, because port 0 already means "any free port" (the start tests use it). Nothing changes for people using the two-port setup today |
+| H-5 | Metrics format | Prometheus text / OpenTelemetry / JSON | Prometheus text, written by hand without the client library, to keep the binary small |
+
+### Build order
+
+| # | Task | Done when | Status |
+| --- | --- | --- | --- |
+| 1 | Outbound policy: a guarded `net.Dialer` (`Control` hook) shared by webhooks and the proxy, plus an allow list | Tests: webhook and proxy to `127.0.0.1`, `10.0.0.1`, `169.254.169.254` and a name that resolves to loopback are refused off loopback and allowed on it; allowed hosts pass | Planned |
+| 2 | Inbound limits: body size, rate limit, collection cap, timeouts | Tests: an oversized body gets 413, a burst gets 429 with `Retry-After`, the 1,001st POST is refused with a problem | Planned |
+| 3 | Trusted proxies: forwarded headers feed the Secure cookie and the "this machine" check | Tests: with a trusted proxy, `X-Forwarded-Proto: https` sets `Secure`; an untrusted sender's headers are ignored | Planned |
+| 4 | `healthz`, `PORT`, gRPC on the HTTP port | Tests: `healthz` answers 200 before and after a reload; `PORT=8080` listens there; a gRPC call works on the HTTP port | Planned |
+| 5 | Hosted mode: write actions off, HTML refused, outbound policy on | Tests: every writing endpoint answers a problem; golden files show no write buttons; an HTML state is refused | Planned |
+| 6 | `slog` JSON logs and the metrics endpoint | Golden log line; metrics follow requests and reset | Planned |
+| 7 | Docs (`docs/install.md` Docker section, a new "Hosting" page, `control-api.md`), changelog, Dockerfile defaults | The Docker image's `CMD` documents hosted mode; docs examples are run by the doc test | Planned |
+
+### Tests, exit criteria and risks
+
+- **Exit:** the Docker image runs with hosted mode behind a TLS-handling proxy. Webhooks can't reach private addresses, the dashboard works over HTTPS with a Secure cookie, and limits and metrics behave as above. Everything is covered by Go tests under `-race`.
+- **Risk: the outbound policy breaks local setups.** H-1 keeps loopback unrestricted. The policy's error names the setting that allows the host.
+- **Risk: rate limits get in the way of load tests against the mock.** The limits are configurable, and a value of 0 turns them off.

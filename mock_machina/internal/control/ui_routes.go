@@ -22,6 +22,7 @@ type routeFilter struct {
 	Q        string
 	Protocol string
 	Group    string
+	Status   string
 }
 
 type protocolTab struct {
@@ -62,7 +63,17 @@ type stateDetail struct {
 	BodyNote    string
 }
 
+type webhookView struct {
+	Method  string
+	URL     string
+	After   string
+	Retries int
+}
+
 type routePane struct {
+	Owners    *ownersView
+	Calls     int
+	Webhooks  []webhookView
 	ID        string
 	Method    string
 	Path      string
@@ -100,6 +111,9 @@ func (f routeFilter) matches(r *model.Route) bool {
 	if f.Group != "" && r.Group != f.Group {
 		return false
 	}
+	if f.Status != "" && string(r.Status.Effective()) != f.Status {
+		return false
+	}
 	if f.Protocol != "" && protocol(r.Method) != f.Protocol {
 		return false
 	}
@@ -119,7 +133,7 @@ func (a *API) serving(r *model.Route) (state, note string) {
 
 func (a *API) routesPage(req *http.Request, current string) routesPage {
 	p := a.project.Load()
-	f := routeFilter{Q: req.FormValue("q"), Protocol: req.FormValue("protocol"), Group: req.FormValue("group")}
+	f := routeFilter{Q: req.FormValue("q"), Protocol: req.FormValue("protocol"), Group: req.FormValue("group"), Status: req.FormValue("status")}
 	rp := routesPage{page: a.page(req, "Routes"), Filter: f}
 	present := map[string]bool{}
 	for _, r := range p.Routes {
@@ -243,6 +257,7 @@ func (a *API) pane(req *http.Request, r *model.Route) *routePane {
 	p := &routePane{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation, Summary: r.Summary,
 		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, r),
+		Owners: owners(r), Calls: a.opts.Memory.Calls(r.ID),
 	}
 	for _, s := range r.States {
 		p.Chips = append(p.Chips, stateChip{Name: s.Name, Code: chipCode(r, s.State), Current: s.Name == served})
@@ -252,6 +267,15 @@ func (a *API) pane(req *http.Request, r *model.Route) *routePane {
 		shown = r.Active
 	}
 	p.Shown = detail(r, shown)
+	if st, ok := r.States.Get(shown); ok {
+		for _, h := range st.Webhooks {
+			wv := webhookView{Method: h.Method, URL: h.URL, Retries: h.Retries}
+			if h.After > 0 {
+				wv.After = h.After.String()
+			}
+			p.Webhooks = append(p.Webhooks, wv)
+		}
+	}
 	for _, rule := range r.Rules {
 		p.Rules = append(p.Rules, describeRule(rule))
 	}

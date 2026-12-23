@@ -177,7 +177,7 @@ func TestPin(t *testing.T) {
 		t.Errorf("mock after pin = %d, want 204", s)
 	}
 	code, got = f.call(t, "DELETE", "/__mockmachina/routes/users.list/state", "", nil)
-	if diff := cmp.Diff(listRoute, got); code != 200 || diff != "" {
+	if diff := cmp.Diff(with(listRoute, "calls", float64(1)), got); code != 200 || diff != "" {
 		t.Errorf("DELETE state = %d (-want +got):\n%s", code, diff)
 	}
 	if s := f.mockStatus(t); s != 200 {
@@ -252,9 +252,9 @@ func TestUnknownEndpoint(t *testing.T) {
 	want := map[string]any{"error": "not_found", "endpoints": []any{
 		"GET /__mockmachina/routes", "GET /__mockmachina/routes/{id}", "PUT /__mockmachina/routes/{id}/state",
 		"DELETE /__mockmachina/routes/{id}/state", "POST /__mockmachina/reset", "GET /__mockmachina/events",
-		"GET /__mockmachina/requests", "GET /__mockmachina/coverage",
-		"GET /__mockmachina/collections", "GET /__mockmachina/collections/{name}", "DELETE /__mockmachina/collections/{name}/{id}",
-		"GET /__mockmachina/scenarios", "POST /__mockmachina/scenarios/{name}/apply",
+		"GET /__mockmachina/requests", "GET /__mockmachina/coverage", "POST /__mockmachina/coverage/next",
+		"GET /__mockmachina/collections", "GET /__mockmachina/collections/{name}", "POST /__mockmachina/collections/{name}", "DELETE /__mockmachina/collections/{name}/{id}",
+		"GET /__mockmachina/scenarios", "POST /__mockmachina/scenarios", "POST /__mockmachina/scenarios/{name}/apply",
 	}}
 	if diff := cmp.Diff(want, got); code != 404 || diff != "" {
 		t.Errorf("code %d (-want +got):\n%s", code, diff)
@@ -392,7 +392,7 @@ func TestCoverage(t *testing.T) {
 
 	f := newFixture(t, "")
 	_, got := f.call(t, "GET", "/__mockmachina/coverage", "", nil)
-	want := map[string]any{"served": float64(0), "total": float64(2), "percent": float64(0), "routes": []any{
+	want := map[string]any{"served": float64(0), "total": float64(2), "percent": float64(0), "unseen": float64(2), "error_served": float64(0), "error_total": float64(0), "routes_covered": float64(0), "routes_total": float64(1), "routes": []any{
 		map[string]any{"id": "users.list", "method": "GET", "path": "/users", "served": []any{}, "unserved": []any{"full", "empty"}},
 	}}
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -401,11 +401,40 @@ func TestCoverage(t *testing.T) {
 
 	f.mockStatus(t)
 	code, got := f.call(t, "GET", "/__mockmachina/coverage", "", nil)
-	want = map[string]any{"served": float64(1), "total": float64(2), "percent": float64(50), "routes": []any{
+	want = map[string]any{"served": float64(1), "total": float64(2), "percent": float64(50), "unseen": float64(1), "error_served": float64(0), "error_total": float64(0), "routes_covered": float64(0), "routes_total": float64(1), "routes": []any{
 		map[string]any{"id": "users.list", "method": "GET", "path": "/users", "served": []any{"full"}, "unserved": []any{"empty"}},
 	}}
 	if diff := cmp.Diff(want, got); code != 200 || diff != "" {
 		t.Errorf("after GET /users = %d (-want +got):\n%s", code, diff)
+	}
+}
+
+func TestCoverage_Summary(t *testing.T) {
+	t.Parallel()
+
+	f := newFixtureWith(t, "", map[string]string{"routes/users.yaml": `list:
+  route: GET /users
+  active: full
+  states:
+    full: { body: [] }
+    broken: { status: 500 }
+    slow: { fault: { type: reset } }
+ping:
+  route: GET /ping
+  states:
+    ok: { body: { msg: pong } }
+`})
+	f.mem.Pin("users.list", "broken")
+	f.mockStatus(t)
+	rec := httptest.NewRecorder()
+	f.mock.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), "GET", "/ping", nil))
+	_, got := f.call(t, "GET", "/__mockmachina/coverage", "", nil)
+	for k, want := range map[string]float64{
+		"served": 2, "total": 4, "unseen": 2, "error_served": 1, "error_total": 2, "routes_covered": 1, "routes_total": 2,
+	} {
+		if got[k] != want {
+			t.Errorf("%s = %v, want %v", k, got[k], want)
+		}
 	}
 }
 

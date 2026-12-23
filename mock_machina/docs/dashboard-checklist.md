@@ -31,5 +31,11 @@ Open `http://localhost:4001/__mockmachina/ui/` and work through the list in each
 | 16 | Everything above works with the keyboard alone | | | |
 | 17 | The browser console shows no errors and no Content Security Policy violations | ✓ | | |
 | 18 | From another device, with `start --host 0.0.0.0`: the sign-in page refuses a wrong token, accepts the right one, and the dashboard works | ✓ | | |
+| 19 | Overview: the contract status panel counts routes by status and each links to a filtered Routes list; the Errors tab shows only error rows, live too | | | |
+| 20 | Routes: the pane shows owners, the call count (it goes up with a `curl` and back to 0 after reset) and the shown state's webhooks | | | |
+| 21 | Coverage: the four cards match the rows; clicking a grey state pins it; "Serve next unseen" names the state it pinned; "Copy QA checklist" copies the gaps | | | |
+| 22 | Scenarios: "Save current states" writes `scenarios/<name>.yaml` (`git status`) and its card appears without reloading; a taken name is refused and keeps what was typed; each card's commands copy | | | |
+| 23 | Data: "Add an item" adds to `curl localhost:4001/cart/items`; bad JSON and a duplicate id are refused | | | |
+| 24 | Sidebar: Search and Shortcuts open their dialogs; API docs opens Swagger UI with the current routes, and `/__mockmachina/openapi.yaml` downloads; both also open from another device after signing in | | | |
 
 The ✓ marks are from headless Chrome driven over the DevTools protocol on 2026-10-15.

@@ -10,6 +10,8 @@ import (
 	"path"
 	"strconv"
 	"strings"
+
+	"github.com/demola234/tiny-tools/mock_machina/internal/model"
 )
 
 const (
@@ -54,12 +56,16 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("GET "+uiPrefix+"data", a.dataView)
 	a.mux.HandleFunc("GET "+uiPrefix+"data/{name}", a.dataView)
 	a.mux.HandleFunc("POST "+uiPrefix+"data/{name}/{id}/delete", a.deleteFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"data/{name}/add", a.addFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"reset", a.resetFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"scenarios", a.scenariosPage)
 	a.mux.HandleFunc("GET "+uiPrefix+"coverage", a.coveragePage)
+	a.mux.HandleFunc("POST "+uiPrefix+"coverage/pin", a.coveragePinFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"coverage/next", a.coverageNextFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"palette", a.palette)
 	a.mux.HandleFunc("POST "+uiPrefix+"login", a.login)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios/{name}/apply", a.applyFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"scenarios", a.saveScenarioFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"events", a.uiEvents)
 	a.mux.HandleFunc("GET "+uiPrefix+"routes", a.routesView)
 	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}", a.routeView)
@@ -94,6 +100,7 @@ type groupItem struct {
 
 type page struct {
 	Base   string
+	Docs   string
 	Self   string
 	Events string
 	Name   string
@@ -107,16 +114,13 @@ type page struct {
 
 func (a *API) page(req *http.Request, title string) page {
 	p := a.project.Load()
-	name := a.opts.Name
-	if name == "" {
-		name = "MockMachina"
-	}
+	name := a.name()
 	total, _ := a.events.counts()
 	counts := []string{
 		"", strconv.Itoa(len(p.Routes)), strconv.Itoa(total), strconv.Itoa(len(a.collectionViews())),
 		strconv.Itoa(len(p.Scenarios)), strconv.Itoa(a.coverageView().Percent) + "%",
 	}
-	pg := page{Base: uiPrefix, Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
+	pg := page{Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
 	for i, v := range views {
 		pg.Nav = append(pg.Nav, navItem{Label: v.label, Href: uiPrefix + v.path, Count: counts[i], Current: v.label == title})
 	}
@@ -165,6 +169,12 @@ type pinView struct {
 	State  string
 }
 
+type statusCount struct {
+	Status string
+	Label  string
+	Count  int
+}
+
 type overviewPage struct {
 	page
 	Routes   int
@@ -173,21 +183,47 @@ type overviewPage struct {
 	Coverage coverageView
 	Scenario string
 	Pins     []pinView
+	Statuses []statusCount
+	Filters  []filterTab
 	Rows     []trafficRow
+}
+
+var statusLabels = map[model.Status]string{
+	model.StatusDraft: "Draft", model.StatusAgreed: "Agreed", model.StatusImplemented: "Implemented", model.StatusDeprecated: "Deprecated",
 }
 
 func (a *API) overviewPage(w http.ResponseWriter, req *http.Request) {
 	p := a.project.Load()
+	filter := ""
+	if req.FormValue("filter") == "errors" {
+		filter = "errors"
+	}
 	op := overviewPage{page: a.page(req, "Overview"), Routes: len(p.Routes), Coverage: a.coverageView(), Scenario: a.opts.Memory.Applied()}
 	op.Requests, op.Errors = a.events.counts()
+	op.Filters = []filterTab{
+		{Href: uiPrefix, Label: "All", Current: filter == ""},
+		{Href: uiPrefix + "?filter=errors", Label: "Errors", Current: filter == "errors"},
+	}
+	if filter != "" {
+		op.Events += "?filter=" + filter
+	}
+	counts := map[model.Status]int{}
 	for _, r := range p.Routes {
+		counts[r.Status.Effective()]++
 		if state, ok := a.opts.Memory.Pinned(r.ID); ok {
 			op.Pins = append(op.Pins, pinView{ID: r.ID, Method: string(r.Method), Path: r.Path, State: state})
 		}
 	}
-	recent := a.events.recent()
-	for _, e := range recent[:min(len(recent), overviewRows)] {
-		op.Rows = append(op.Rows, rowFor(e))
+	for _, s := range model.Statuses() {
+		op.Statuses = append(op.Statuses, statusCount{Status: string(s), Label: statusLabels[s], Count: counts[s]})
+	}
+	for _, e := range a.events.recent() {
+		if len(op.Rows) == overviewRows {
+			break
+		}
+		if keep(filter, e) {
+			op.Rows = append(op.Rows, rowFor(e))
+		}
 	}
 	render(w, "overview", http.StatusOK, op)
 }

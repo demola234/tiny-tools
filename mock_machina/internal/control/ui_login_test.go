@@ -36,7 +36,7 @@ func TestUILogin(t *testing.T) {
 	if rec.Code != 303 || rec.Header().Get("Location") != "/__mockmachina/ui/" {
 		t.Fatalf("right token = %d, Location %q", rec.Code, rec.Header().Get("Location"))
 	}
-	for _, part := range []string{"mockmachina_token=s3cret", "Path=/__mockmachina/ui/", "HttpOnly", "SameSite=Strict"} {
+	for _, part := range []string{"mockmachina_token=s3cret", "Path=/__mockmachina/;", "HttpOnly", "SameSite=Strict"} {
 		if !strings.Contains(cookie, part) {
 			t.Errorf("cookie %q has no %s", cookie, part)
 		}
@@ -58,6 +58,15 @@ func TestUILogin_Cookie(t *testing.T) {
 	wrong := map[string]string{"RemoteAddr": elsewhere, "Cookie": "mockmachina_token=nope"}
 	if rec := f.raw(t, "GET", "/__mockmachina/ui/", "", wrong); rec.Code != 401 {
 		t.Errorf("dashboard with a wrong cookie = %d", rec.Code)
+	}
+	if rec := f.raw(t, "GET", "/__mockmachina/docs/", "", withCookie); rec.Code != 200 {
+		t.Errorf("API docs with the cookie = %d", rec.Code)
+	}
+	if rec := f.raw(t, "GET", "/__mockmachina/openapi.yaml", "", withCookie); rec.Code != 200 {
+		t.Errorf("OpenAPI file with the cookie = %d", rec.Code)
+	}
+	if rec := f.raw(t, "GET", "/__mockmachina/docs/", "", away); rec.Code != 401 || !strings.Contains(rec.Body.String(), "<form") {
+		t.Errorf("API docs without the cookie = %d, want the sign-in page", rec.Code)
 	}
 	if rec := f.raw(t, "GET", "/__mockmachina/ui/static/style.css", "", away); rec.Code != 200 {
 		t.Errorf("static file from another machine = %d", rec.Code)

@@ -33,6 +33,14 @@
 <code class="endpoint">{{.}}</code>
 {{- end}}
 </p>
+<details class="add-item"{{if $.Draft}} open{{end}}>
+<summary>Add an item</summary>
+<form class="stack-form" hx-post="{{$.Base}}data/{{.Name}}/add" hx-target="#data" hx-select="#data" hx-swap="outerHTML">
+<label>JSON, as your app would POST it. Leave out <code>{{.IDField}}</code> to get one made for you.
+<textarea name="item" rows="4" required spellcheck="false" placeholder="{&#34;sku&#34;: &#34;TEE&#34;, &#34;qty&#34;: 1}">{{$.Draft}}</textarea></label>
+<button type="submit" class="button primary">Add</button>
+</form>
+</details>
 {{- if .Rows}}
 <div class="table-wrap">
 <table class="items">

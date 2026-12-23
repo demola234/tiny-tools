@@ -2,10 +2,14 @@ package control
 
 import (
 	"encoding/json"
+	"errors"
+	"maps"
 	"net/http"
+	"slices"
 
 	"github.com/demola234/tiny-tools/mock_machina/internal/config"
 	"github.com/demola234/tiny-tools/mock_machina/internal/model"
+	"github.com/demola234/tiny-tools/mock_machina/internal/server"
 )
 
 type failure struct {
@@ -16,14 +20,28 @@ type failure struct {
 func (f *failure) writeJSON(w http.ResponseWriter) { writeJSON(w, f.status, f.body) }
 
 type routeView struct {
-	ID        string   `json:"id"`
-	Method    string   `json:"method"`
-	Path      string   `json:"path"`
-	Operation string   `json:"operation,omitempty"`
-	Mode      string   `json:"mode"`
-	Active    string   `json:"active"`
-	States    []string `json:"states"`
-	Pinned    string   `json:"pinned,omitempty"`
+	ID        string      `json:"id"`
+	Method    string      `json:"method"`
+	Path      string      `json:"path"`
+	Operation string      `json:"operation,omitempty"`
+	Mode      string      `json:"mode"`
+	Active    string      `json:"active"`
+	States    []string    `json:"states"`
+	Pinned    string      `json:"pinned,omitempty"`
+	Calls     int         `json:"calls,omitempty"`
+	Owners    *ownersView `json:"owners,omitempty"`
+}
+
+type ownersView struct {
+	Backend  []string `json:"backend,omitempty"`
+	Frontend []string `json:"frontend,omitempty"`
+}
+
+func owners(r *model.Route) *ownersView {
+	if r.Owners.IsZero() {
+		return nil
+	}
+	return &ownersView{Backend: r.Owners.Backend, Frontend: r.Owners.Frontend}
 }
 
 func (a *API) view(r *model.Route) routeView {
@@ -31,6 +49,7 @@ func (a *API) view(r *model.Route) routeView {
 	return routeView{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation,
 		Mode: string(r.Mode), Active: r.Active, States: r.States.Names(), Pinned: pinned,
+		Calls: a.opts.Memory.Calls(r.ID), Owners: owners(r),
 	}
 }
 
@@ -111,32 +130,81 @@ type routeCoverage struct {
 }
 
 type coverageView struct {
-	Served  int             `json:"served"`
-	Total   int             `json:"total"`
-	Percent int             `json:"percent"`
-	Routes  []routeCoverage `json:"routes"`
+	Served        int             `json:"served"`
+	Total         int             `json:"total"`
+	Percent       int             `json:"percent"`
+	Unseen        int             `json:"unseen"`
+	ErrorServed   int             `json:"error_served"`
+	ErrorTotal    int             `json:"error_total"`
+	RoutesCovered int             `json:"routes_covered"`
+	RoutesTotal   int             `json:"routes_total"`
+	Routes        []routeCoverage `json:"routes"`
+}
+
+// errorState reports whether a state answers with an error: a status of 400
+// or above, a gRPC code other than OK, or a fault. It's the same test the
+// request counts use, applied to the state instead of a request.
+func errorState(st *model.State) bool {
+	return st.Status >= 400 || st.GRPC.Code != "" && st.GRPC.Code != "OK" || st.Fault != nil
 }
 
 func (a *API) coverageView() coverageView {
 	rs := a.project.Load().Routes
-	v := coverageView{Routes: make([]routeCoverage, len(rs))}
+	v := coverageView{Routes: make([]routeCoverage, len(rs)), RoutesTotal: len(rs)}
 	for i, r := range rs {
-		rc := routeCoverage{ID: r.ID, Method: string(r.Method), Path: r.Path, Served: []string{}, Unserved: []string{}}
-		for _, name := range r.States.Names() {
-			if a.opts.Memory.Served(r.ID, name) {
-				rc.Served = append(rc.Served, name)
-			} else {
-				rc.Unserved = append(rc.Unserved, name)
-			}
-		}
+		rc := a.routeCoverage(r, &v)
 		v.Served += len(rc.Served)
 		v.Total += len(rc.Served) + len(rc.Unserved)
+		if len(rc.Unserved) == 0 {
+			v.RoutesCovered++
+		}
 		v.Routes[i] = rc
 	}
+	v.Unseen = v.Total - v.Served
 	if v.Total > 0 {
 		v.Percent = v.Served * 100 / v.Total
 	}
 	return v
+}
+
+type unseenView struct {
+	Route string `json:"route"`
+	State string `json:"state"`
+}
+
+// serveNextUnseen pins the first state nobody has seen yet: routes in id
+// order, then states in file order (G-2). Other pins stay as they are.
+func (a *API) serveNextUnseen() (unseenView, *failure) {
+	for _, r := range a.project.Load().Routes {
+		for _, name := range r.States.Names() {
+			if !a.opts.Memory.Served(r.ID, name) {
+				a.opts.Memory.Pin(r.ID, name)
+				return unseenView{Route: r.ID, State: name}, nil
+			}
+		}
+	}
+	return unseenView{}, &failure{http.StatusNotFound, problem{Error: "nothing_unseen", Detail: "every state has been served; reset to start again"}}
+}
+
+// routeCoverage lists one route's served and unserved states, and adds its
+// error states to v's error counts.
+func (a *API) routeCoverage(r *model.Route, v *coverageView) routeCoverage {
+	rc := routeCoverage{ID: r.ID, Method: string(r.Method), Path: r.Path, Served: []string{}, Unserved: []string{}}
+	for _, s := range r.States {
+		served := a.opts.Memory.Served(r.ID, s.Name)
+		if served {
+			rc.Served = append(rc.Served, s.Name)
+		} else {
+			rc.Unserved = append(rc.Unserved, s.Name)
+		}
+		if errorState(s.State) {
+			v.ErrorTotal++
+			if served {
+				v.ErrorServed++
+			}
+		}
+	}
+	return rc
 }
 
 type crudCollection struct {
@@ -210,6 +278,22 @@ func (a *API) collectionDetail(name string) (collectionDetail, *failure) {
 	return collectionDetail{viewCollection(c, len(items)), items}, nil
 }
 
+func (a *API) addItem(name string, body []byte) (json.RawMessage, *failure) {
+	c, f := a.lookupCollection(name)
+	if f != nil {
+		return nil, f
+	}
+	item, err := a.opts.Memory.AddItem(c.cfg, body)
+	switch {
+	case err == nil:
+		return item, nil
+	case errors.Is(err, server.ErrConflict):
+		return nil, &failure{http.StatusConflict, problem{Error: "conflict", Collection: c.cfg.Collection, Detail: err.Error()}}
+	default:
+		return nil, &failure{http.StatusBadRequest, problem{Error: "invalid_body", Collection: c.cfg.Collection, Detail: "send one JSON object, like {\"sku\": \"TEE\"}"}}
+	}
+}
+
 func (a *API) removeItem(name, id string) *failure {
 	c, f := a.lookupCollection(name)
 	if f != nil {
@@ -263,4 +347,33 @@ func (a *API) applyScenario(name string) (scenariosView, *failure) {
 	}
 	a.opts.Memory.Apply(s.Name, s.States)
 	return a.scenariosView(), nil
+}
+
+type savedScenario struct {
+	Name   string `json:"name"`
+	File   string `json:"file"`
+	States int    `json:"states"`
+}
+
+// saveScenario writes the current pins to scenarios/<name>.yaml (G-3). The
+// file reaches the project through the next hot reload, like any other edit.
+func (a *API) saveScenario(name, title, description string) (savedScenario, *failure) {
+	pins := a.opts.Memory.Pins()
+	states := make([]model.ScenarioState, 0, len(pins))
+	for _, id := range slices.Sorted(maps.Keys(pins)) {
+		states = append(states, model.ScenarioState{Route: id, State: pins[id]})
+	}
+	file, err := config.SaveScenario(a.opts.Dir, config.NewScenario{Name: name, Title: title, Description: description, States: states})
+	switch {
+	case err == nil:
+		return savedScenario{Name: name, File: file, States: len(states)}, nil
+	case errors.Is(err, config.ErrScenarioEmpty):
+		return savedScenario{}, &failure{http.StatusBadRequest, problem{Error: "no_pins", Detail: "nothing is pinned; pin a state on each route the scenario should cover, then save"}}
+	case errors.Is(err, config.ErrScenarioName):
+		return savedScenario{}, &failure{http.StatusBadRequest, problem{Error: "bad_name", Scenario: name, Detail: "use lowercase letters, digits and dashes, like checkout-fails"}}
+	case errors.Is(err, config.ErrScenarioExists):
+		return savedScenario{}, &failure{http.StatusConflict, problem{Error: "exists", Scenario: name, Detail: "scenarios/" + name + ".yaml already exists; pick another name"}}
+	default:
+		return savedScenario{}, &failure{http.StatusInternalServerError, problem{Error: "not_saved", Detail: err.Error()}}
+	}
 }

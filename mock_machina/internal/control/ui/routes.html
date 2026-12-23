@@ -7,6 +7,10 @@
 {{- with .Filter.Group}}
 <input type="hidden" name="group" value="{{.}}">
 {{- end}}
+{{- with .Filter.Status}}
+<input type="hidden" name="status" value="{{.}}">
+<a class="tag" href="{{$.Base}}routes" title="Show every status">{{.}} ✕</a>
+{{- end}}
 <fieldset class="tabs">
 <legend class="visually-hidden">Protocol</legend>
 {{- range .Tabs}}
@@ -39,7 +43,10 @@
 <span class="tag">{{.}}</span>
 {{- end}}
 </header>
-<p class="meta"><code>{{.ID}}</code>{{with .Summary}} · {{.}}{{end}}</p>
+<p class="meta"><code>{{.ID}}</code>{{with .Summary}} · {{.}}{{end}} · {{if eq .Calls 1}}1 call{{else if .Calls}}{{.Calls}} calls{{else}}no calls{{end}} since start or reset</p>
+{{- with .Owners}}
+<p class="meta owners">{{with .Backend}}Backend {{range $i, $o := .}}{{if $i}}, {{end}}<code>{{$o}}</code>{{end}}{{end}}{{if and .Backend .Frontend}} · {{end}}{{with .Frontend}}Frontend {{range $i, $o := .}}{{if $i}}, {{end}}<code>{{$o}}</code>{{end}}{{end}}</p>
+{{- end}}
 <h3 class="section">States</h3>
 <form class="chips" hx-post="{{$.Base}}routes/{{.ID}}/pin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter">
 {{- range .Chips}}
@@ -84,6 +91,15 @@
 {{- with .BodyNote}}
 <p class="note">Body: {{.}}</p>
 {{- end}}
+{{- end}}
+{{- with .Webhooks}}
+<h3 class="section">Webhooks · {{$.Pane.Shown.Name}}</h3>
+<ul class="webhooks">
+{{- range .}}
+<li><span class="method m-{{.Method}}">{{.Method}}</span><code class="path">{{.URL}}</code><span class="meta">{{with .After}}after {{.}}{{else}}right away{{end}}{{with .Retries}} · {{.}} retries{{end}}</span></li>
+{{- end}}
+</ul>
+<p class="note">Sent after the mock answers. Each attempt shows up in Traffic under Webhooks.</p>
 {{- end}}
 {{- with .Rules}}
 <h3 class="section">Rules</h3>

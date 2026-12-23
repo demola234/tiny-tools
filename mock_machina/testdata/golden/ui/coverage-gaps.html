@@ -30,6 +30,11 @@
 <li><a href="/__mockmachina/ui/routes?group=cart"><span>cart</span><span class="count">1</span></a></li>
 <li><a href="/__mockmachina/ui/routes?group=users"><span>users</span><span class="count">2</span></a></li>
 </ul>
+<ul class="side-tools">
+<li><button type="button" data-dialog="palette" aria-keyshortcuts="/"><span>Search</span><kbd>/</kbd></button></li>
+<li><button type="button" data-dialog="shortcuts" aria-keyshortcuts="?"><span>Shortcuts</span><kbd>?</kbd></button></li>
+<li><a href="/__mockmachina/docs/" target="_blank" rel="noopener"><span>API docs</span><span aria-hidden="true">↗</span></a></li>
+</ul>
 <button type="button" class="theme" id="theme-toggle">Toggle theme</button>
 </aside>
 <div class="main">
@@ -40,6 +45,7 @@
 <span class="pill connection" id="connection" role="status">connecting</span>
 </header>
 <main id="view">
+<div id="coverage">
 <div class="heading split">
 <div>
 <h1>Coverage</h1>
@@ -50,29 +56,46 @@
 <a href="/__mockmachina/ui/coverage?filter=gaps" aria-current="page" class="current">Not fully served</a>
 </nav>
 </div>
+<div class="cards">
+<div class="card"><span class="label">States seen</span><strong>40%</strong><span class="sub">2 of 5</span></div>
+<div class="card"><span class="label">Error states seen</span><strong>0</strong><span class="sub">of 1 that answer with an error</span></div>
+<div class="card"><span class="label">Never seen</span><strong>3</strong><span class="sub">states nobody has looked at</span></div>
+<div class="card"><span class="label">Routes fully covered</span><strong>1</strong><span class="sub">of 3</span></div>
+</div>
 <div class="coverage-summary">
-<strong>40%</strong>
 <meter min="0" max="5" value="2" aria-label="States served">2 of 5</meter>
 <span class="meta">2 of 5 states served</span>
+<form hx-post="/__mockmachina/ui/coverage/next" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML"><input type="hidden" name="filter" value="gaps"><button type="submit" class="button primary">Serve next unseen</button></form>
 <form hx-post="/__mockmachina/ui/reset"><button type="submit" class="button">Reset and start again</button></form>
 </div>
+<details class="checklist">
+<summary>Copy QA checklist</summary>
+<pre data-copy><code>## States not seen yet: MockMachina
+
+- [ ] CRUD /cart: ok
+- [ ] GET /users/{id}: found
+- [ ] GET /users/{id}: missing
+</code></pre>
+</details>
 <ul class="coverage">
 <li>
 <a class="coverage-route" href="/__mockmachina/ui/routes/cart.items"><span class="method m-CRUD">CRUD</span><code class="path">/cart</code></a>
-<span class="chips">
-<span class="cover"><span class="visually-hidden">not served: </span>ok</span>
-</span>
-<span class="meta ratio">0/1</span>
+<form class="chips" hx-post="/__mockmachina/ui/coverage/pin" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML">
+<input type="hidden" name="route" value="cart.items"><input type="hidden" name="filter" value="gaps">
+<button type="submit" name="state" value="ok" class="cover" title="Pin this state to see it"><span class="visually-hidden">not served, pin </span>ok</button>
+</form>
+<span class="meta ratio"><meter min="0" max="1" value="0" aria-hidden="true"></meter>0/1</span>
 </li>
 <li>
 <a class="coverage-route" href="/__mockmachina/ui/routes/users.get"><span class="method m-GET">GET</span><code class="path">/users/{id}</code></a>
-<span class="chips">
-<span class="cover"><span class="visually-hidden">not served: </span>found</span>
-<span class="cover"><span class="visually-hidden">not served: </span>missing</span>
-</span>
-<span class="meta ratio">0/2</span>
+<form class="chips" hx-post="/__mockmachina/ui/coverage/pin" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML">
+<input type="hidden" name="route" value="users.get"><input type="hidden" name="filter" value="gaps">
+<button type="submit" name="state" value="found" class="cover" title="Pin this state to see it"><span class="visually-hidden">not served, pin </span>found</button>
+<button type="submit" name="state" value="missing" class="cover" title="Pin this state to see it"><span class="visually-hidden">not served, pin </span>missing</button>
+</form>
+<span class="meta ratio"><meter min="0" max="2" value="0" aria-hidden="true"></meter>0/2</span>
 </li>
-</ul>
+</ul></div>
 </main>
 </div>
 </div>

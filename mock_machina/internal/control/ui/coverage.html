@@ -1,4 +1,5 @@
-{{define "content"}}<div class="heading split">
+{{define "content"}}<div id="coverage">
+<div class="heading split">
 <div>
 <h1>Coverage</h1>
 <p class="lede">Which states the mock has served since it started or was reset. A state not served yet is a screen nobody has seen.</p>
@@ -9,23 +10,49 @@
 {{- end}}
 </nav>
 </div>
+{{- with .Summary}}
+<div class="cards">
+<div class="card"><span class="label">States seen</span><strong>{{.Percent}}%</strong><span class="sub">{{.Served}} of {{.Total}}</span></div>
+<div class="card"><span class="label">Error states seen</span><strong>{{.ErrorServed}}</strong><span class="sub">of {{.ErrorTotal}} that answer with an error</span></div>
+<div class="card"><span class="label">Never seen</span><strong>{{.Unseen}}</strong><span class="sub">{{if .Unseen}}states nobody has looked at{{else}}nothing left{{end}}</span></div>
+<div class="card"><span class="label">Routes fully covered</span><strong>{{.RoutesCovered}}</strong><span class="sub">of {{.RoutesTotal}}</span></div>
+</div>
+{{- end}}
 <div class="coverage-summary">
-<strong>{{.Summary.Percent}}%</strong>
 <meter min="0" max="{{.Summary.Total}}" value="{{.Summary.Served}}" aria-label="States served">{{.Summary.Served}} of {{.Summary.Total}}</meter>
 <span class="meta">{{.Summary.Served}} of {{.Summary.Total}} states served</span>
+<form hx-post="{{.Base}}coverage/next" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML">{{if .Gaps}}<input type="hidden" name="filter" value="gaps">{{end}}<button type="submit" class="button primary"{{if not .Summary.Unseen}} disabled{{end}}>Serve next unseen</button></form>
 <form hx-post="{{.Base}}reset"><button type="submit" class="button">Reset and start again</button></form>
 </div>
+{{- with .Notice}}
+<p class="notice" role="status">{{.}}</p>
+{{- end}}
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+{{- with .Checklist}}
+<details class="checklist">
+<summary>Copy QA checklist</summary>
+<pre data-copy><code>{{.}}</code></pre>
+</details>
+{{- end}}
 {{- if .Rows}}
 <ul class="coverage">
 {{- range .Rows}}
 <li>
 <a class="coverage-route" href="{{$.Base}}routes/{{.ID}}"><span class="method m-{{.Method}}">{{.Method}}</span><code class="path">{{.Path}}</code></a>
-<span class="chips">
+<form class="chips" hx-post="{{$.Base}}coverage/pin" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML">
+<input type="hidden" name="route" value="{{.ID}}">
+{{- if $.Gaps}}<input type="hidden" name="filter" value="gaps">{{end}}
 {{- range .Chips}}
-<span class="cover{{if .Served}} served{{end}}">{{if .Served}}<span aria-hidden="true">✓ </span>{{else}}<span class="visually-hidden">not served: </span>{{end}}{{.Name}}</span>
+{{- if .Served}}
+<span class="cover served"><span aria-hidden="true">✓ </span>{{.Name}}</span>
+{{- else}}
+<button type="submit" name="state" value="{{.Name}}" class="cover" title="Pin this state to see it"><span class="visually-hidden">not served, pin </span>{{.Name}}</button>
 {{- end}}
-</span>
-<span class="meta ratio">{{.Served}}/{{.Total}}</span>
+{{- end}}
+</form>
+<span class="meta ratio"><meter min="0" max="{{.Total}}" value="{{.Served}}" aria-hidden="true"></meter>{{.Served}}/{{.Total}}</span>
 </li>
 {{- end}}
 </ul>
@@ -33,4 +60,4 @@
 <p class="empty">Every state has been served. Nice.</p>
 {{- else}}
 <p class="empty">No routes yet.</p>
-{{- end}}{{end}}
+{{- end}}</div>{{end}}

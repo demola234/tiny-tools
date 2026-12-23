@@ -30,6 +30,11 @@
 <li><a href="/__mockmachina/ui/routes?group=cart"><span>cart</span><span class="count">1</span></a></li>
 <li><a href="/__mockmachina/ui/routes?group=users"><span>users</span><span class="count">2</span></a></li>
 </ul>
+<ul class="side-tools">
+<li><button type="button" data-dialog="palette" aria-keyshortcuts="/"><span>Search</span><kbd>/</kbd></button></li>
+<li><button type="button" data-dialog="shortcuts" aria-keyshortcuts="?"><span>Shortcuts</span><kbd>?</kbd></button></li>
+<li><a href="/__mockmachina/docs/" target="_blank" rel="noopener"><span>API docs</span><span aria-hidden="true">↗</span></a></li>
+</ul>
 <button type="button" class="theme" id="theme-toggle">Toggle theme</button>
 </aside>
 <div class="main">
@@ -52,11 +57,18 @@
 </div>
 <div class="columns">
 <section class="panel">
+<div class="panel-head">
 <h2>Newest requests</h2>
+<nav class="tabs" aria-label="Show">
+<a href="/__mockmachina/ui/" aria-current="page" class="current">All</a>
+<a href="/__mockmachina/ui/?filter=errors">Errors</a>
+</nav>
+</div>
 <ol class="traffic compact" sse-swap="request" hx-swap="afterbegin" data-cap="8"><li class="row failed"><time>09:12:03</time><span class="method m-POST">POST</span><code class="path">https://hooks.example/paid</code><span class="why"><a href="/__mockmachina/ui/routes/users.list">full</a> <span class="tag">webhook</span></span><span class="status">500</span><span class="ms">0 ms</span></li><li class="row"><time>09:12:03</time><span class="method m-GET">GET</span><code class="path">/real</code><span class="why"> <span class="tag">real backend</span></span><span class="status">200</span><span class="ms">140 ms</span></li><li class="row failed"><time>09:12:03</time><span class="method m-GET">GET</span><code class="path">/nope</code><span class="why"> <span class="tag">no route (closest: GET /users)</span></span><span class="status">404</span><span class="ms">0 ms</span></li><li class="row"><time>09:12:03</time><span class="method m-GET">GET</span><code class="path">/users</code><span class="why"><a href="/__mockmachina/ui/routes/users.list">full</a> · active</span><span class="status">200</span><span class="ms">3 ms</span></li></ol>
 <p class="empty traffic-empty">No requests yet. Point your app at <code>127.0.0.1:4001</code>.</p>
 <p class="more"><a href="/__mockmachina/ui/traffic">All traffic →</a></p>
 </section>
+<div class="stack">
 <section class="panel">
 <h2>Pinned routes</h2>
 <ul class="pins">
@@ -64,6 +76,17 @@
 <li><a href="/__mockmachina/ui/routes/users.list"><span class="method m-GET">GET</span><code class="path">/users</code><span class="serving pinned">empty</span></a></li>
 </ul>
 </section>
+<section class="panel">
+<h2>Contract status</h2>
+<ul class="pins statuses">
+<li><a href="/__mockmachina/ui/routes?status=draft"><span class="dot s-draft" aria-hidden="true"></span><span>Draft</span><span class="count">3</span></a></li>
+<li><a href="/__mockmachina/ui/routes?status=agreed"><span class="dot s-agreed" aria-hidden="true"></span><span>Agreed</span><span class="count">0</span></a></li>
+<li><a href="/__mockmachina/ui/routes?status=implemented"><span class="dot s-implemented" aria-hidden="true"></span><span>Implemented</span><span class="count">0</span></a></li>
+<li><a href="/__mockmachina/ui/routes?status=deprecated"><span class="dot s-deprecated" aria-hidden="true"></span><span>Deprecated</span><span class="count">0</span></a></li>
+</ul>
+<p class="meta">Each route's <code>status</code> in its file. Routes without one count as draft.</p>
+</section>
+</div>
 </div>
 </main>
 </div>
