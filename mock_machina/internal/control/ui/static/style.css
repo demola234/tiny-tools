@@ -118,6 +118,10 @@ h1 { font-size: 1.6rem; margin: 0 0 4px; text-wrap: balance; }
 .chip:hover { border-color: var(--muted); }
 .chip.current { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .chip .code { font: 12px var(--mono); color: var(--muted); }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.pin-this { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 0; }
+.pin-this .meta { margin: 0; }
+.pane-tabs { width: fit-content; margin: 22px 0 12px; }
 .pin-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--sunken); }
 .pin-box span { margin-right: auto; }
 .pin-box form { margin: 0; }
