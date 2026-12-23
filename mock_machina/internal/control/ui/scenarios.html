@@ -3,6 +3,9 @@
 <h1>Scenarios</h1>
 <p class="lede">Named situations across many routes. Apply one to put the whole app into it, or send it with one request as a header.</p>
 </div>
+{{- with .Notice}}
+<p class="notice" role="status">{{.}}</p>
+{{- end}}
 {{- with .Error}}
 <p class="error" role="alert">{{.}}</p>
 {{- end}}
@@ -19,6 +22,11 @@
 <li><a href="{{$.Base}}routes/{{.ID}}">{{with .Method}}<span class="method m-{{.}}">{{.}}</span>{{end}}<code class="path">{{if .Path}}{{.Path}}{{else}}{{.ID}}{{end}}</code><span class="state">{{.State}}</span></a></li>
 {{- end}}
 </ul>
+<details class="use">
+<summary>Use it from a test</summary>
+<pre data-copy><code>curl -H 'X-Mock-Scenario: {{.Name}}' http://{{$.Host}}/…</code></pre>
+<pre data-copy><code>curl -X POST http://{{$.Host}}/__mockmachina/scenarios/{{.Name}}/apply</code></pre>
+</details>
 <footer>
 <form hx-post="{{$.Base}}scenarios/{{.Name}}/apply" hx-target="#scenarios" hx-select="#scenarios" hx-swap="outerHTML"><button type="submit" class="button primary">{{if .Applied}}Apply again{{else}}Apply{{end}}</button></form>
 <code class="meta">{{.Name}}</code>
@@ -42,4 +50,18 @@ description: Just signed up, nothing yet.
 states:
   users.list: empty</code></pre>
 {{- end}}
+<section class="panel save-scenario">
+<h2>Save current states</h2>
+{{- if .Pins}}
+<p class="meta">Writes the {{.Pins}} pinned route{{if ne .Pins 1}}s{{end}} to a new file in <code>.mockmachina/scenarios/</code>, ready to commit. It never overwrites a file.</p>
+<form class="stack-form" hx-post="{{.Base}}scenarios" hx-target="#scenarios" hx-select="#scenarios" hx-swap="outerHTML">
+<label>Name <input name="name" required pattern="[a-z0-9][a-z0-9\-]*" placeholder="checkout-fails" value="{{.Form.Name}}" autocomplete="off"></label>
+<label>Title <input name="title" placeholder="Checkout fails" value="{{.Form.Title}}" autocomplete="off"></label>
+<label>Description <input name="description" placeholder="The card is declined at payment." value="{{.Form.Description}}" autocomplete="off"></label>
+<button type="submit" class="button primary">Save scenario</button>
+</form>
+{{- else}}
+<p class="meta">Pin a state on each route the scenario should cover, from Routes or Coverage, then come back to save them as a scenario file.</p>
+{{- end}}
+</section>
 </div>{{end}}

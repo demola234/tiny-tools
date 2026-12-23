@@ -71,6 +71,13 @@ func (m *Memory) Unpin(route string) {
 	delete(m.pins, route)
 }
 
+// Pins returns a copy of every pin, by route id.
+func (m *Memory) Pins() map[string]string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return maps.Clone(m.pins)
+}
+
 func (m *Memory) Pinned(route string) (string, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -51,6 +51,11 @@
 <li><a href="/__mockmachina/ui/routes/users.get"><span class="method m-GET">GET</span><code class="path">/users/{id}</code><span class="state">missing</span></a></li>
 <li><a href="/__mockmachina/ui/routes/users.list"><span class="method m-GET">GET</span><code class="path">/users</code><span class="state">full</span></a></li>
 </ul>
+<details class="use">
+<summary>Use it from a test</summary>
+<pre data-copy><code>curl -H 'X-Mock-Scenario: lost-user' http://127.0.0.1:4001/…</code></pre>
+<pre data-copy><code>curl -X POST http://127.0.0.1:4001/__mockmachina/scenarios/lost-user/apply</code></pre>
+</details>
 <footer>
 <form hx-post="/__mockmachina/ui/scenarios/lost-user/apply" hx-target="#scenarios" hx-select="#scenarios" hx-swap="outerHTML"><button type="submit" class="button primary">Apply</button></form>
 <code class="meta">lost-user</code>
@@ -62,6 +67,11 @@
 <ul class="scenario-states">
 <li><a href="/__mockmachina/ui/routes/users.list"><span class="method m-GET">GET</span><code class="path">/users</code><span class="state">empty</span></a></li>
 </ul>
+<details class="use">
+<summary>Use it from a test</summary>
+<pre data-copy><code>curl -H 'X-Mock-Scenario: new-user' http://127.0.0.1:4001/…</code></pre>
+<pre data-copy><code>curl -X POST http://127.0.0.1:4001/__mockmachina/scenarios/new-user/apply</code></pre>
+</details>
 <footer>
 <form hx-post="/__mockmachina/ui/scenarios/new-user/apply" hx-target="#scenarios" hx-select="#scenarios" hx-swap="outerHTML"><button type="submit" class="button primary">Apply again</button></form>
 <code class="meta">new-user</code>
@@ -75,6 +85,16 @@
 <p class="meta">For the whole mock, from a test or script:</p>
 <pre data-copy><code>curl -X POST http://127.0.0.1:4001/__mockmachina/scenarios/lost-user/apply</code></pre>
 <p class="meta">Applying removes every pin first. Reset forgets the scenario.</p>
+</section>
+<section class="panel save-scenario">
+<h2>Save current states</h2>
+<p class="meta">Writes the 1 pinned route to a new file in <code>.mockmachina/scenarios/</code>, ready to commit. It never overwrites a file.</p>
+<form class="stack-form" hx-post="/__mockmachina/ui/scenarios" hx-target="#scenarios" hx-select="#scenarios" hx-swap="outerHTML">
+<label>Name <input name="name" required pattern="[a-z0-9][a-z0-9\-]*" placeholder="checkout-fails" value="" autocomplete="off"></label>
+<label>Title <input name="title" placeholder="Checkout fails" value="" autocomplete="off"></label>
+<label>Description <input name="description" placeholder="The card is declined at payment." value="" autocomplete="off"></label>
+<button type="submit" class="button primary">Save scenario</button>
+</form>
 </section>
 </div>
 </main>

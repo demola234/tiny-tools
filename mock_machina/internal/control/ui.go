@@ -64,6 +64,7 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("GET "+uiPrefix+"palette", a.palette)
 	a.mux.HandleFunc("POST "+uiPrefix+"login", a.login)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios/{name}/apply", a.applyFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"scenarios", a.saveScenarioFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"events", a.uiEvents)
 	a.mux.HandleFunc("GET "+uiPrefix+"routes", a.routesView)
 	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}", a.routeView)

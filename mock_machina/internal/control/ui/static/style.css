@@ -253,3 +253,10 @@ pre[data-copy] { position: relative; padding-right: 72px; }
 .webhooks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .webhooks li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .webhooks .path { overflow-wrap: anywhere; }
+.use { margin: 8px 0; }
+.use summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.use pre { margin: 6px 0 0; }
+.save-scenario { margin-top: 24px; }
+.stack-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+.stack-form label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.stack-form input, .stack-form textarea { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 14px; }

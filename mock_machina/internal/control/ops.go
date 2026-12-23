@@ -2,7 +2,10 @@ package control
 
 import (
 	"encoding/json"
+	"errors"
+	"maps"
 	"net/http"
+	"slices"
 
 	"github.com/demola234/tiny-tools/mock_machina/internal/config"
 	"github.com/demola234/tiny-tools/mock_machina/internal/model"
@@ -320,4 +323,33 @@ func (a *API) applyScenario(name string) (scenariosView, *failure) {
 	}
 	a.opts.Memory.Apply(s.Name, s.States)
 	return a.scenariosView(), nil
+}
+
+type savedScenario struct {
+	Name   string `json:"name"`
+	File   string `json:"file"`
+	States int    `json:"states"`
+}
+
+// saveScenario writes the current pins to scenarios/<name>.yaml (G-3). The
+// file reaches the project through the next hot reload, like any other edit.
+func (a *API) saveScenario(name, title, description string) (savedScenario, *failure) {
+	pins := a.opts.Memory.Pins()
+	states := make([]model.ScenarioState, 0, len(pins))
+	for _, id := range slices.Sorted(maps.Keys(pins)) {
+		states = append(states, model.ScenarioState{Route: id, State: pins[id]})
+	}
+	file, err := config.SaveScenario(a.opts.Dir, config.NewScenario{Name: name, Title: title, Description: description, States: states})
+	switch {
+	case err == nil:
+		return savedScenario{Name: name, File: file, States: len(states)}, nil
+	case errors.Is(err, config.ErrScenarioEmpty):
+		return savedScenario{}, &failure{http.StatusBadRequest, problem{Error: "no_pins", Detail: "nothing is pinned; pin a state on each route the scenario should cover, then save"}}
+	case errors.Is(err, config.ErrScenarioName):
+		return savedScenario{}, &failure{http.StatusBadRequest, problem{Error: "bad_name", Scenario: name, Detail: "use lowercase letters, digits and dashes, like checkout-fails"}}
+	case errors.Is(err, config.ErrScenarioExists):
+		return savedScenario{}, &failure{http.StatusConflict, problem{Error: "exists", Scenario: name, Detail: "scenarios/" + name + ".yaml already exists; pick another name"}}
+	default:
+		return savedScenario{}, &failure{http.StatusInternalServerError, problem{Error: "not_saved", Detail: err.Error()}}
+	}
 }

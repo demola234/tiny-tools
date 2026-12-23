@@ -32,6 +32,7 @@ var endpoints = []string{
 	"GET " + prefix + "collections/{name}",
 	"DELETE " + prefix + "collections/{name}/{id}",
 	"GET " + prefix + "scenarios",
+	"POST " + prefix + "scenarios",
 	"POST " + prefix + "scenarios/{name}/apply",
 }
 
@@ -57,7 +58,7 @@ func New(p *model.Project, opts Options) *API {
 	}
 	a := &API{opts: opts, events: newHub(opts.Clock), mux: http.NewServeMux()}
 	a.project.Store(p)
-	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.deleteItem, a.scenarios, a.apply}
+	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.deleteItem, a.scenarios, a.newScenario, a.apply}
 	for i, pattern := range endpoints {
 		a.mux.HandleFunc(pattern, handlers[i])
 	}
@@ -268,6 +269,26 @@ func (a *API) deleteItem(w http.ResponseWriter, req *http.Request) {
 
 func (a *API) scenarios(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, a.scenariosView())
+}
+
+type scenarioRequest struct {
+	Name        string `json:"name"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
+func (a *API) newScenario(w http.ResponseWriter, req *http.Request) {
+	var body scenarioRequest
+	if err := json.NewDecoder(req.Body).Decode(&body); err != nil || body.Name == "" {
+		writeJSON(w, http.StatusBadRequest, problem{Error: "bad_request", Detail: `send {"name": "<name>", "title": "...", "description": "..."}`})
+		return
+	}
+	v, f := a.saveScenario(body.Name, body.Title, body.Description)
+	if f != nil {
+		f.writeJSON(w)
+		return
+	}
+	writeJSON(w, http.StatusCreated, v)
 }
 
 func (a *API) apply(w http.ResponseWriter, req *http.Request) {
