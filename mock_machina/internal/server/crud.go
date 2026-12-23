@@ -209,7 +209,9 @@ func (c *collection) insert(idField string, it *item, newID func() string) error
 
 type itemConflictError struct{ id string }
 
-func (e itemConflictError) Error() string { return fmt.Sprintf("an item with id %q already exists", e.id) }
+func (e itemConflictError) Error() string {
+	return fmt.Sprintf("an item with id %q already exists", e.id)
+}
 
 func (itemConflictError) Is(target error) bool { return target == ErrConflict }
 
