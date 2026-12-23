@@ -9,8 +9,15 @@
 {{- end}}
 </nav>
 </div>
+{{- with .Summary}}
+<div class="cards">
+<div class="card"><span class="label">States seen</span><strong>{{.Percent}}%</strong><span class="sub">{{.Served}} of {{.Total}}</span></div>
+<div class="card"><span class="label">Error states seen</span><strong>{{.ErrorServed}}</strong><span class="sub">of {{.ErrorTotal}} that answer with an error</span></div>
+<div class="card"><span class="label">Never seen</span><strong>{{.Unseen}}</strong><span class="sub">{{if .Unseen}}states nobody has looked at{{else}}nothing left{{end}}</span></div>
+<div class="card"><span class="label">Routes fully covered</span><strong>{{.RoutesCovered}}</strong><span class="sub">of {{.RoutesTotal}}</span></div>
+</div>
+{{- end}}
 <div class="coverage-summary">
-<strong>{{.Summary.Percent}}%</strong>
 <meter min="0" max="{{.Summary.Total}}" value="{{.Summary.Served}}" aria-label="States served">{{.Summary.Served}} of {{.Summary.Total}}</meter>
 <span class="meta">{{.Summary.Served}} of {{.Summary.Total}} states served</span>
 <form hx-post="{{.Base}}reset"><button type="submit" class="button">Reset and start again</button></form>
@@ -25,7 +32,7 @@
 <span class="cover{{if .Served}} served{{end}}">{{if .Served}}<span aria-hidden="true">✓ </span>{{else}}<span class="visually-hidden">not served: </span>{{end}}{{.Name}}</span>
 {{- end}}
 </span>
-<span class="meta ratio">{{.Served}}/{{.Total}}</span>
+<span class="meta ratio"><meter min="0" max="{{.Total}}" value="{{.Served}}" aria-hidden="true"></meter>{{.Served}}/{{.Total}}</span>
 </li>
 {{- end}}
 </ul>

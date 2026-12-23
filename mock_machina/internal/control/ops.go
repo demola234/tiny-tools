@@ -111,28 +111,51 @@ type routeCoverage struct {
 }
 
 type coverageView struct {
-	Served  int             `json:"served"`
-	Total   int             `json:"total"`
-	Percent int             `json:"percent"`
-	Routes  []routeCoverage `json:"routes"`
+	Served        int             `json:"served"`
+	Total         int             `json:"total"`
+	Percent       int             `json:"percent"`
+	Unseen        int             `json:"unseen"`
+	ErrorServed   int             `json:"error_served"`
+	ErrorTotal    int             `json:"error_total"`
+	RoutesCovered int             `json:"routes_covered"`
+	RoutesTotal   int             `json:"routes_total"`
+	Routes        []routeCoverage `json:"routes"`
+}
+
+// errorState reports whether a state answers with an error: a status of 400
+// or above, a gRPC code other than OK, or a fault. It's the same test the
+// request counts use, applied to the state instead of a request.
+func errorState(st *model.State) bool {
+	return st.Status >= 400 || st.GRPC.Code != "" && st.GRPC.Code != "OK" || st.Fault != nil
 }
 
 func (a *API) coverageView() coverageView {
 	rs := a.project.Load().Routes
-	v := coverageView{Routes: make([]routeCoverage, len(rs))}
+	v := coverageView{Routes: make([]routeCoverage, len(rs)), RoutesTotal: len(rs)}
 	for i, r := range rs {
 		rc := routeCoverage{ID: r.ID, Method: string(r.Method), Path: r.Path, Served: []string{}, Unserved: []string{}}
-		for _, name := range r.States.Names() {
-			if a.opts.Memory.Served(r.ID, name) {
-				rc.Served = append(rc.Served, name)
+		for _, s := range r.States {
+			served := a.opts.Memory.Served(r.ID, s.Name)
+			if served {
+				rc.Served = append(rc.Served, s.Name)
 			} else {
-				rc.Unserved = append(rc.Unserved, name)
+				rc.Unserved = append(rc.Unserved, s.Name)
+			}
+			if errorState(s.State) {
+				v.ErrorTotal++
+				if served {
+					v.ErrorServed++
+				}
 			}
 		}
 		v.Served += len(rc.Served)
 		v.Total += len(rc.Served) + len(rc.Unserved)
+		if len(rc.Unserved) == 0 {
+			v.RoutesCovered++
+		}
 		v.Routes[i] = rc
 	}
+	v.Unseen = v.Total - v.Served
 	if v.Total > 0 {
 		v.Percent = v.Served * 100 / v.Total
 	}

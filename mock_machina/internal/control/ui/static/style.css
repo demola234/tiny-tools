@@ -141,7 +141,7 @@ pre { margin: 10px 0 0; padding: 12px; border-radius: 8px; background: var(--sun
 
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; margin-bottom: 24px; }
 .card { display: grid; gap: 4px; padding: 16px 20px; border-left: 1px solid var(--line); margin-left: -1px; }
-.card:hover { background: var(--sunken); }
+a.card:hover { background: var(--sunken); }
 .card .label { color: var(--muted); }
 .card strong { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .card .sub { color: var(--muted); font-size: 12px; }
@@ -198,7 +198,8 @@ pre { margin: 10px 0 0; padding: 12px; border-radius: 8px; background: var(--sun
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cover { padding: 1px 8px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: 12px; }
 .cover.served { border-style: solid; border-color: var(--ok); color: var(--ok); }
-.ratio { font-variant-numeric: tabular-nums; }
+.ratio { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.ratio meter { width: 64px; height: 6px; }
 @media (max-width: 760px) {
   .coverage li { grid-template-columns: minmax(0, 1fr) auto; }
   .coverage .chips { grid-column: 1 / -1; }
