@@ -10,6 +10,8 @@ import (
 	"path"
 	"strconv"
 	"strings"
+
+	"github.com/demola234/tiny-tools/mock_machina/internal/model"
 )
 
 const (
@@ -167,6 +169,12 @@ type pinView struct {
 	State  string
 }
 
+type statusCount struct {
+	Status string
+	Label  string
+	Count  int
+}
+
 type overviewPage struct {
 	page
 	Routes   int
@@ -175,21 +183,47 @@ type overviewPage struct {
 	Coverage coverageView
 	Scenario string
 	Pins     []pinView
+	Statuses []statusCount
+	Filters  []filterTab
 	Rows     []trafficRow
+}
+
+var statusLabels = map[model.Status]string{
+	model.StatusDraft: "Draft", model.StatusAgreed: "Agreed", model.StatusImplemented: "Implemented", model.StatusDeprecated: "Deprecated",
 }
 
 func (a *API) overviewPage(w http.ResponseWriter, req *http.Request) {
 	p := a.project.Load()
+	filter := ""
+	if req.FormValue("filter") == "errors" {
+		filter = "errors"
+	}
 	op := overviewPage{page: a.page(req, "Overview"), Routes: len(p.Routes), Coverage: a.coverageView(), Scenario: a.opts.Memory.Applied()}
 	op.Requests, op.Errors = a.events.counts()
+	op.Filters = []filterTab{
+		{Href: uiPrefix, Label: "All", Current: filter == ""},
+		{Href: uiPrefix + "?filter=errors", Label: "Errors", Current: filter == "errors"},
+	}
+	if filter != "" {
+		op.Events += "?filter=" + filter
+	}
+	counts := map[model.Status]int{}
 	for _, r := range p.Routes {
+		counts[r.Status.Effective()]++
 		if state, ok := a.opts.Memory.Pinned(r.ID); ok {
 			op.Pins = append(op.Pins, pinView{ID: r.ID, Method: string(r.Method), Path: r.Path, State: state})
 		}
 	}
-	recent := a.events.recent()
-	for _, e := range recent[:min(len(recent), overviewRows)] {
-		op.Rows = append(op.Rows, rowFor(e))
+	for _, s := range model.Statuses() {
+		op.Statuses = append(op.Statuses, statusCount{Status: string(s), Label: statusLabels[s], Count: counts[s]})
+	}
+	for _, e := range a.events.recent() {
+		if len(op.Rows) == overviewRows {
+			break
+		}
+		if keep(filter, e) {
+			op.Rows = append(op.Rows, rowFor(e))
+		}
 	}
 	render(w, "overview", http.StatusOK, op)
 }

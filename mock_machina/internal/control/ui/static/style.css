@@ -157,6 +157,15 @@ a.card:hover { background: var(--sunken); }
 .pins a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--line); }
 .pins li:first-child a { border-top: 0; }
 .pins a:hover { background: var(--sunken); }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.panel-head h2 { margin: 0; }
+.stack { display: grid; gap: 24px; min-width: 0; }
+.statuses .count { font-variant-numeric: tabular-nums; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.s-agreed { background: var(--accent); }
+.dot.s-implemented { background: var(--ok); }
+.dot.s-deprecated { background: var(--bad); }
+.dot.s-draft { background: var(--warn); }
 @media (max-width: 900px) {
   .columns { grid-template-columns: minmax(0, 1fr); }
 }

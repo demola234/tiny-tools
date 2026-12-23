@@ -7,6 +7,10 @@
 {{- with .Filter.Group}}
 <input type="hidden" name="group" value="{{.}}">
 {{- end}}
+{{- with .Filter.Status}}
+<input type="hidden" name="status" value="{{.}}">
+<a class="tag" href="{{$.Base}}routes" title="Show every status">{{.}} ✕</a>
+{{- end}}
 <fieldset class="tabs">
 <legend class="visually-hidden">Protocol</legend>
 {{- range .Tabs}}

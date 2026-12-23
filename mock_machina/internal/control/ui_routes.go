@@ -22,6 +22,7 @@ type routeFilter struct {
 	Q        string
 	Protocol string
 	Group    string
+	Status   string
 }
 
 type protocolTab struct {
@@ -100,6 +101,9 @@ func (f routeFilter) matches(r *model.Route) bool {
 	if f.Group != "" && r.Group != f.Group {
 		return false
 	}
+	if f.Status != "" && string(r.Status.Effective()) != f.Status {
+		return false
+	}
 	if f.Protocol != "" && protocol(r.Method) != f.Protocol {
 		return false
 	}
@@ -119,7 +123,7 @@ func (a *API) serving(r *model.Route) (state, note string) {
 
 func (a *API) routesPage(req *http.Request, current string) routesPage {
 	p := a.project.Load()
-	f := routeFilter{Q: req.FormValue("q"), Protocol: req.FormValue("protocol"), Group: req.FormValue("group")}
+	f := routeFilter{Q: req.FormValue("q"), Protocol: req.FormValue("protocol"), Group: req.FormValue("group"), Status: req.FormValue("status")}
 	rp := routesPage{page: a.page(req, "Routes"), Filter: f}
 	present := map[string]bool{}
 	for _, r := range p.Routes {

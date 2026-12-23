@@ -10,11 +10,19 @@
 </div>
 <div class="columns">
 <section class="panel">
+<div class="panel-head">
 <h2>Newest requests</h2>
+<nav class="tabs" aria-label="Show">
+{{- range .Filters}}
+<a href="{{.Href}}"{{if .Current}} aria-current="page" class="current"{{end}}>{{.Label}}</a>
+{{- end}}
+</nav>
+</div>
 <ol class="traffic compact" sse-swap="request" hx-swap="afterbegin" data-cap="8">{{range .Rows}}{{template "row" .}}{{end}}</ol>
 <p class="empty traffic-empty">No requests yet. Point your app at <code>{{.Host}}</code>.</p>
 <p class="more"><a href="{{.Base}}traffic">All traffic →</a></p>
 </section>
+<div class="stack">
 <section class="panel">
 <h2>Pinned routes</h2>
 {{- with .Pins}}
@@ -27,4 +35,14 @@
 <p class="empty">No pins. Every route answers with its own state.</p>
 {{- end}}
 </section>
+<section class="panel">
+<h2>Contract status</h2>
+<ul class="pins statuses">
+{{- range .Statuses}}
+<li><a href="{{$.Base}}routes?status={{.Status}}"><span class="dot s-{{.Status}}" aria-hidden="true"></span><span>{{.Label}}</span><span class="count">{{.Count}}</span></a></li>
+{{- end}}
+</ul>
+<p class="meta">Each route's <code>status</code> in its file. Routes without one count as draft.</p>
+</section>
+</div>
 </div>{{end}}
