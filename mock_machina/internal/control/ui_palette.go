@@ -9,19 +9,22 @@ import (
 
 const paletteLimit = 12
 
-var views = []struct{ label, path, key, icon string }{
-	{"Overview", "", "o", "house"},
-	{"Routes", "routes", "r", "list"},
-	{"Traffic", "traffic", "t", "activity"},
-	{"Data", "data", "d", "database"},
-	{"Scenarios", "scenarios", "s", "layers"},
-	{"Coverage", "coverage", "c", "target"},
+type viewInfo struct{ label, path, key, icon, group string }
+
+// views are the sidebar's main entries, in order; group starts a heading.
+var views = []viewInfo{
+	{"Overview", "", "o", "house", ""},
+	{"Routes", "routes", "r", "list", "Contract"},
+	{"Traffic", "traffic", "t", "activity", "Runtime"},
+	{"Data", "data", "d", "database", "Runtime"},
+	{"Scenarios", "scenarios", "s", "layers", "Runtime"},
+	{"Coverage", "coverage", "c", "target", "Runtime"},
 }
 
 // extraViews are reachable from the palette and the sidebar's footer but
 // aren't in views, whose order the sidebar counts and g shortcuts follow.
-var extraViews = []struct{ label, path, key, icon string }{
-	{"Settings", "settings", "", "settings"},
+var extraViews = []viewInfo{
+	{"Settings", "settings", "", "settings", ""},
 }
 
 type paletteItem struct {

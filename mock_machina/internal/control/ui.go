@@ -102,6 +102,7 @@ func guardUI(w http.ResponseWriter, req *http.Request) bool {
 }
 
 type navItem struct {
+	Heading string
 	Icon    string
 	Label   string
 	Href    string
@@ -138,7 +139,11 @@ func (a *API) page(req *http.Request, title string) page {
 	}
 	pg := page{Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
 	for i, v := range views {
-		pg.Nav = append(pg.Nav, navItem{Icon: v.icon, Label: v.label, Href: uiPrefix + v.path, Count: counts[i], Current: v.label == title})
+		heading := ""
+		if i == 0 || v.group != views[i-1].group {
+			heading = v.group
+		}
+		pg.Nav = append(pg.Nav, navItem{Heading: heading, Icon: v.icon, Label: v.label, Href: uiPrefix + v.path, Count: counts[i], Current: v.label == title})
 	}
 	for _, r := range p.Routes {
 		if n := len(pg.Groups); n > 0 && pg.Groups[n-1].Name == r.Group {
