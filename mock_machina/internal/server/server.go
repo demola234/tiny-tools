@@ -83,8 +83,11 @@ type Options struct {
 	NoRequestValidation bool
 	WebhookRetryWait    time.Duration
 	Dashboard           string
+	// Outbound limits where webhooks and the proxy may connect.
+	Outbound Outbound
 
 	scenarios scenarios
+	webhooks  *http.Client
 }
 
 const clientClosedRequest = 499
@@ -111,6 +114,7 @@ func New(p *model.Project, opts Options) (http.Handler, error) {
 		opts.Memory = NewMemory()
 	}
 	opts.scenarios = indexScenarios(p.Scenarios)
+	opts.webhooks = &http.Client{Transport: opts.Outbound.transport()}
 	var px *proxy
 	if opts.Proxy != nil {
 		px = newProxy(opts.Proxy, opts)

@@ -110,7 +110,11 @@ func (x *exchange) post(parent context.Context, o outgoing) int {
 		return 0
 	}
 	req.Header = o.headers
-	res, err := http.DefaultClient.Do(req)
+	client := x.opts.webhooks
+	if client == nil {
+		client = http.DefaultClient
+	}
+	res, err := client.Do(req)
 	if err != nil {
 		rec.Problem, rec.Detail = ProblemBackend, err.Error()
 		return 0

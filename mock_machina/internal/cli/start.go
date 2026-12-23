@@ -60,6 +60,7 @@ type startOptions struct {
 	plain      bool
 	grpcPort   int
 	grpcSet    bool
+	allowOut   []string
 }
 
 func newStartCmd() *cobra.Command {
@@ -133,6 +134,7 @@ func addStartFlags(cmd *cobra.Command, opts *startOptions) {
 	cmd.Flags().Uint64Var(&opts.seed, "seed", 0, "seed for random states and fake data, to replay a run (default: seed in config.yaml, or a new one each start)")
 	cmd.Flags().StringVar(&opts.proxy, "proxy", "", "send requests that match no route, and routes with serve: proxy, to this backend URL (default: proxy in config.yaml)")
 	cmd.Flags().DurationVar(&opts.watchEvery, "watch-interval", defaultWatchEvery, "how often to check .mockmachina/ for changes")
+	cmd.Flags().StringSliceVar(&opts.allowOut, "allow-outbound", nil, "when other machines can reach the mock, let webhooks and the proxy connect to these private addresses anyway: IP ranges or host names, repeatable (also "+allowOutboundEnv+", comma-separated)")
 }
 
 func runStart(ctx context.Context, stdout, stderr io.Writer, o startOptions) error {
@@ -331,6 +333,7 @@ func (o startOptions) serverOptions(cfg model.Config, report func(server.Request
 		Report: report, Clock: clock.Real{}, DisableCORS: o.noCORS, NoMockHeaders: o.noMockHdrs,
 		Proxy: o.proxyTarget(cfg), Memory: o.memory, Seed: o.source, Locale: cfg.Locale,
 		NoRequestValidation: o.noValidate, Dashboard: model.ControlPrefix + "ui/",
+		Outbound: o.outbound(cfg),
 	}
 }
 
