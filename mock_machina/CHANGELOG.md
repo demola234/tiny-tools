@@ -21,6 +21,7 @@ The dashboard catches up with the plan for it: coverage you can work through, sc
 
 ### Security
 
+- The control API and dashboard no longer treat a request that came through a proxy as coming from this machine. A reverse proxy on the same machine connects from loopback and nginx, by default, sends `Host: localhost`, so in 0.2.0 every request it passed on got the control API without a token. Requests carrying `Forwarded`, `X-Forwarded-*` or `X-Real-IP` now need the token.
 - `golang.org/x/net` 0.64.0 fixes excessive CPU use in IDNA processing, reachable through the proxy (GO-2026-7051).
 - Release binaries are built with the newest stable Go instead of the `go.mod` minimum (1.26.0), so they carry the standard library's security fixes. Building from source still needs Go 1.26 or newer.
 
