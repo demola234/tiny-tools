@@ -19,6 +19,11 @@ The dashboard catches up with the plan for it: coverage you can work through, sc
 
 - The dashboard's sign-in cookie is scoped to `/__mockmachina/` instead of `/__mockmachina/ui/`, so a browser on another machine can open the API docs after signing in. The JSON API still ignores the cookie and needs the bearer header. A browser signed in before this change keeps its dashboard session, and signs in once more to open the docs.
 
+### Security
+
+- `golang.org/x/net` 0.64.0 fixes excessive CPU use in IDNA processing, reachable through the proxy (GO-2026-7051).
+- Release binaries are built with the newest stable Go instead of the `go.mod` minimum (1.26.0), so they carry the standard library's security fixes. Building from source still needs Go 1.26 or newer.
+
 ## [0.2.0] - 2026-10-15
 
 The mock speaks more protocols, can be driven from tests, and has a dashboard.
