@@ -12,6 +12,7 @@ import (
 // outside the dashboard, so its Content Security Policy doesn't block
 // Swagger UI's own script, but under the control API's access rules.
 func (a *API) mountDocs() {
+	a.mux.HandleFunc("GET "+prefix+"healthz", a.healthz)
 	a.mux.Handle("GET "+prefix+"docs/", http.StripPrefix(prefix+"docs", docs.Handler(a.name(), a.openAPI)))
 	a.mux.Handle("GET "+prefix+"docs", http.RedirectHandler(prefix+"docs/", http.StatusMovedPermanently))
 	a.mux.HandleFunc("GET "+prefix+"openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {
@@ -24,6 +25,14 @@ func (a *API) mountDocs() {
 		w.Header().Set("Content-Disposition", `attachment; filename="openapi.yaml"`)
 		_, _ = w.Write(data)
 	})
+}
+
+// healthz tells a hosting platform the mock is up. It answers anyone, like
+// the dashboard's static files, and says nothing about the project beyond
+// how many routes it serves.
+func (a *API) healthz(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "routes": len(a.project.Load().Routes)})
 }
 
 func (a *API) openAPI() ([]byte, error) {

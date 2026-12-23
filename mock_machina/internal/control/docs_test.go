@@ -35,3 +35,16 @@ func TestDocs(t *testing.T) {
 		t.Errorf("OpenAPI file didn't follow a reload:\n%s", body)
 	}
 }
+
+func TestHealthz(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t, "s3cret")
+	code, got := f.call(t, "GET", "/__mockmachina/healthz", "", map[string]string{"RemoteAddr": "203.0.113.5:4000", "Host": "mock.example.com"})
+	if code != 200 || got["status"] != "ok" || got["routes"] != float64(1) {
+		t.Errorf("healthz from another machine without the token = %d %v", code, got)
+	}
+	if code, _ := f.call(t, "POST", "/__mockmachina/healthz", "", map[string]string{"RemoteAddr": "203.0.113.5:4000", "Host": "mock.example.com"}); code == 200 {
+		t.Error("healthz answers POST without the token")
+	}
+}

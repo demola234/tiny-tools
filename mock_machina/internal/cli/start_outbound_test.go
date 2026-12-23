@@ -124,3 +124,22 @@ func TestStart_TrustedProxyKeysTheRateLimitByClient(t *testing.T) {
 		t.Errorf("client A, A again, client B = %d %d %d, want 200 429 200", a1, a2, b1)
 	}
 }
+
+func TestStart_ListensOnPORT(t *testing.T) {
+	port := freePort(t)
+	t.Setenv("PORT", port)
+	lines, stop := startInBackground(t, "--dir", copyUsersProject(t))
+	defer stop()
+	<-lines
+	go func() {
+		for range lines {
+		}
+	}()
+	code, body := get(t, "http://127.0.0.1:"+port+"/__mockmachina/healthz", "")
+	if code != http.StatusOK || !strings.Contains(body, `"status":"ok"`) {
+		t.Errorf("healthz on $PORT = %d %s", code, body)
+	}
+	if _, body := get(t, "http://127.0.0.1:"+port+"/__mockmachina/ui/settings", ""); !strings.Contains(body, `<span class="meta">PORT</span>`) {
+		t.Error("Settings doesn't say the port came from PORT")
+	}
+}

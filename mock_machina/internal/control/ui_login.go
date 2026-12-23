@@ -18,6 +18,8 @@ func public(r *http.Request) bool {
 		return true
 	case r.Method == http.MethodPost && r.URL.Path == uiPrefix+"login":
 		return true
+	case (r.Method == http.MethodGet || r.Method == http.MethodHead) && r.URL.Path == prefix+"healthz":
+		return true
 	}
 	return false
 }

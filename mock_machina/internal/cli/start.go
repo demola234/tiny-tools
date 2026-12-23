@@ -67,6 +67,7 @@ type startOptions struct {
 	burst      int
 	maxItems   int
 	trusted    []string
+	grpcShared bool
 }
 
 func newStartCmd() *cobra.Command {
@@ -148,6 +149,7 @@ func addStartFlags(cmd *cobra.Command, opts *startOptions) {
 	cmd.Flags().Float64Var(&opts.rate, "rate-limit", defaultRate, "requests a second one client may send once other machines can reach the mock; more get 429 (0: no limit; set it to limit on loopback too)")
 	cmd.Flags().IntVar(&opts.burst, "rate-burst", defaultBurst, "requests one client may send at once before --rate-limit applies")
 	cmd.Flags().IntVar(&opts.maxItems, "max-items", defaultMaxItems, "items each CRUD collection may hold; one more gets 507 (0: no limit)")
+	cmd.Flags().BoolVar(&opts.grpcShared, "grpc-shared", false, "serve gRPC on the HTTP port (HTTP/2 without TLS, or over --https) instead of --grpc-port, for hosts that give a service one port")
 	cmd.Flags().StringSliceVar(&opts.trusted, "trusted-proxy", nil, "believe X-Forwarded-For and X-Forwarded-Proto from these addresses or ranges, the reverse proxies in front of the mock (also "+trustedProxiesEnv+", comma-separated)")
 	cmd.Flags().StringSliceVar(&opts.allowOut, "allow-outbound", nil, "when other machines can reach the mock, let webhooks and the proxy connect to these private addresses anyway: IP ranges or host names, repeatable (also "+allowOutboundEnv+", comma-separated)")
 }
@@ -236,6 +238,9 @@ func openSession(ctx context.Context, o startOptions, report func(server.Request
 			_ = s.ln.Close()
 			return nil, err
 		}
+		if o.grpcShared {
+			cfg.NextProtos = []string{"h2", "http/1.1"}
+		}
 		s.ln, scheme = tls.NewListener(s.ln, cfg), "https"
 	}
 	s.url = scheme + "://" + s.ln.Addr().String()
@@ -297,7 +302,7 @@ func (s *session) run(ctx context.Context) error {
 	watching.Go(func() {
 		s.watcher.Run(ctx, s.rl.reload)
 	})
-	if s.grpc != nil {
+	if s.grpcLn != nil {
 		watching.Go(func() { _ = s.grpc.Serve(s.grpcLn) })
 		watching.Go(func() {
 			<-ctx.Done()
@@ -308,7 +313,7 @@ func (s *session) run(ctx context.Context) error {
 		<-ctx.Done()
 		s.rl.control.Close()
 	})
-	err := serve(ctx, s.ln, s.limits().Handler(s.rl.handler()))
+	err := serveHTTP(ctx, s.ln, s.handler(), s.grpcLn == nil && s.grpc != nil)
 	watching.Wait()
 	return err
 }
@@ -321,12 +326,18 @@ func (s *session) openGRPC(ctx context.Context, o startOptions, proj *model.Proj
 	if err != nil {
 		return err
 	}
+	s.rl.grpc = server.NewLiveGRPC(h)
+	s.grpc = server.GRPCServer(s.rl.grpc)
+	if o.grpcShared {
+		at := s.ln.Addr().String()
+		s.rl.control.SetGRPC(at + " (shared)")
+		s.notes = append(s.notes, fmt.Sprintf("gRPC on the HTTP port %s (try: grpcurl -plaintext %s list)", at, at))
+		return nil
+	}
 	addr := o.grpcAddress(proj.Config)
 	if s.grpcLn, err = listen(ctx, addr); err != nil {
 		return err
 	}
-	s.rl.grpc = server.NewLiveGRPC(h)
-	s.grpc = server.GRPCServer(s.rl.grpc)
 	at := s.grpcLn.Addr().String()
 	s.rl.control.SetGRPC(at)
 	s.notes = append(s.notes, fmt.Sprintf("gRPC on %s (try: grpcurl -plaintext %s list)", at, at))
@@ -369,6 +380,9 @@ func (o startOptions) address(cfg model.Config) string {
 	host, port := cfg.Host, cfg.Ports.Mock
 	if o.hostSet {
 		host = o.host
+	}
+	if p, ok := envPort(); ok && !o.portSet {
+		port = p
 	}
 	if o.portSet {
 		port = o.port
@@ -468,7 +482,19 @@ func describe(changed []string) string {
 }
 
 func serve(ctx context.Context, ln net.Listener, h http.Handler) error {
+	return serveHTTP(ctx, ln, h, false)
+}
+
+// serveHTTP serves h on ln. With h2c, it also speaks HTTP/2 without TLS,
+// which gRPC on the HTTP port needs.
+func serveHTTP(ctx context.Context, ln net.Listener, h http.Handler, h2c bool) error {
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: readHeaderTimeout}
+	if h2c {
+		srv.Protocols = new(http.Protocols)
+		srv.Protocols.SetHTTP1(true)
+		srv.Protocols.SetHTTP2(true)
+		srv.Protocols.SetUnencryptedHTTP2(true)
+	}
 	stopped := make(chan error, 1)
 	go func() {
 		<-ctx.Done()

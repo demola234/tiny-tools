@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"net/netip"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/demola234/tiny-tools/mock_machina/internal/clock"
@@ -91,4 +93,29 @@ func (o startOptions) proxiesSetting() control.Setting {
 		names[i] = x.String()
 	}
 	return control.Setting{Name: "Trusted proxies", Value: strings.Join(names, ", "), From: "--trusted-proxy"}
+}
+
+// envPort is $PORT, which hosting platforms set to the port to listen on.
+// It counts when --port isn't given, ahead of config.yaml.
+func envPort() (int, bool) {
+	p, err := strconv.Atoi(os.Getenv("PORT"))
+	return p, err == nil && p > 0 && p < 65536
+}
+
+// handler is everything the HTTP port answers: gRPC first when it shares the
+// port, so the limits don't read its streams, then the limits in front of
+// the mock and the control API.
+func (s *session) handler() http.Handler {
+	h := s.limits().Handler(s.rl.handler())
+	if s.grpc == nil || s.grpcLn != nil {
+		return h
+	}
+	g := s.grpc
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.ProtoMajor == 2 && strings.HasPrefix(req.Header.Get("Content-Type"), "application/grpc") {
+			g.ServeHTTP(w, req)
+			return
+		}
+		h.ServeHTTP(w, req)
+	})
 }

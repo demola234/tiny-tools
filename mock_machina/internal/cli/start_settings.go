@@ -44,8 +44,12 @@ func (o startOptions) settings(cfg model.Config, listening string) []control.Set
 	if o.https || o.tlsCert != "" {
 		scheme = "https"
 	}
+	addressFrom := from(o.hostSet || o.portSet, "--host / --port", cfg.Host != def.Host || cfg.Ports.Mock != def.Ports.Mock)
+	if _, ok := envPort(); ok && !o.portSet {
+		addressFrom = "PORT"
+	}
 	return []control.Setting{
-		{Name: "Address", Value: scheme + "://" + listening, From: from(o.hostSet || o.portSet, "--host / --port", cfg.Host != def.Host || cfg.Ports.Mock != def.Ports.Mock)},
+		{Name: "Address", Value: scheme + "://" + listening, From: addressFrom},
 		{Name: "Real backend", Value: proxy, From: proxyFrom},
 		{Name: "Seed", Value: strconv.FormatUint(o.source.Value(), 10), From: seedFrom},
 		{Name: "Locale", Value: cfg.Locale, From: from(false, "", cfg.Locale != def.Locale)},
