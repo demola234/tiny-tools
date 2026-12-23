@@ -2,9 +2,9 @@
 
 All notable changes to MockMachina are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Release tags are `mock_machina/vX.Y.Z`.
 
-## [0.2.0] - 2026-15-09
+## [0.2.0] - 2026-10-15
 
-Planned as 0.2.0: the mock speaks more protocols, can be driven from tests, and has a dashboard.
+The mock speaks more protocols, can be driven from tests, and has a dashboard.
 
 ### Added
 
