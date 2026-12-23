@@ -21,8 +21,8 @@
 <div class="coverage-summary">
 <meter min="0" max="{{.Summary.Total}}" value="{{.Summary.Served}}" aria-label="States served">{{.Summary.Served}} of {{.Summary.Total}}</meter>
 <span class="meta">{{.Summary.Served}} of {{.Summary.Total}} states served</span>
-<form hx-post="{{.Base}}coverage/next" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML">{{if .Gaps}}<input type="hidden" name="filter" value="gaps">{{end}}<button type="submit" class="button primary"{{if not .Summary.Unseen}} disabled{{end}}>Serve next unseen</button></form>
-<form hx-post="{{.Base}}reset"><button type="submit" class="button">Reset and start again</button></form>
+<form hx-post="{{.Base}}coverage/next" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML">{{if .Gaps}}<input type="hidden" name="filter" value="gaps">{{end}}<button type="submit" class="button primary"{{if not .Summary.Unseen}} disabled{{end}}>{{icon "target"}}Serve next unseen</button></form>
+<form hx-post="{{.Base}}reset"><button type="submit" class="button">{{icon "rotate-ccw"}}Reset and start again</button></form>
 </div>
 {{- with .Notice}}
 <p class="notice" role="status">{{.}}</p>

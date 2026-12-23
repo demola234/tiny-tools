@@ -28,7 +28,7 @@
 <pre data-copy><code>curl -X POST http://{{$.Host}}/__mockmachina/scenarios/{{.Name}}/apply</code></pre>
 </details>
 <footer>
-<form hx-post="{{$.Base}}scenarios/{{.Name}}/apply" hx-target="#scenarios" hx-select="#scenarios" hx-swap="outerHTML"><button type="submit" class="button primary">{{if .Applied}}Apply again{{else}}Apply{{end}}</button></form>
+<form hx-post="{{$.Base}}scenarios/{{.Name}}/apply" hx-target="#scenarios" hx-select="#scenarios" hx-swap="outerHTML"><button type="submit" class="button primary">{{icon "play"}}{{if .Applied}}Apply again{{else}}Apply{{end}}</button></form>
 <code class="meta">{{.Name}}</code>
 </footer>
 </article>
@@ -58,7 +58,7 @@ states:
 <label>Name <input name="name" required pattern="[a-z0-9][a-z0-9\-]*" placeholder="checkout-fails" value="{{.Form.Name}}" autocomplete="off"></label>
 <label>Title <input name="title" placeholder="Checkout fails" value="{{.Form.Title}}" autocomplete="off"></label>
 <label>Description <input name="description" placeholder="The card is declined at payment." value="{{.Form.Description}}" autocomplete="off"></label>
-<button type="submit" class="button primary">Save scenario</button>
+<button type="submit" class="button primary">{{icon "plus"}}Save scenario</button>
 </form>
 {{- else}}
 <p class="meta">Pin a state on each route the scenario should cover, from Routes or Coverage, then come back to save them as a scenario file.</p>

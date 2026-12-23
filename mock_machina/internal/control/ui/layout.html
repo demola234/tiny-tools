@@ -12,13 +12,14 @@
 <script src="{{.Base}}static/sse.min.js" defer></script>
 </head>
 <body hx-ext="sse" sse-connect="{{.Events}}" data-base="{{.Base}}">
+{{template "icons"}}
 <div class="app" id="app" hx-get="{{.Self}}" hx-trigger="sse:reload" hx-select="#app" hx-target="this" hx-swap="outerHTML" hx-disinherit="*">
 <aside class="sidebar">
 <a class="brand" href="{{.Base}}"><span class="logo" aria-hidden="true">M</span><span>{{.Name}}</span></a>
 <nav aria-label="Views">
 <ul>
 {{- range .Nav}}
-<li><a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}><span>{{.Label}}</span>{{with .Count}}<span class="count">{{.}}</span>{{end}}</a></li>
+<li><a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}><span class="with-icon">{{icon .Icon}}{{.Label}}</span>{{with .Count}}<span class="count">{{.}}</span>{{end}}</a></li>
 {{- end}}
 </ul>
 </nav>
@@ -31,16 +32,16 @@
 </ul>
 {{- end}}
 <ul class="side-tools">
-<li><button type="button" data-dialog="palette" aria-keyshortcuts="/"><span>Search</span><kbd>/</kbd></button></li>
-<li><button type="button" data-dialog="shortcuts" aria-keyshortcuts="?"><span>Shortcuts</span><kbd>?</kbd></button></li>
-<li><a href="{{.Docs}}" target="_blank" rel="noopener"><span>API docs</span><span aria-hidden="true">↗</span></a></li>
+<li><button type="button" data-dialog="palette" aria-keyshortcuts="/"><span class="with-icon">{{icon "search"}}Search</span><kbd>/</kbd></button></li>
+<li><button type="button" data-dialog="shortcuts" aria-keyshortcuts="?"><span class="with-icon">{{icon "keyboard"}}Shortcuts</span><kbd>?</kbd></button></li>
+<li><a href="{{.Docs}}" target="_blank" rel="noopener"><span class="with-icon">{{icon "book-open"}}API docs</span>{{icon "arrow-up-right"}}</a></li>
 </ul>
-<button type="button" class="theme" id="theme-toggle">Toggle theme</button>
+<button type="button" class="theme with-icon" id="theme-toggle">{{icon "sun-moon"}}Toggle theme</button>
 </aside>
 <div class="main">
 <header class="topbar">
 <span class="crumb">{{.Title}}</span>
-<button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K">Search <kbd>⌘K</kbd></button>
+<button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K">{{icon "search"}}Search <kbd>⌘K</kbd></button>
 <span class="pill"><code>{{.Host}}</code>{{with .GRPC}} · gRPC <code>{{.}}</code>{{end}}</span>
 {{- with .Proxy}}
 <span class="pill">Real backend <code>{{.}}</code></span>

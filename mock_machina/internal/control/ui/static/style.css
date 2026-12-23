@@ -268,3 +268,8 @@ pre[data-copy] { position: relative; padding-right: 72px; }
 .add-item summary { cursor: pointer; color: var(--muted); }
 .add-item .stack-form { grid-template-columns: minmax(0, 1fr) auto; margin-top: 8px; }
 .add-item textarea { font-family: var(--mono); font-size: 13px; resize: vertical; }
+.icon { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; vertical-align: -3px; }
+.with-icon, .button, .search, .link-button { display: inline-flex; align-items: center; gap: 8px; }
+.link-button .icon { width: 14px; height: 14px; }
+.sidebar .icon, .card .label .icon { color: var(--muted); }
+.sidebar a[aria-current="page"] .icon { color: var(--accent); }

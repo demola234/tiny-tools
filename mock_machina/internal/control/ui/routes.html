@@ -56,9 +56,9 @@
 {{- if .Pinned}}
 <div class="pin-box">
 <span>Pinned to <strong>{{.Pinned}}</strong>{{if ne .Pinned .Active}}; the file's default is <strong>{{.Active}}</strong>{{end}}.</span>
-<form hx-post="{{$.Base}}routes/{{.ID}}/unpin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><button type="submit" class="button">Remove pin</button></form>
+<form hx-post="{{$.Base}}routes/{{.ID}}/unpin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><button type="submit" class="button">{{icon "pin-off"}}Remove pin</button></form>
 {{- if ne .Pinned .Active}}
-<form hx-post="{{$.Base}}routes/{{.ID}}/default" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><input type="hidden" name="state" value="{{.Pinned}}"><button type="submit" class="button">Make {{.Pinned}} the default</button></form>
+<form hx-post="{{$.Base}}routes/{{.ID}}/default" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><input type="hidden" name="state" value="{{.Pinned}}"><button type="submit" class="button">{{icon "check"}}Make {{.Pinned}} the default</button></form>
 {{- end}}
 </div>
 {{- else if and .Mode (ne .Mode "active")}}
@@ -93,7 +93,7 @@
 {{- end}}
 {{- end}}
 {{- with .Webhooks}}
-<h3 class="section">Webhooks · {{$.Pane.Shown.Name}}</h3>
+<h3 class="section with-icon">{{icon "webhook"}}Webhooks · {{$.Pane.Shown.Name}}</h3>
 <ul class="webhooks">
 {{- range .}}
 <li><span class="method m-{{.Method}}">{{.Method}}</span><code class="path">{{.URL}}</code><span class="meta">{{with .After}}after {{.}}{{else}}right away{{end}}{{with .Retries}} · {{.}} retries{{end}}</span></li>

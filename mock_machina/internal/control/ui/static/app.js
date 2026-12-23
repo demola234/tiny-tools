@@ -27,7 +27,10 @@
     var button = byId("traffic-pause");
     if (!button) return;
     button.setAttribute("aria-pressed", paused ? "true" : "false");
-    button.textContent = paused ? (missed ? "Resume (" + missed + " new)" : "Resume") : "Pause";
+    var label = button.querySelector(".pause-label");
+    var use = button.querySelector("use");
+    if (label) label.textContent = paused ? (missed ? "Resume (" + missed + " new)" : "Resume") : "Pause";
+    if (use) use.setAttribute("href", paused ? "#i-play" : "#i-pause");
   }
 
   function togglePause() {

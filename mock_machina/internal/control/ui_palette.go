@@ -8,13 +8,13 @@ import (
 
 const paletteLimit = 12
 
-var views = []struct{ label, path, key string }{
-	{"Overview", "", "o"},
-	{"Routes", "routes", "r"},
-	{"Traffic", "traffic", "t"},
-	{"Data", "data", "d"},
-	{"Scenarios", "scenarios", "s"},
-	{"Coverage", "coverage", "c"},
+var views = []struct{ label, path, key, icon string }{
+	{"Overview", "", "o", "house"},
+	{"Routes", "routes", "r", "list"},
+	{"Traffic", "traffic", "t", "activity"},
+	{"Data", "data", "d", "database"},
+	{"Scenarios", "scenarios", "s", "layers"},
+	{"Coverage", "coverage", "c", "target"},
 }
 
 type paletteItem struct {
