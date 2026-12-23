@@ -15,6 +15,21 @@ type Memory struct {
 	pins        map[string]string
 	served      map[servedState]struct{}
 	applied     string
+	maxItems    int
+}
+
+// SetItemLimit caps how many items each CRUD collection holds; 0 means no
+// cap. Creating one more is refused with ErrCollectionFull.
+func (m *Memory) SetItemLimit(n int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.maxItems = n
+}
+
+func (m *Memory) itemLimit() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.maxItems
 }
 
 type servedState struct {

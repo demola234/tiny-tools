@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -54,6 +55,43 @@ func TestStart_OutboundIsRestrictedOffLoopback(t *testing.T) {
 		stop()
 		if got := hits.Load(); got != tc.want {
 			t.Errorf("%v: the receiver got %d calls, want %d", tc.args, got, tc.want)
+		}
+	}
+}
+
+func TestStart_InboundLimits(t *testing.T) {
+	t.Parallel()
+
+	port := freePort(t)
+	lines, stop := startInBackground(t, "--dir", copyUsersProject(t), "--port", port, "--max-body", "16", "--rate-limit", "1", "--rate-burst", "3")
+	defer stop()
+	<-lines
+	go func() {
+		for range lines {
+		}
+	}()
+	base := "http://127.0.0.1:" + port
+	if code := send(t, http.MethodPost, base+"/users", strings.Repeat("x", 17)); code != http.StatusRequestEntityTooLarge {
+		t.Errorf("a 17-byte body with --max-body 16 = %d, want 413", code)
+	}
+	// That request used one of the three in the burst.
+	codes := make([]int, 0, 3)
+	for range 3 {
+		c, _ := get(t, base+"/users", "")
+		codes = append(codes, c)
+	}
+	if codes[0] != http.StatusOK || codes[1] != http.StatusOK || codes[2] != http.StatusTooManyRequests {
+		t.Errorf("GET codes with --rate-limit 1 --rate-burst 3 after one request = %v, want 200 200 429", codes)
+	}
+}
+
+func TestStart_RejectsBadLimits(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range [][]string{{"--max-body", "0"}, {"--max-body", "999999999"}, {"--rate-burst", "0"}, {"--max-items", "-1"}} {
+		code, _, stderr := runStart(t, append([]string{"--dir", copyUsersProject(t), "--port", "0"}, args...)...)
+		if code == 0 || !strings.Contains(stderr, "--") {
+			t.Errorf("%v: exit %d, stderr %q", args, code, stderr)
 		}
 	}
 }

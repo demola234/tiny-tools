@@ -10,7 +10,12 @@ import (
 	"github.com/demola234/tiny-tools/mock_machina/internal/model"
 )
 
-const maxBody = 1 << 20
+// maxBody is the most of a request body the mock ever reads, a backstop
+// behind Limits.MaxBody, which start sets lower.
+const maxBody = MaxBodyCeiling
+
+// MaxBodyCeiling is the largest Limits.MaxBody that takes effect.
+const MaxBodyCeiling = 64 << 20
 
 var pathParam = regexp.MustCompile(`\{([^/{}]+)\}`)
 

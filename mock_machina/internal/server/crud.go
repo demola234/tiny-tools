@@ -58,6 +58,9 @@ var errNotObject = errors.New("the body must be a JSON object")
 var (
 	ErrNotObject = errNotObject
 	ErrConflict  = errors.New("conflict")
+	// ErrCollectionFull is returned once a collection holds as many items
+	// as Memory.SetItemLimit allows.
+	ErrCollectionFull = errors.New("the collection is full")
 )
 
 func decodeItem(data []byte) (*item, error) {
@@ -193,7 +196,10 @@ func (x *exchange) readItem() (*item, *crudResult) {
 
 // insert adds an item, filling in its id with newID when it has none. The
 // caller holds c.mu. A duplicate id is refused with an itemConflictError.
-func (c *collection) insert(idField string, it *item, newID func() string) error {
+func (c *collection) insert(idField string, it *item, newID func() string, limit int) error {
+	if limit > 0 && len(c.items) >= limit {
+		return fmt.Errorf("%w: it holds %d items; delete some or reset", ErrCollectionFull, len(c.items))
+	}
 	if v, ok := it.values[idField]; ok {
 		if c.find(idField, rawText(v)) >= 0 {
 			return itemConflictError{id: rawText(v)}
@@ -223,8 +229,11 @@ func (x *exchange) create(c *collection) crudResult {
 	idField := x.rt.CRUD.IDField
 	newID := func() string { return seed.UUID(x.opts.Seed.Stream(x.rt.ID, "crud", strconv.Itoa(x.call))) }
 	var conflict itemConflictError
-	if err := c.insert(idField, it, newID); errors.As(err, &conflict) {
+	switch err := c.insert(idField, it, newID, x.opts.Memory.itemLimit()); {
+	case errors.As(err, &conflict):
 		return problem(http.StatusConflict, map[string]string{"error": "conflict", "id": conflict.id})
+	case errors.Is(err, ErrCollectionFull):
+		return problem(http.StatusInsufficientStorage, map[string]string{"error": "collection_full", "message": err.Error()})
 	}
 	r := itemResult(http.StatusCreated, it)
 	r.location = x.rt.Path + "/" + rawText(it.values[idField])
@@ -292,7 +301,7 @@ func (m *Memory) AddItem(cfg *model.CRUD, body []byte) (json.RawMessage, error) 
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	random := seed.New(seed.Pick()).Stream(cfg.Collection, "dashboard")
-	if err := c.insert(cfg.IDField, it, func() string { return seed.UUID(random) }); err != nil {
+	if err := c.insert(cfg.IDField, it, func() string { return seed.UUID(random) }, m.itemLimit()); err != nil {
 		return nil, err
 	}
 	var b bytes.Buffer

@@ -289,6 +289,8 @@ func (a *API) addItem(name string, body []byte) (json.RawMessage, *failure) {
 		return item, nil
 	case errors.Is(err, server.ErrConflict):
 		return nil, &failure{http.StatusConflict, problem{Error: "conflict", Collection: c.cfg.Collection, Detail: err.Error()}}
+	case errors.Is(err, server.ErrCollectionFull):
+		return nil, &failure{http.StatusInsufficientStorage, problem{Error: "collection_full", Collection: c.cfg.Collection, Detail: err.Error()}}
 	default:
 		return nil, &failure{http.StatusBadRequest, problem{Error: "invalid_body", Collection: c.cfg.Collection, Detail: "send one JSON object, like {\"sku\": \"TEE\"}"}}
 	}

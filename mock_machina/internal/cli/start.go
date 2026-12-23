@@ -61,6 +61,11 @@ type startOptions struct {
 	grpcPort   int
 	grpcSet    bool
 	allowOut   []string
+	maxBody    int64
+	rate       float64
+	rateSet    bool
+	burst      int
+	maxItems   int
 }
 
 func newStartCmd() *cobra.Command {
@@ -96,6 +101,9 @@ func startArgs(opts *startOptions) cobra.PositionalArgs {
 		if (opts.tlsCert == "") != (opts.tlsKey == "") {
 			return UsageError(errors.New("--tls-cert and --tls-key go together"))
 		}
+		if err := opts.checkLimits(); err != nil {
+			return err
+		}
 		if opts.watchEvery <= 0 {
 			return UsageError(errors.New("watch interval must be more than 0 (--watch-interval)"))
 		}
@@ -115,6 +123,7 @@ func (o *startOptions) prepare(cmd *cobra.Command) error {
 	}
 	o.dir = dir
 	o.hostSet, o.portSet = cmd.Flags().Changed("host"), cmd.Flags().Changed("port")
+	o.rateSet = cmd.Flags().Changed("rate-limit")
 	o.grpcSet = cmd.Flags().Changed("grpc-port")
 	return nil
 }
@@ -134,6 +143,10 @@ func addStartFlags(cmd *cobra.Command, opts *startOptions) {
 	cmd.Flags().Uint64Var(&opts.seed, "seed", 0, "seed for random states and fake data, to replay a run (default: seed in config.yaml, or a new one each start)")
 	cmd.Flags().StringVar(&opts.proxy, "proxy", "", "send requests that match no route, and routes with serve: proxy, to this backend URL (default: proxy in config.yaml)")
 	cmd.Flags().DurationVar(&opts.watchEvery, "watch-interval", defaultWatchEvery, "how often to check .mockmachina/ for changes")
+	cmd.Flags().Int64Var(&opts.maxBody, "max-body", server.DefaultMaxBody, "largest request body accepted, in bytes, up to 64 MiB; bigger ones get 413")
+	cmd.Flags().Float64Var(&opts.rate, "rate-limit", defaultRate, "requests a second one client may send once other machines can reach the mock; more get 429 (0: no limit; set it to limit on loopback too)")
+	cmd.Flags().IntVar(&opts.burst, "rate-burst", defaultBurst, "requests one client may send at once before --rate-limit applies")
+	cmd.Flags().IntVar(&opts.maxItems, "max-items", defaultMaxItems, "items each CRUD collection may hold; one more gets 507 (0: no limit)")
 	cmd.Flags().StringSliceVar(&opts.allowOut, "allow-outbound", nil, "when other machines can reach the mock, let webhooks and the proxy connect to these private addresses anyway: IP ranges or host names, repeatable (also "+allowOutboundEnv+", comma-separated)")
 }
 
@@ -185,6 +198,7 @@ type session struct {
 
 func openSession(ctx context.Context, o startOptions, report func(server.Request), logf func(string)) (*session, error) {
 	o.memory = server.NewMemory()
+	o.memory.SetItemLimit(o.maxItems)
 	watcher := watch.Poller{Dir: o.dir, Interval: o.watchEvery, Clock: clock.Real{}}.Start()
 	proj, probs, err := config.Load(o.dir)
 	if err != nil {
@@ -292,7 +306,7 @@ func (s *session) run(ctx context.Context) error {
 		<-ctx.Done()
 		s.rl.control.Close()
 	})
-	err := serve(ctx, s.ln, s.rl.handler())
+	err := serve(ctx, s.ln, s.limits().Handler(s.rl.handler()))
 	watching.Wait()
 	return err
 }
