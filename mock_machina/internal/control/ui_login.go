@@ -22,6 +22,19 @@ func public(r *http.Request) bool {
 	return false
 }
 
+// signedInPage reports whether a request is for a page a browser opens: the
+// dashboard, or the API docs it links to. Those accept the session cookie
+// and answer a refusal with the sign-in page. The JSON API never does: it
+// needs the bearer header.
+func signedInPage(r *http.Request) bool {
+	p := r.URL.Path
+	if strings.HasPrefix(p, uiPrefix) {
+		return true
+	}
+	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+		(p == prefix+"docs" || strings.HasPrefix(p, prefix+"docs/") || p == prefix+"openapi.yaml")
+}
+
 func (a *API) sessionCookie(r *http.Request) bool {
 	c, err := r.Cookie(sessionCookie)
 	return err == nil && a.opts.Token != "" && subtle.ConstantTimeCompare([]byte(c.Value), []byte(a.opts.Token)) == 1
@@ -64,7 +77,7 @@ func (a *API) login(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // a mock on a LAN usually serves plain http, where a Secure cookie would never come back; Secure is set over TLS
-		Name: sessionCookie, Value: a.opts.Token, Path: uiPrefix,
+		Name: sessionCookie, Value: a.opts.Token, Path: prefix,
 		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: req.TLS != nil,
 	})
 	http.Redirect(w, req, uiPrefix, http.StatusSeeOther)

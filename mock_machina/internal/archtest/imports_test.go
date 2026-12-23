@@ -24,7 +24,7 @@ var allowed = map[string][]string{
 		"internal/buildinfo", "internal/certs", "internal/clock", "internal/config", "internal/control", "internal/diff", "internal/docs", "internal/gitfs", "internal/live", "internal/mcp", "internal/model", "internal/openapi",
 		"internal/release", "internal/seed", "internal/server", "internal/suggest", "internal/tui", "internal/update", "internal/watch", "github.com/spf13/cobra", "google.golang.org/grpc", "charm.land/fang/v2", "charm.land/bubbletea/v2", "charm.land/lipgloss/v2", "github.com/charmbracelet/x/term",
 	},
-	"internal/control": {"internal/clock", "internal/config", "internal/model", "internal/server", "internal/suggest"},
+	"internal/control": {"internal/clock", "internal/config", "internal/docs", "internal/model", "internal/openapi", "internal/server", "internal/suggest"},
 	"internal/diff":    {"internal/model"},
 	"internal/gitfs":   {},
 	"internal/live":    {"internal/diff", "internal/model"},

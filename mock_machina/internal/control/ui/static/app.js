@@ -131,6 +131,8 @@
       try { localStorage.setItem(themeKey, root.dataset.theme); } catch (e) {}
     } else if (target.closest("#palette-open")) {
       openDialog("palette");
+    } else if (target.closest("[data-dialog]")) {
+      openDialog(target.closest("[data-dialog]").dataset.dialog);
     } else if (target.closest("#traffic-pause")) {
       togglePause();
     } else if (target.closest("#traffic-clear")) {

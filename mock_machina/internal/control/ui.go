@@ -100,6 +100,7 @@ type groupItem struct {
 
 type page struct {
 	Base   string
+	Docs   string
 	Self   string
 	Events string
 	Name   string
@@ -113,16 +114,13 @@ type page struct {
 
 func (a *API) page(req *http.Request, title string) page {
 	p := a.project.Load()
-	name := a.opts.Name
-	if name == "" {
-		name = "MockMachina"
-	}
+	name := a.name()
 	total, _ := a.events.counts()
 	counts := []string{
 		"", strconv.Itoa(len(p.Routes)), strconv.Itoa(total), strconv.Itoa(len(a.collectionViews())),
 		strconv.Itoa(len(p.Scenarios)), strconv.Itoa(a.coverageView().Percent) + "%",
 	}
-	pg := page{Base: uiPrefix, Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
+	pg := page{Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
 	for i, v := range views {
 		pg.Nav = append(pg.Nav, navItem{Label: v.label, Href: uiPrefix + v.path, Count: counts[i], Current: v.label == title})
 	}

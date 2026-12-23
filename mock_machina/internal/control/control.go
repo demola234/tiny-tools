@@ -68,6 +68,7 @@ func New(p *model.Project, opts Options) *API {
 		a.mux.HandleFunc(pattern, handlers[i])
 	}
 	a.mountUI()
+	a.mountDocs()
 	a.mux.HandleFunc(prefix, func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusNotFound, problem{Error: "not_found", Endpoints: endpoints})
 	})
@@ -87,7 +88,7 @@ func (a *API) Close() { a.events.close() }
 
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if code, msg := a.refuse(r); code != 0 {
-		if strings.HasPrefix(r.URL.Path, uiPrefix) {
+		if signedInPage(r) {
 			lockedPage(w, code, msg, "")
 			return
 		}
@@ -115,7 +116,7 @@ func (a *API) refuse(r *http.Request) (int, string) {
 	if a.opts.Token == "" {
 		return http.StatusForbidden, "the control API only answers this machine; set MOCKMACHINA_CONTROL_TOKEN to allow others"
 	}
-	if strings.HasPrefix(r.URL.Path, uiPrefix) && a.sessionCookie(r) {
+	if signedInPage(r) && a.sessionCookie(r) {
 		return 0, ""
 	}
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+a.opts.Token)) != 1 {
