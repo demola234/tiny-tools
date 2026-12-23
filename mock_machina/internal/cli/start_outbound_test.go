@@ -1,6 +1,8 @@
 package cli_test
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -88,7 +90,7 @@ func TestStart_InboundLimits(t *testing.T) {
 func TestStart_RejectsBadLimits(t *testing.T) {
 	t.Parallel()
 
-	for _, args := range [][]string{{"--max-body", "0"}, {"--max-body", "999999999"}, {"--rate-burst", "0"}, {"--max-items", "-1"}, {"--trusted-proxy", "nope"}} {
+	for _, args := range [][]string{{"--max-body", "0"}, {"--max-body", "999999999"}, {"--rate-burst", "0"}, {"--max-items", "-1"}, {"--trusted-proxy", "nope"}, {"--log-format", "xml"}} {
 		code, _, stderr := runStart(t, append([]string{"--dir", copyUsersProject(t), "--port", "0"}, args...)...)
 		if code == 0 || !strings.Contains(stderr, "--") {
 			t.Errorf("%v: exit %d, stderr %q", args, code, stderr)
@@ -174,5 +176,34 @@ func TestStart_Hosted(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("settings missing %q", want)
 		}
+	}
+}
+
+func TestStart_JSONLogs(t *testing.T) {
+	t.Parallel()
+
+	port := freePort(t)
+	lines, stop := startInBackground(t, "--dir", copyUsersProject(t), "--port", port, "--plain", "--log-format", "json")
+	defer stop()
+	first := <-lines
+	var banner map[string]any
+	if err := json.Unmarshal([]byte(first), &banner); err != nil || banner["level"] != "INFO" || !strings.HasPrefix(fmt.Sprint(banner["msg"]), "serving ") {
+		t.Fatalf("first line isn't a JSON record of the banner: %q (%v)", first, err)
+	}
+	if code, _ := get(t, "http://127.0.0.1:"+port+"/users", ""); code != http.StatusOK {
+		t.Fatalf("GET /users = %d", code)
+	}
+	line := lineWith(t, lines, `"msg":"request"`)
+	var rec map[string]any
+	if err := json.Unmarshal([]byte(line), &rec); err != nil {
+		t.Fatalf("request line isn't JSON: %q", line)
+	}
+	for k, want := range map[string]any{"method": "GET", "path": "/users", "status": float64(200), "route": "users.list", "reason": "active"} {
+		if rec[k] != want {
+			t.Errorf("%s = %v, want %v (record %v)", k, rec[k], want, rec)
+		}
+	}
+	if _, ok := rec["duration_ms"]; !ok {
+		t.Errorf("no duration_ms in %v", rec)
 	}
 }

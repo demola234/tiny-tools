@@ -61,13 +61,14 @@ type API struct {
 	mux      *http.ServeMux
 	grpc     string
 	settings []Setting
+	metrics  *metrics
 }
 
 func New(p *model.Project, opts Options) *API {
 	if opts.Clock == nil {
 		opts.Clock = clock.Real{}
 	}
-	a := &API{opts: opts, events: newHub(opts.Clock), mux: http.NewServeMux()}
+	a := &API{opts: opts, events: newHub(opts.Clock), mux: http.NewServeMux(), metrics: newMetrics()}
 	a.project.Store(p)
 	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.postItem, a.deleteItem, a.scenarios, a.newScenario, a.apply}
 	for i, pattern := range endpoints {
@@ -88,7 +89,10 @@ func (a *API) Swap(p *model.Project) {
 
 func (a *API) SetGRPC(addr string) { a.grpc = addr }
 
-func (a *API) Publish(r server.Request) { a.events.publish(r) }
+func (a *API) Publish(r server.Request) {
+	a.metrics.record(r)
+	a.events.publish(r)
+}
 
 func (a *API) Close() { a.events.close() }
 

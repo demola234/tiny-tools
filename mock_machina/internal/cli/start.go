@@ -69,6 +69,7 @@ type startOptions struct {
 	trusted    []string
 	grpcShared bool
 	hosted     bool
+	logFormat  string
 }
 
 func newStartCmd() *cobra.Command {
@@ -150,6 +151,7 @@ func addStartFlags(cmd *cobra.Command, opts *startOptions) {
 	cmd.Flags().Float64Var(&opts.rate, "rate-limit", defaultRate, "requests a second one client may send once other machines can reach the mock; more get 429 (0: no limit; set it to limit on loopback too)")
 	cmd.Flags().IntVar(&opts.burst, "rate-burst", defaultBurst, "requests one client may send at once before --rate-limit applies")
 	cmd.Flags().IntVar(&opts.maxItems, "max-items", defaultMaxItems, "items each CRUD collection may hold; one more gets 507 (0: no limit)")
+	cmd.Flags().StringVar(&opts.logFormat, "log-format", "text", "log lines as text, or as json (one object per line) for a log collector; with --plain or when the output isn't a terminal")
 	cmd.Flags().BoolVar(&opts.hosted, "hosted", false, "run as a hosted mock: no file writes, no HTML responses, outbound and rate limits always on (also "+hostedEnv+"=1)")
 	cmd.Flags().BoolVar(&opts.grpcShared, "grpc-shared", false, "serve gRPC on the HTTP port (HTTP/2 without TLS, or over --https) instead of --grpc-port, for hosts that give a service one port")
 	cmd.Flags().StringSliceVar(&opts.trusted, "trusted-proxy", nil, "believe X-Forwarded-For and X-Forwarded-Proto from these addresses or ranges, the reverse proxies in front of the mock (also "+trustedProxiesEnv+", comma-separated)")
@@ -157,13 +159,17 @@ func addStartFlags(cmd *cobra.Command, opts *startOptions) {
 }
 
 func runStart(ctx context.Context, stdout, stderr io.Writer, o startOptions) error {
-	log := &syncWriter{w: stdout}
-	sess, err := openSession(ctx, o, func(r server.Request) { log.line(formatRequest(r)) }, log.line)
+	log := newRunLog(stdout, o.logFormat == "json")
+	sess, err := openSession(ctx, o, log.request, log.line)
 	if err != nil {
 		return sessionError(stderr, err)
 	}
 	home, _ := os.UserHomeDir()
-	if card, ok := o.card(sess, infoFrom(ctx), home); ok {
+	if log.json != nil {
+		for _, l := range append([]string{sess.banner}, sess.notes...) {
+			log.line(l)
+		}
+	} else if card, ok := o.card(sess, infoFrom(ctx), home); ok {
 		playIntro(ctx, stdout, func(at time.Duration) string { return card.RenderAt(o.width, o.dark, at) }, clock.Real{})
 	} else {
 		for _, l := range append([]string{sess.banner}, sess.notes...) {

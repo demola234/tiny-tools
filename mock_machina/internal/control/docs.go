@@ -13,6 +13,9 @@ import (
 // Swagger UI's own script, but under the control API's access rules.
 func (a *API) mountDocs() {
 	a.mux.HandleFunc("GET "+prefix+"healthz", a.healthz)
+	a.mux.HandleFunc("GET "+prefix+"metrics", func(w http.ResponseWriter, _ *http.Request) {
+		a.metrics.write(w, len(a.project.Load().Routes))
+	})
 	a.mux.Handle("GET "+prefix+"docs/", http.StripPrefix(prefix+"docs", docs.Handler(a.name(), a.openAPI)))
 	a.mux.Handle("GET "+prefix+"docs", http.RedirectHandler(prefix+"docs/", http.StatusMovedPermanently))
 	a.mux.HandleFunc("GET "+prefix+"openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {

@@ -1,8 +1,11 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
@@ -42,6 +45,9 @@ func (s *session) limits() server.Limits { return s.rl.opts.limits(s.rl.cfg) }
 func (o startOptions) checkLimits() error {
 	if o.maxBody <= 0 || o.maxBody > server.MaxBodyCeiling {
 		return UsageError(fmt.Errorf("--max-body must be between 1 and %d bytes (64 MiB)", server.MaxBodyCeiling))
+	}
+	if o.logFormat != "text" && o.logFormat != "json" {
+		return UsageError(fmt.Errorf("--log-format is text or json, not %q", o.logFormat))
 	}
 	if _, err := o.trustedProxies(); err != nil {
 		return UsageError(err)
@@ -118,4 +124,59 @@ func (s *session) handler() http.Handler {
 		}
 		h.ServeHTTP(w, req)
 	})
+}
+
+// runLog writes start's log: text lines, or with --log-format json one
+// JSON object per line through log/slog.
+type runLog struct {
+	text *syncWriter
+	json *slog.Logger
+}
+
+func newRunLog(w io.Writer, json bool) *runLog {
+	l := &runLog{text: &syncWriter{w: w}}
+	if json {
+		l.json = slog.New(slog.NewJSONHandler(w, nil))
+	}
+	return l
+}
+
+func (l *runLog) line(text string) {
+	if l.json != nil {
+		l.json.Info(text)
+		return
+	}
+	l.text.line(text)
+}
+
+func (l *runLog) request(r server.Request) {
+	if l.json == nil {
+		l.text.line(formatRequest(r))
+		return
+	}
+	attrs := []slog.Attr{slog.String("method", r.Method), slog.String("path", r.Path), slog.Int("status", r.Status)}
+	add := func(k, v string) {
+		if v != "" {
+			attrs = append(attrs, slog.String(k, v))
+		}
+	}
+	add("route", r.Route)
+	add("state", r.State)
+	add("reason", string(r.Reason))
+	add("problem", string(r.Problem))
+	add("detail", r.Detail)
+	add("fault", string(r.Fault))
+	add("grpc_code", r.GRPCCode)
+	add("closest", r.Suggestion)
+	if r.Rule > 0 {
+		attrs = append(attrs, slog.Int("rule", r.Rule))
+	}
+	if r.Proxied {
+		attrs = append(attrs, slog.Bool("proxied", true))
+	}
+	if r.Webhook {
+		attrs = append(attrs, slog.Bool("webhook", true))
+	}
+	attrs = append(attrs, slog.Float64("duration_ms", float64(r.Duration.Microseconds())/1000))
+	l.json.LogAttrs(context.Background(), slog.LevelInfo, "request", attrs...)
 }

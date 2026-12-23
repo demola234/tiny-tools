@@ -111,6 +111,7 @@ func (a *API) unpinRoute(id string) (routeView, *failure) {
 func (a *API) resetAll() {
 	a.opts.Memory.Reset()
 	a.events.clear()
+	a.metrics.reset()
 }
 
 type requestsView struct {
