@@ -123,7 +123,25 @@
     showPause();
     if (event.target.id === "palette-results") selectLink(paletteLinks(), 0);
   });
-  document.addEventListener("htmx:load", function (event) { addCopyButtons(event.detail.elt); });
+  function syncThemeChoice() {
+    var current = root.dataset.theme || "system";
+    document.querySelectorAll("[data-theme-choice]").forEach(function (input) { input.checked = input.value === current; });
+  }
+
+  document.addEventListener("htmx:load", function (event) { addCopyButtons(event.detail.elt); syncThemeChoice(); });
+  document.addEventListener("change", function (event) {
+    var input = event.target;
+    if (!input.matches || !input.matches("[data-theme-choice]")) return;
+    try {
+      if (input.value === "system") {
+        delete root.dataset.theme;
+        localStorage.removeItem(themeKey);
+      } else {
+        root.dataset.theme = input.value;
+        localStorage.setItem(themeKey, input.value);
+      }
+    } catch (e) {}
+  });
 
   document.addEventListener("htmx:sseBeforeMessage", function (event) {
     if (paused && event.target.id === "traffic") {
@@ -147,6 +165,7 @@
       var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
       root.dataset.theme = dark ? "light" : "dark";
       try { localStorage.setItem(themeKey, root.dataset.theme); } catch (e) {}
+      syncThemeChoice();
     } else if (target.closest("#nav-open")) {
       openDrawer();
     } else if (target.closest("#palette-open")) {

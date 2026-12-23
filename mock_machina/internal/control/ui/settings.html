@@ -1,0 +1,29 @@
+{{define "content"}}<div class="heading">
+<h1>Settings</h1>
+<p class="lede">What this mock is running with, and where each value came from. Change them with <code>start</code>'s flags or <code>.mockmachina/config.yaml</code>, then restart.</p>
+</div>
+<section class="panel">
+<h2>Server</h2>
+{{- with .Settings}}
+<dl class="facts settings">
+{{- range .}}
+<dt>{{.Name}}</dt><dd><code>{{.Value}}</code>{{with .From}} <span class="meta">{{.}}</span>{{end}}</dd>
+{{- end}}
+{{- with $.GRPC}}
+<dt>gRPC</dt><dd><code>{{.}}</code></dd>
+{{- end}}
+</dl>
+{{- else}}
+<p class="empty">This mock didn't report its settings.</p>
+{{- end}}
+</section>
+<section class="panel">
+<h2>Dashboard</h2>
+<fieldset class="tabs theme-choice">
+<legend class="visually-hidden">Theme</legend>
+<label><input type="radio" name="theme" value="system" data-theme-choice>System</label>
+<label><input type="radio" name="theme" value="light" data-theme-choice>Light</label>
+<label><input type="radio" name="theme" value="dark" data-theme-choice>Dark</label>
+</fieldset>
+<p class="meta">Kept in this browser only.</p>
+</section>{{end}}
