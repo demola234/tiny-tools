@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -545,5 +546,41 @@ func TestControl_ProxiedRequestsAreNotLocal(t *testing.T) {
 	}
 	if code, _ := f.call(t, "GET", "/__mockmachina/routes", "", nil); code != 200 {
 		t.Errorf("a request from this machine = %d, want 200", code)
+	}
+}
+
+func TestControl_TrustedProxy(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "routes"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "routes", "users.yaml"), []byte(usersYAML), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	proj, _, err := config.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := control.New(proj, control.Options{
+		Dir: dir, Memory: server.NewMemory(), Token: "s3cret", Clock: fixedClock{},
+		Forwarded: server.Forwarded{Trusted: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}},
+	})
+	login := func(proto string) string {
+		req := httptest.NewRequestWithContext(t.Context(), "POST", "/__mockmachina/ui/login", strings.NewReader("token=s3cret"))
+		req.RemoteAddr, req.Host = "127.0.0.1:50000", "mock.example.com"
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("X-Forwarded-For", "203.0.113.9")
+		req.Header.Set("X-Forwarded-Proto", proto)
+		rec := httptest.NewRecorder()
+		api.ServeHTTP(rec, req)
+		return rec.Header().Get("Set-Cookie")
+	}
+	if c := login("https"); !strings.Contains(c, "Secure") {
+		t.Errorf("behind a trusted proxy that says https, the cookie isn't Secure: %q", c)
+	}
+	if c := login("http"); strings.Contains(c, "Secure") {
+		t.Errorf("over plain http the cookie is Secure, so it would never come back: %q", c)
 	}
 }

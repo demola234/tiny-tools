@@ -54,6 +54,7 @@ func (o startOptions) settings(cfg model.Config, listening string) []control.Set
 		{Name: "Request validation", Value: onOff(!o.noValidate), From: from(o.noValidate, "--no-request-validation", false)},
 		{Name: "Watching for changes", Value: "every " + o.watchEvery.String(), From: from(o.watchEvery != defaultWatchEvery, "--watch-interval", false)},
 		o.outboundSetting(cfg),
+		o.proxiesSetting(),
 		{Name: "Control token", Value: o.tokenSource(cfg)},
 		{Name: "Project folder", Value: o.dir},
 	}

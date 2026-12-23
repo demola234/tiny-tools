@@ -88,10 +88,39 @@ func TestStart_InboundLimits(t *testing.T) {
 func TestStart_RejectsBadLimits(t *testing.T) {
 	t.Parallel()
 
-	for _, args := range [][]string{{"--max-body", "0"}, {"--max-body", "999999999"}, {"--rate-burst", "0"}, {"--max-items", "-1"}} {
+	for _, args := range [][]string{{"--max-body", "0"}, {"--max-body", "999999999"}, {"--rate-burst", "0"}, {"--max-items", "-1"}, {"--trusted-proxy", "nope"}} {
 		code, _, stderr := runStart(t, append([]string{"--dir", copyUsersProject(t), "--port", "0"}, args...)...)
 		if code == 0 || !strings.Contains(stderr, "--") {
 			t.Errorf("%v: exit %d, stderr %q", args, code, stderr)
 		}
+	}
+}
+
+func TestStart_TrustedProxyKeysTheRateLimitByClient(t *testing.T) {
+	t.Parallel()
+
+	port := freePort(t)
+	lines, stop := startInBackground(t, "--dir", copyUsersProject(t), "--port", port, "--rate-limit", "1", "--rate-burst", "1", "--trusted-proxy", "127.0.0.1")
+	defer stop()
+	<-lines
+	go func() {
+		for range lines {
+		}
+	}()
+	from := func(client string) int {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://127.0.0.1:"+port+"/users", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("X-Forwarded-For", client)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		return res.StatusCode
+	}
+	if a1, a2, b1 := from("198.51.100.1"), from("198.51.100.1"), from("198.51.100.2"); a1 != 200 || a2 != 429 || b1 != 200 {
+		t.Errorf("client A, A again, client B = %d %d %d, want 200 429 200", a1, a2, b1)
 	}
 }

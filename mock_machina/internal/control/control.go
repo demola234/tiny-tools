@@ -47,6 +47,8 @@ type Options struct {
 	Memory *server.Memory
 	Token  string
 	Clock  clock.Clock
+	// Forwarded says which reverse proxies to believe about the client.
+	Forwarded server.Forwarded
 }
 
 type API struct {
@@ -111,7 +113,7 @@ func (a *API) refuse(r *http.Request) (int, string) {
 			return http.StatusForbidden, "the control API doesn't answer other sites"
 		}
 	}
-	if !proxied(r) && loopback(r.RemoteAddr) && loopback(r.Host) || public(r) {
+	if a.local(r) || public(r) {
 		return 0, ""
 	}
 	if a.opts.Token == "" {
@@ -126,17 +128,16 @@ func (a *API) refuse(r *http.Request) (int, string) {
 	return 0, ""
 }
 
-// proxied reports whether a request says it came through a proxy. One that
-// did isn't from this machine, whatever address the connection comes from:
-// nginx on the same machine connects from loopback and, by default, sends
-// Host: localhost, which would otherwise pass for a local request.
-func proxied(r *http.Request) bool {
-	for _, h := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-Ip"} {
-		if r.Header.Get(h) != "" {
-			return true
-		}
+// local reports whether a request comes from this machine and names it. A
+// request that came through a proxy doesn't, even when the proxy runs here
+// and connects from loopback with Host: localhost, as nginx does by default;
+// from a trusted proxy, it's the client the proxy names that counts.
+func (a *API) local(r *http.Request) bool {
+	if server.Proxied(r) && !a.opts.Forwarded.FromTrustedProxy(r) {
+		return false
 	}
-	return false
+	ip, ok := a.opts.Forwarded.ClientIP(r)
+	return ok && ip.IsLoopback() && loopback(r.Host)
 }
 
 func loopback(addr string) bool {
