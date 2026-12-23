@@ -52,7 +52,9 @@ func run(version, dir string) error {
 	}
 	client := &http.Client{Timeout: 30 * time.Second}
 	var sprite bytes.Buffer
-	sprite.WriteString("{{define \"icons\"}}<svg xmlns=\"http://www.w3.org/2000/svg\" hidden>")
+	// SVG ignores the hidden attribute, so the sprite is sized to nothing and
+	// taken out of the flow; .sprite in style.css does the rest.
+	sprite.WriteString("{{define \"icons\"}}<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"sprite\" width=\"0\" height=\"0\" aria-hidden=\"true\" focusable=\"false\">")
 	sum := sha256.New()
 	for _, n := range names {
 		body, err := fetch(client, base+version+"/icons/"+n+".svg")
