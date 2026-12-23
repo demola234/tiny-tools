@@ -1,7 +1,9 @@
 package control
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
@@ -12,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/demola234/tiny-tools/mock_machina/internal/model"
+	"github.com/demola234/tiny-tools/mock_machina/internal/schema"
 )
 
 const maxBodyShown = 4 << 10
@@ -245,7 +248,10 @@ func describeRule(r model.Rule) string {
 	return "when " + strings.Join(parts, " and ") + " → " + r.State
 }
 
-func tryIt(req *http.Request, r *model.Route) string {
+// tryIt is a command that reaches the route. When the route takes a request
+// body, the command sends one made from its schema, so request validation
+// lets it through.
+func tryIt(req *http.Request, p *model.Project, r *model.Route) string {
 	scheme := "http"
 	if req.TLS != nil {
 		scheme = "https"
@@ -263,9 +269,30 @@ func tryIt(req *http.Request, r *model.Route) string {
 	case model.MethodGet, model.MethodCRUD:
 		return "curl " + url
 	default:
-		return "curl -X " + string(r.Method) + " " + url
+		cmd := "curl -X " + string(r.Method) + " " + url
+		if body := exampleBody(p, r); body != "" {
+			cmd += " -H 'Content-Type: application/json' -d " + shellQuote(body)
+		}
+		return cmd
 	}
 }
+
+func exampleBody(p *model.Project, r *model.Route) string {
+	if r.Request == nil || r.Request.Body == nil {
+		return ""
+	}
+	data, err := schema.Generate(p.Schemas, *r.Request.Body)
+	if err != nil {
+		return ""
+	}
+	var b bytes.Buffer
+	if json.Compact(&b, data) != nil {
+		return ""
+	}
+	return b.String()
+}
+
+func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 // pane shows one route. The state it shows is the one asked for with
 // ?state=, or else the pinned one, or else the file's default: looking at a
@@ -275,7 +302,7 @@ func (a *API) pane(req *http.Request, r *model.Route) (*routePane, *failure) {
 	serving, _ := a.serving(r)
 	p := &routePane{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation, Summary: r.Summary,
-		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, r),
+		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, a.project.Load(), r),
 		Owners: owners(r), Calls: a.opts.Memory.Calls(r.ID), Serving: serving,
 	}
 	shown, f := shownState(r, req.FormValue("state"), cmp.Or(pinned, r.Active))

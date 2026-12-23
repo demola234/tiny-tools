@@ -196,3 +196,17 @@ func TestUIRoutes_LookWithoutPinning(t *testing.T) {
 		t.Errorf("unknown state not explained:\n%s", body)
 	}
 }
+
+func TestUIRoutes_TryItSendsABody(t *testing.T) {
+	t.Parallel()
+
+	f := newFixtureWith(t, "", map[string]string{
+		"schemas/orders.yaml": "NewOrder:\n  type: object\n  required: [sku, note]\n  properties:\n    sku: { type: string }\n    note: { type: string, enum: [\"it's a gift\"] }\n",
+		"routes/orders.yaml":  "create:\n  route: POST /orders\n  request: { body: NewOrder }\n  states:\n    created: { status: 201 }\n",
+	})
+	body := f.raw(t, "GET", "/__mockmachina/ui/routes/orders.create", "", nil).Body.String()
+	want := `curl -X POST http://127.0.0.1:4001/orders -H &#39;Content-Type: application/json&#39; -d &#39;{&#34;sku&#34;:&#34;string&#34;,&#34;note&#34;:&#34;it&#39;\&#39;&#39;s a gift&#34;}&#39;`
+	if !strings.Contains(body, want) {
+		t.Errorf("Try it doesn't send a body from the schema, quoted for the shell; want %s in:\n%s", want, body)
+	}
+}
