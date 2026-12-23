@@ -24,7 +24,7 @@ The "Phase version" column is the version each phase was planned under. Releases
 | 9 | v0.9 | Web dashboard, scenarios, coverage | Built; the Safari and Firefox checks didn't happen before release (see [verification debt](#verification-debt)) | 0.2.0 |
 | 9 follow-up | – | Small gaps against the mockup | Built; browser checks for its new checklist rows left | 0.2.1 (unreleased) |
 | 9 polish | – | Look and feel | Built; Safari and Firefox checks left | 0.3.0 (unreleased) |
-| 9.5 | – | Hostable runtime | Planned | 0.3.x |
+| 9.5 | – | Hostable runtime | Built; ships with 0.3.0 (the breaking changes fit a minor release) | 0.3.0 (unreleased) |
 
 Releases: 0.1.0 to 0.1.2 (2026-10-09) and 0.2.0 (2026-10-15, tag `mock_machina/v0.2.0`). `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
 
@@ -2104,7 +2104,7 @@ All five were accepted as recommended on 2026-12-23.
 | 4 | `healthz`, `PORT`, gRPC on the HTTP port | Tests: `healthz` answers 200 before and after a reload; `PORT=8080` listens there; a gRPC call works on the HTTP port | Done; `GET /__mockmachina/healthz` answers without the token; `PORT` counts when `--port` isn't given, ahead of `config.yaml`; `--grpc-shared` serves gRPC on the HTTP port over h2c (or h2 with `--https`), routed ahead of the limits so they don't read its streams |
 | 5 | Hosted mode: write actions off, HTML refused, outbound policy on | Tests: every writing endpoint answers a problem; golden files show no write buttons; an HTML state is refused | Done; `--hosted` / `MOCKMACHINA_HOSTED`. Make default and Save current states answer 403 `hosted` and their buttons are hidden; states that are HTML, XHTML or SVG (by type, or sniffed) answer 403 with `nosniff`; outbound and rate limits always on; a proxy target from `config.yaml` isn't allowed automatically, only one from `--proxy`. A "hosted" pill in the top bar and a Settings line |
 | 6 | `slog` JSON logs and the metrics endpoint | Golden log line; metrics follow requests and reset | Done; `--log-format json` (one `slog` record per line: banner, notes, and a `request` record with the same fields as the text line plus `duration_ms`); `GET /__mockmachina/metrics` in Prometheus text (routes gauge, requests by kind, route and status, duration summary by route), under the control API's access rules, cleared by reset |
-| 7 | Docs (`docs/install.md` Docker section, a new "Hosting" page, `control-api.md`), changelog, Dockerfile defaults | The Docker image's `CMD` documents hosted mode; docs examples are run by the doc test | Planned |
+| 7 | Docs (`docs/install.md` Docker section, a new "Hosting" page, `control-api.md`), changelog, Dockerfile defaults | The Docker image's `CMD` documents hosted mode; docs examples are run by the doc test | Done; `docs/hosting.md`, the control API's new endpoints and proxy rule, Docker notes in `install.md`, a Dockerfile comment, the changelog. The example log line is copied from a real run |
 
 ### Tests, exit criteria and risks
 

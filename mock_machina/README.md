@@ -48,6 +48,7 @@ go build -o bin/ ./cmd/mockmachina
 - [Dashboard](docs/dashboard.md): routes, live traffic, data, scenarios and coverage in your browser, served by the mock itself
 - [Scenarios](docs/scenarios.md): put the whole app into a named situation, for one request or until reset
 - [Control API](docs/control-api.md): switch states, reset and watch requests on a running mock from tests and scripts
+- [Hosting](docs/hosting.md): run a mock others can reach: outbound and inbound limits, reverse proxies, hosted mode, health checks, JSON logs and metrics
 - [Working as a team](docs/collaboration.md): review contract changes in pull requests, check the real backend, and proxy to it while it's half built
 - [Using an AI assistant](docs/ai.md): let Claude, Cursor, Copilot or ChatGPT read the contract and add the states your app is missing
 - [Storefront example](examples/storefront/): every feature in one project, with `curl` to try each one

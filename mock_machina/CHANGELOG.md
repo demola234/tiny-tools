@@ -15,10 +15,13 @@ The dashboard catches up with the plan for it: coverage you can work through, sc
 - Data: "Add an item" adds JSON to a collection as `POST` on its CRUD route would; `POST /__mockmachina/collections/{name}` does the same for scripts. Memory only, never `data/`.
 - Look and feel: line icons (Lucide, ISC, in one inline sprite), short motion that switches off with the system's reduce-motion setting, and a phone layout with the sidebar in a drawer. The sidebar groups views under Contract and Runtime, and the top bar shows a breadcrumb.
 - Settings: a read-only view of what the mock runs with and where each value came from, from the sidebar or the command palette. It names how the control token is set, never its value, and picks the dashboard's theme.
+- Hosting: `--hosted` (or `MOCKMACHINA_HOSTED`) refuses file writes and HTML, XHTML or SVG responses and keeps every limit on; `--trusted-proxy` believes `X-Forwarded-For` and `X-Forwarded-Proto` from your reverse proxies; `--grpc-shared` serves gRPC on the HTTP port; `$PORT` sets the port; `GET /__mockmachina/healthz` for health checks; `--log-format json`; `GET /__mockmachina/metrics` in Prometheus's format; `--max-items` caps CRUD collections (1,000). Settings shows the outbound policy, trusted proxies and hosted mode.
 - API docs: Swagger UI for the current routes at `/__mockmachina/docs/`, and the OpenAPI file at `/__mockmachina/openapi.yaml`, both following hot reloads. The sidebar links to them and gains Search and Shortcuts entries.
 
 ### Changed
 
+- **Once other machines can reach the mock** (`--host 0.0.0.0`, a LAN address, or the Docker image), webhooks and the proxy refuse loopback, private, link-local and cloud metadata addresses, and each client gets 50 requests a second with bursts of 100. Allow addresses with `--allow-outbound` or `MOCKMACHINA_ALLOW_OUTBOUND`, and change or turn off the rate with `--rate-limit`. In Docker Compose, allow other services by name. See [hosting](docs/hosting.md).
+- Request bodies over `--max-body` (1 MiB) get `413` instead of being cut off at 1 MiB without a word.
 - **Clicking a state chip on Routes shows that state instead of pinning it.** A "Pin …" button pins it. Under the chips, Response, Rules and Webhooks tabs show the state's response, the rules that pick it and the webhooks it sends; a dot marks the state being served. Coverage's grey states still pin when clicked.
 - The dashboard's sign-in cookie is scoped to `/__mockmachina/` instead of `/__mockmachina/ui/`, so a browser on another machine can open the API docs after signing in. The JSON API still ignores the cookie and needs the bearer header. A browser signed in before this change keeps its dashboard session, and signs in once more to open the docs.
 
