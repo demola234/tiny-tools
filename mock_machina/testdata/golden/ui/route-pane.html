@@ -49,7 +49,7 @@
 <main id="view">
 <div class="heading">
 <h1>Routes</h1>
-<p class="lede">Pick a state to pin it. A pin lasts until you remove it or reset, and never changes your files.</p>
+<p class="lede">Pick a state to look at it. Pin it to make the mock answer with it; a pin lasts until you remove it or reset, and never changes your files.</p>
 </div>
 <form id="route-filter" class="filter" action="/__mockmachina/ui/routes" hx-get="/__mockmachina/ui/routes" hx-trigger="input delay:200ms, submit" hx-target="#route-list" hx-select="#route-list" hx-swap="outerHTML" hx-push-url="true">
 <input type="search" name="q" value="" placeholder="Filter by id, method or path" aria-label="Filter routes">
@@ -79,13 +79,17 @@
 </header>
 <p class="meta"><code>users.get</code> · no calls since start or reset</p>
 <h3 class="section">States</h3>
-<form class="chips" hx-post="/__mockmachina/ui/routes/users.get/pin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter">
-<button type="submit" name="state" value="found" class="chip">found <span class="code">200</span></button>
-<button type="submit" name="state" value="missing" class="chip">missing <span class="code">404</span></button>
-</form>
+<nav class="chips" aria-label="States of users.get">
+<a href="/__mockmachina/ui/routes/users.get?state=found" hx-get="/__mockmachina/ui/routes/users.get?state=found" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true" class="chip current" aria-current="true">found <span class="code">200</span></a>
+<a href="/__mockmachina/ui/routes/users.get?state=missing" hx-get="/__mockmachina/ui/routes/users.get?state=missing" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true" class="chip">missing <span class="code">404</span></a>
+</nav>
+<form class="pin-this" hx-post="/__mockmachina/ui/routes/users.get/pin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><input type="hidden" name="state" value="found"><button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>Pin found</button><span class="meta">The mock answers with found until you remove the pin or reset.</span></form>
 <p class="note">This route picks its state by <strong>rules</strong>. Pin a state to override it.</p>
-<p class="note">One request can still ask for a state with <code>X-Mock-State: found</code> or <code>?__state=found</code>.</p>
-<h3 class="section">Response · found</h3>
+<nav class="tabs pane-tabs" aria-label="Details of found">
+<a href="/__mockmachina/ui/routes/users.get?state=found" hx-get="/__mockmachina/ui/routes/users.get?state=found" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true" aria-current="page" class="current">Response</a>
+<a href="/__mockmachina/ui/routes/users.get?state=found&amp;tab=rules" hx-get="/__mockmachina/ui/routes/users.get?state=found&amp;tab=rules" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true">Rules</a>
+<a href="/__mockmachina/ui/routes/users.get?state=found&amp;tab=webhooks" hx-get="/__mockmachina/ui/routes/users.get?state=found&amp;tab=webhooks" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true">Webhooks</a>
+</nav>
 <dl class="facts">
 <dt>Status</dt><dd><code>200</code></dd>
 <dt>Latency</dt><dd>120ms</dd>
@@ -93,10 +97,7 @@
 <dt><code>Cache-Control</code></dt><dd><code>no-store</code></dd>
 </dl>
 <pre class="body"><code>{&#34;id&#34;:&#34;u_1&#34;}</code></pre>
-<h3 class="section">Rules</h3>
-<ol class="rules">
-<li><code>when path.id eq u_404 → missing</code></li>
-</ol>
+<p class="note">One request can ask for this state without pinning it: <code>X-Mock-State: found</code> or <code>?__state=found</code>.</p>
 <h3 class="section">Try it</h3>
 <pre class="try" data-copy><code>curl http://127.0.0.1:4001/users/{id}</code></pre>
 </section>
