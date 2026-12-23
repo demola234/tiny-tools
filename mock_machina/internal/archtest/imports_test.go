@@ -42,6 +42,7 @@ var allowed = map[string][]string{
 	"internal/protos":   {"github.com/bufbuild/protocompile", "github.com/bufbuild/protocompile/linker", "github.com/bufbuild/protocompile/reporter", "google.golang.org/protobuf/encoding/protojson", "google.golang.org/protobuf/proto", "google.golang.org/protobuf/reflect/protodesc", "google.golang.org/protobuf/reflect/protoreflect", "google.golang.org/protobuf/reflect/protoregistry", "google.golang.org/protobuf/types/dynamicpb"},
 	"internal/update":   {"internal/clock", "internal/release"},
 	"tools/release":     {"internal/release"},
+	"tools/icons":       {},
 	"internal/schema":   {"internal/model", "github.com/santhosh-tekuri/jsonschema/v6", "github.com/santhosh-tekuri/jsonschema/v6/kind", "golang.org/x/text/language", "golang.org/x/text/message"},
 	"internal/seed":     {},
 	"internal/server":   {"internal/clock", "internal/match", "internal/model", "internal/protos", "internal/schema", "internal/seed", "internal/suggest", "internal/tmpl", "github.com/coder/websocket", "github.com/santhosh-tekuri/jsonschema/v6", "google.golang.org/grpc", "google.golang.org/grpc/codes", "google.golang.org/grpc/metadata", "google.golang.org/grpc/reflection", "google.golang.org/grpc/reflection/grpc_reflection_v1", "google.golang.org/grpc/status", "google.golang.org/protobuf/reflect/protodesc", "google.golang.org/protobuf/reflect/protoreflect", "google.golang.org/protobuf/reflect/protoregistry"},

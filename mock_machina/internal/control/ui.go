@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -24,8 +25,21 @@ var uiFiles embed.FS
 
 var pages = parsePages("overview", "routes", "traffic", "data", "scenarios", "coverage")
 
+// funcs are the helpers every page can use. icon draws one symbol from the
+// sprite in ui/icons.html, which the layout includes once per page.
+var funcs = template.FuncMap{
+	"icon": func(name string) template.HTML {
+		if !iconName.MatchString(name) {
+			panic("icon name " + strconv.Quote(name))
+		}
+		return template.HTML(`<svg class="icon" aria-hidden="true"><use href="#i-` + name + `"></use></svg>`) //nolint:gosec // the name is checked above and comes from our templates
+	},
+}
+
+var iconName = regexp.MustCompile(`^[a-z0-9-]+$`)
+
 func parsePages(names ...string) map[string]*template.Template {
-	layout := template.Must(template.ParseFS(uiFiles, "ui/layout.html", "ui/rows.html"))
+	layout := template.Must(template.New("").Funcs(funcs).ParseFS(uiFiles, "ui/layout.html", "ui/rows.html", "ui/icons.html"))
 	out := make(map[string]*template.Template, len(names))
 	for _, name := range names {
 		out[name] = template.Must(template.Must(layout.Clone()).ParseFS(uiFiles, "ui/"+name+".html"))
@@ -87,6 +101,7 @@ func guardUI(w http.ResponseWriter, req *http.Request) bool {
 }
 
 type navItem struct {
+	Icon    string
 	Label   string
 	Href    string
 	Count   string
@@ -122,7 +137,7 @@ func (a *API) page(req *http.Request, title string) page {
 	}
 	pg := page{Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
 	for i, v := range views {
-		pg.Nav = append(pg.Nav, navItem{Label: v.label, Href: uiPrefix + v.path, Count: counts[i], Current: v.label == title})
+		pg.Nav = append(pg.Nav, navItem{Icon: v.icon, Label: v.label, Href: uiPrefix + v.path, Count: counts[i], Current: v.label == title})
 	}
 	for _, r := range p.Routes {
 		if n := len(pg.Groups); n > 0 && pg.Groups[n-1].Name == r.Group {
