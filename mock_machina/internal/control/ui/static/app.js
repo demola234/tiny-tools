@@ -55,6 +55,18 @@
     }
   }
 
+  // The phone drawer shows a copy of the sidebar, taken when it opens, so it
+  // matches the page even after #app re-renders. Ids are dropped from the copy.
+  function openDrawer() {
+    var drawer = byId("nav-drawer");
+    var sidebar = document.querySelector("#app .sidebar");
+    if (!drawer || !sidebar) return;
+    var copy = sidebar.cloneNode(true);
+    copy.querySelectorAll("[id]").forEach(function (el) { el.removeAttribute("id"); });
+    byId("nav-drawer-body").replaceChildren(copy);
+    openDialog("nav-drawer");
+  }
+
   function paletteLinks() { return Array.prototype.slice.call(document.querySelectorAll("#palette-results a")); }
 
   function selectLink(links, index) {
@@ -128,10 +140,15 @@
 
   document.addEventListener("click", function (event) {
     var target = event.target;
-    if (target.closest("#theme-toggle")) {
+    if (target.closest("#nav-drawer a")) {
+      byId("nav-drawer").close();
+    }
+    if (target.closest(".theme")) {
       var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
       root.dataset.theme = dark ? "light" : "dark";
       try { localStorage.setItem(themeKey, root.dataset.theme); } catch (e) {}
+    } else if (target.closest("#nav-open")) {
+      openDrawer();
     } else if (target.closest("#palette-open")) {
       openDialog("palette");
     } else if (target.closest("[data-dialog]")) {
