@@ -27,6 +27,7 @@ var endpoints = []string{
 	"GET " + prefix + "events",
 	"GET " + prefix + "requests",
 	"GET " + prefix + "coverage",
+	"POST " + prefix + "coverage/next",
 	"GET " + prefix + "collections",
 	"GET " + prefix + "collections/{name}",
 	"DELETE " + prefix + "collections/{name}/{id}",
@@ -56,7 +57,7 @@ func New(p *model.Project, opts Options) *API {
 	}
 	a := &API{opts: opts, events: newHub(opts.Clock), mux: http.NewServeMux()}
 	a.project.Store(p)
-	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.collections, a.collection, a.deleteItem, a.scenarios, a.apply}
+	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.deleteItem, a.scenarios, a.apply}
 	for i, pattern := range endpoints {
 		a.mux.HandleFunc(pattern, handlers[i])
 	}
@@ -233,6 +234,15 @@ func (a *API) serveEvents(w http.ResponseWriter, req *http.Request, format func(
 
 func (a *API) coverage(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, a.coverageView())
+}
+
+func (a *API) nextUnseen(w http.ResponseWriter, _ *http.Request) {
+	v, f := a.serveNextUnseen()
+	if f != nil {
+		f.writeJSON(w)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
 }
 
 func (a *API) collections(w http.ResponseWriter, _ *http.Request) {

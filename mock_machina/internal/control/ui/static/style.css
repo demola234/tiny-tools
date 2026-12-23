@@ -184,6 +184,7 @@ a.card:hover { background: var(--sunken); }
 .scenario footer { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .scenario footer form { margin: 0; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.button:disabled { opacity: .5; cursor: not-allowed; }
 .howto pre { margin-bottom: 8px; }
 
 .coverage-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 20px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
@@ -198,6 +199,13 @@ a.card:hover { background: var(--sunken); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cover { padding: 1px 8px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: 12px; }
 .cover.served { border-style: solid; border-color: var(--ok); color: var(--ok); }
+button.cover { font: inherit; font-size: 12px; background: none; cursor: pointer; }
+button.cover:hover, button.cover:focus-visible { border-color: var(--accent); color: var(--fg); }
+.coverage form.chips { margin: 0; }
+.notice { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: var(--sunken); }
+.checklist { margin: 0 0 20px; }
+.checklist summary { cursor: pointer; color: var(--muted); }
+.checklist pre { margin-top: 8px; }
 .ratio { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .ratio meter { width: 64px; height: 6px; }
 @media (max-width: 760px) {

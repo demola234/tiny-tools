@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true}'>
+<title>Coverage · MockMachina</title>
+<link rel="icon" href="/__mockmachina/ui/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/__mockmachina/ui/static/style.css">
+<script src="/__mockmachina/ui/static/app.js"></script>
+<script src="/__mockmachina/ui/static/htmx.min.js" defer></script>
+<script src="/__mockmachina/ui/static/sse.min.js" defer></script>
+</head>
+<body hx-ext="sse" sse-connect="/__mockmachina/ui/events" data-base="/__mockmachina/ui/">
+<div class="app" id="app" hx-get="/__mockmachina/ui/coverage" hx-trigger="sse:reload" hx-select="#app" hx-target="this" hx-swap="outerHTML" hx-disinherit="*">
+<aside class="sidebar">
+<a class="brand" href="/__mockmachina/ui/"><span class="logo" aria-hidden="true">M</span><span>MockMachina</span></a>
+<nav aria-label="Views">
+<ul>
+<li><a href="/__mockmachina/ui/"><span>Overview</span></a></li>
+<li><a href="/__mockmachina/ui/routes"><span>Routes</span><span class="count">2</span></a></li>
+<li><a href="/__mockmachina/ui/traffic"><span>Traffic</span><span class="count">0</span></a></li>
+<li><a href="/__mockmachina/ui/data"><span>Data</span><span class="count">0</span></a></li>
+<li><a href="/__mockmachina/ui/scenarios"><span>Scenarios</span><span class="count">0</span></a></li>
+<li><a href="/__mockmachina/ui/coverage" aria-current="page"><span>Coverage</span><span class="count">25%</span></a></li>
+</ul>
+</nav>
+<h2 class="section">Route groups</h2>
+<ul>
+<li><a href="/__mockmachina/ui/routes?group=users"><span>users</span><span class="count">2</span></a></li>
+</ul>
+<button type="button" class="theme" id="theme-toggle">Toggle theme</button>
+</aside>
+<div class="main">
+<header class="topbar">
+<span class="crumb">Coverage</span>
+<button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K">Search <kbd>⌘K</kbd></button>
+<span class="pill"><code>127.0.0.1:4001</code></span>
+<span class="pill connection" id="connection" role="status">connecting</span>
+</header>
+<main id="view">
+<div id="coverage">
+<div class="heading split">
+<div>
+<h1>Coverage</h1>
+<p class="lede">Which states the mock has served since it started or was reset. A state not served yet is a screen nobody has seen.</p>
+</div>
+<nav class="tabs" aria-label="Show">
+<a href="/__mockmachina/ui/coverage" aria-current="page" class="current">All routes</a>
+<a href="/__mockmachina/ui/coverage?filter=gaps">Not fully served</a>
+</nav>
+</div>
+<div class="cards">
+<div class="card"><span class="label">States seen</span><strong>25%</strong><span class="sub">1 of 4</span></div>
+<div class="card"><span class="label">Error states seen</span><strong>0</strong><span class="sub">of 1 that answer with an error</span></div>
+<div class="card"><span class="label">Never seen</span><strong>3</strong><span class="sub">states nobody has looked at</span></div>
+<div class="card"><span class="label">Routes fully covered</span><strong>0</strong><span class="sub">of 2</span></div>
+</div>
+<div class="coverage-summary">
+<meter min="0" max="4" value="1" aria-label="States served">1 of 4</meter>
+<span class="meta">1 of 4 states served</span>
+<form hx-post="/__mockmachina/ui/coverage/next" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML"><button type="submit" class="button primary">Serve next unseen</button></form>
+<form hx-post="/__mockmachina/ui/reset"><button type="submit" class="button">Reset and start again</button></form>
+</div>
+<p class="notice" role="status">users.get is pinned to missing. Open that screen in your app to see it; it counts as seen after the next request.</p>
+<details class="checklist">
+<summary>Copy QA checklist</summary>
+<pre data-copy><code>## States not seen yet: MockMachina
+
+- [ ] GET /users/{id}: found
+- [ ] GET /users/{id}: missing
+- [ ] GET /users: empty
+</code></pre>
+</details>
+<ul class="coverage">
+<li>
+<a class="coverage-route" href="/__mockmachina/ui/routes/users.get"><span class="method m-GET">GET</span><code class="path">/users/{id}</code></a>
+<form class="chips" hx-post="/__mockmachina/ui/coverage/pin" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML">
+<input type="hidden" name="route" value="users.get">
+<button type="submit" name="state" value="found" class="cover" title="Pin this state to see it"><span class="visually-hidden">not served, pin </span>found</button>
+<button type="submit" name="state" value="missing" class="cover" title="Pin this state to see it"><span class="visually-hidden">not served, pin </span>missing</button>
+</form>
+<span class="meta ratio"><meter min="0" max="2" value="0" aria-hidden="true"></meter>0/2</span>
+</li>
+<li>
+<a class="coverage-route" href="/__mockmachina/ui/routes/users.list"><span class="method m-GET">GET</span><code class="path">/users</code></a>
+<form class="chips" hx-post="/__mockmachina/ui/coverage/pin" hx-target="#coverage" hx-select="#coverage" hx-swap="outerHTML">
+<input type="hidden" name="route" value="users.list">
+<span class="cover served"><span aria-hidden="true">✓ </span>full</span>
+<button type="submit" name="state" value="empty" class="cover" title="Pin this state to see it"><span class="visually-hidden">not served, pin </span>empty</button>
+</form>
+<span class="meta ratio"><meter min="0" max="2" value="1" aria-hidden="true"></meter>1/2</span>
+</li>
+</ul></div>
+</main>
+</div>
+</div>
+<dialog id="palette" class="palette" aria-label="Search routes and views">
+<input id="palette-input" type="search" name="q" placeholder="Search routes and views" autocomplete="off" hx-get="/__mockmachina/ui/palette" hx-trigger="input changed delay:120ms, focus" hx-target="#palette-results" hx-swap="outerHTML">
+<ul id="palette-results" class="palette-results" role="listbox" aria-label="Results"></ul>
+<p class="meta">↑↓ to move · ↵ to open · esc to close</p>
+</dialog>
+<dialog id="shortcuts" class="palette" aria-labelledby="shortcuts-title">
+<h2 id="shortcuts-title">Keyboard shortcuts</h2>
+<dl class="facts">
+<dt><kbd>⌘K</kbd> or <kbd>Ctrl K</kbd></dt><dd>Search routes and views</dd>
+<dt><kbd>/</kbd></dt><dd>Filter routes, or search</dd>
+<dt><kbd>g</kbd> then <kbd>o</kbd> <kbd>r</kbd> <kbd>t</kbd> <kbd>d</kbd> <kbd>s</kbd> <kbd>c</kbd></dt><dd>Go to Overview, Routes, Traffic, Data, Scenarios or Coverage</dd>
+<dt><kbd>p</kbd></dt><dd>Pause or resume Traffic</dd>
+<dt><kbd>?</kbd></dt><dd>Show these shortcuts</dd>
+<dt><kbd>esc</kbd></dt><dd>Close a dialog</dd>
+</dl>
+<form method="dialog"><button class="button">Close</button></form>
+</dialog>
+</body>
+</html>

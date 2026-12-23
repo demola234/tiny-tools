@@ -162,6 +162,25 @@ func (a *API) coverageView() coverageView {
 	return v
 }
 
+type unseenView struct {
+	Route string `json:"route"`
+	State string `json:"state"`
+}
+
+// serveNextUnseen pins the first state nobody has seen yet: routes in id
+// order, then states in file order (G-2). Other pins stay as they are.
+func (a *API) serveNextUnseen() (unseenView, *failure) {
+	for _, r := range a.project.Load().Routes {
+		for _, name := range r.States.Names() {
+			if !a.opts.Memory.Served(r.ID, name) {
+				a.opts.Memory.Pin(r.ID, name)
+				return unseenView{Route: r.ID, State: name}, nil
+			}
+		}
+	}
+	return unseenView{}, &failure{http.StatusNotFound, problem{Error: "nothing_unseen", Detail: "every state has been served; reset to start again"}}
+}
+
 type crudCollection struct {
 	cfg    *model.CRUD
 	routes []string
