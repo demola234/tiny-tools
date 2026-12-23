@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"net/http"
 	"slices"
@@ -51,6 +52,13 @@ func (m *Memory) collection(name string, data []byte, idField string) *collectio
 }
 
 var errNotObject = errors.New("the body must be a JSON object")
+
+// ErrNotObject and ErrConflict are what AddItem refuses with: a body that
+// isn't one JSON object, and an id the collection already has.
+var (
+	ErrNotObject = errNotObject
+	ErrConflict  = errors.New("conflict")
+)
 
 func decodeItem(data []byte) (*item, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -183,22 +191,39 @@ func (x *exchange) readItem() (*item, *crudResult) {
 	return it, nil
 }
 
+// insert adds an item, filling in its id with newID when it has none. The
+// caller holds c.mu. A duplicate id is refused with an itemConflict.
+func (c *collection) insert(idField string, it *item, newID func() string) error {
+	if v, ok := it.values[idField]; ok {
+		if c.find(idField, rawText(v)) >= 0 {
+			return itemConflict{id: rawText(v)}
+		}
+	} else {
+		id, _ := json.Marshal(newID())
+		it.keys = append([]string{idField}, it.keys...)
+		it.values[idField] = id
+	}
+	c.items = append(c.items, it)
+	return nil
+}
+
+type itemConflict struct{ id string }
+
+func (e itemConflict) Error() string { return fmt.Sprintf("an item with id %q already exists", e.id) }
+
+func (e itemConflict) Is(target error) bool { return target == ErrConflict }
+
 func (x *exchange) create(c *collection) crudResult {
 	it, bad := x.readItem()
 	if bad != nil {
 		return *bad
 	}
 	idField := x.rt.CRUD.IDField
-	if v, ok := it.values[idField]; ok {
-		if c.find(idField, rawText(v)) >= 0 {
-			return problem(http.StatusConflict, map[string]string{"error": "conflict", "id": rawText(v)})
-		}
-	} else {
-		id, _ := json.Marshal(seed.UUID(x.opts.Seed.Stream(x.rt.ID, "crud", strconv.Itoa(x.call))))
-		it.keys = append([]string{idField}, it.keys...)
-		it.values[idField] = id
+	newID := func() string { return seed.UUID(x.opts.Seed.Stream(x.rt.ID, "crud", strconv.Itoa(x.call))) }
+	var conflict itemConflict
+	if err := c.insert(idField, it, newID); errors.As(err, &conflict) {
+		return problem(http.StatusConflict, map[string]string{"error": "conflict", "id": conflict.id})
 	}
-	c.items = append(c.items, it)
 	r := itemResult(http.StatusCreated, it)
 	r.location = x.rt.Path + "/" + rawText(it.values[idField])
 	return r
@@ -251,6 +276,26 @@ func (m *Memory) Items(cfg *model.CRUD) []json.RawMessage {
 		out[i] = b.Bytes()
 	}
 	return out
+}
+
+// AddItem adds one item to a collection, as POST on its CRUD route does:
+// a missing id is filled in, and a duplicate id is refused. It changes
+// memory only, never the seed file.
+func (m *Memory) AddItem(cfg *model.CRUD, body []byte) (json.RawMessage, error) {
+	it, err := decodeItem(body)
+	if err != nil {
+		return nil, err
+	}
+	c := m.collection(cfg.Collection, cfg.Data, cfg.IDField)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	random := seed.New(seed.Pick()).Stream(cfg.Collection, "dashboard")
+	if err := c.insert(cfg.IDField, it, func() string { return seed.UUID(random) }); err != nil {
+		return nil, err
+	}
+	var b bytes.Buffer
+	it.encode(&b)
+	return b.Bytes(), nil
 }
 
 func (m *Memory) DeleteItem(cfg *model.CRUD, id string) bool {

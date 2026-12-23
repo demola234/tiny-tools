@@ -253,7 +253,7 @@ func TestUnknownEndpoint(t *testing.T) {
 		"GET /__mockmachina/routes", "GET /__mockmachina/routes/{id}", "PUT /__mockmachina/routes/{id}/state",
 		"DELETE /__mockmachina/routes/{id}/state", "POST /__mockmachina/reset", "GET /__mockmachina/events",
 		"GET /__mockmachina/requests", "GET /__mockmachina/coverage", "POST /__mockmachina/coverage/next",
-		"GET /__mockmachina/collections", "GET /__mockmachina/collections/{name}", "DELETE /__mockmachina/collections/{name}/{id}",
+		"GET /__mockmachina/collections", "GET /__mockmachina/collections/{name}", "POST /__mockmachina/collections/{name}", "DELETE /__mockmachina/collections/{name}/{id}",
 		"GET /__mockmachina/scenarios", "POST /__mockmachina/scenarios", "POST /__mockmachina/scenarios/{name}/apply",
 	}}
 	if diff := cmp.Diff(want, got); code != 404 || diff != "" {

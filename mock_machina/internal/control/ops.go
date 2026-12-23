@@ -9,6 +9,7 @@ import (
 
 	"github.com/demola234/tiny-tools/mock_machina/internal/config"
 	"github.com/demola234/tiny-tools/mock_machina/internal/model"
+	"github.com/demola234/tiny-tools/mock_machina/internal/server"
 )
 
 type failure struct {
@@ -268,6 +269,22 @@ func (a *API) collectionDetail(name string) (collectionDetail, *failure) {
 	}
 	items := a.opts.Memory.Items(c.cfg)
 	return collectionDetail{viewCollection(c, len(items)), items}, nil
+}
+
+func (a *API) addItem(name string, body []byte) (json.RawMessage, *failure) {
+	c, f := a.lookupCollection(name)
+	if f != nil {
+		return nil, f
+	}
+	item, err := a.opts.Memory.AddItem(c.cfg, body)
+	switch {
+	case err == nil:
+		return item, nil
+	case errors.Is(err, server.ErrConflict):
+		return nil, &failure{http.StatusConflict, problem{Error: "conflict", Collection: c.cfg.Collection, Detail: err.Error()}}
+	default:
+		return nil, &failure{http.StatusBadRequest, problem{Error: "invalid_body", Collection: c.cfg.Collection, Detail: "send one JSON object, like {\"sku\": \"TEE\"}"}}
+	}
 }
 
 func (a *API) removeItem(name, id string) *failure {

@@ -66,6 +66,14 @@
 <code class="endpoint">PATCH /cart/{id}</code>
 <code class="endpoint">DELETE /cart/{id}</code>
 </p>
+<details class="add-item">
+<summary>Add an item</summary>
+<form class="stack-form" hx-post="/__mockmachina/ui/data/cart/add" hx-target="#data" hx-select="#data" hx-swap="outerHTML">
+<label>JSON, as your app would POST it. Leave out <code>id</code> to get one made for you.
+<textarea name="item" rows="4" required spellcheck="false" placeholder="{&#34;sku&#34;: &#34;TEE&#34;, &#34;qty&#34;: 1}"></textarea></label>
+<button type="submit" class="button primary">Add</button>
+</form>
+</details>
 <div class="table-wrap">
 <table class="items">
 <thead><tr><th scope="col">id</th><th scope="col">sku</th><th scope="col">qty</th><th scope="col">price</th><th scope="col">note</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>

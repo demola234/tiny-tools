@@ -1,6 +1,9 @@
 package control_test
 
 import (
+	"encoding/json"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -73,5 +76,50 @@ func TestUI_Reset(t *testing.T) {
 	}
 	if _, got := f.call(t, "GET", "/__mockmachina/collections/cart", "", nil); got["count"] != float64(2) {
 		t.Errorf("reset left %v items, want the 2 seeded", got["count"])
+	}
+}
+
+func TestUIData_Add(t *testing.T) {
+	t.Parallel()
+
+	f := dataFixture(t)
+	form := "item=" + url.QueryEscape(`{"sku":"HAT","qty":2}`)
+	rec := f.raw(t, "POST", "/__mockmachina/ui/data/cart/add", form, htmx)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<code>HAT</code>") {
+		t.Fatalf("add = %d, item not shown:\n%s", rec.Code, rec.Body)
+	}
+	rec = httptest.NewRecorder()
+	f.mock.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), "GET", "/cart", nil))
+	var items []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &items); err != nil || len(items) != 3 || items[2]["sku"] != "HAT" || items[2]["id"] == "" {
+		t.Errorf("GET /cart after add = %s", rec.Body)
+	}
+
+	for body, want := range map[string]string{
+		`{"id":"c_1","sku":"DUP"}`: "already exists",
+		`[1, 2]`:                   "send one JSON object",
+	} {
+		rec = f.raw(t, "POST", "/__mockmachina/ui/data/cart/add", "item="+url.QueryEscape(body), htmx)
+		if b := rec.Body.String(); !strings.Contains(b, want) || !strings.Contains(b, "<details class=\"add-item\" open>") {
+			t.Errorf("%s: want %q and the form left open with the draft:\n%s", body, want, b)
+		}
+	}
+}
+
+func TestCollections_Post(t *testing.T) {
+	t.Parallel()
+
+	f := dataFixture(t)
+	code, got := f.call(t, "POST", "/__mockmachina/collections/cart", `{"id":"c_3","sku":"SOCKS"}`, nil)
+	if code != 201 || got["id"] != "c_3" || got["sku"] != "SOCKS" {
+		t.Errorf("POST collection = %d %v", code, got)
+	}
+	for body, want := range map[string]string{`{"id":"c_3"}`: "conflict", `"nope"`: "invalid_body"} {
+		if _, got := f.call(t, "POST", "/__mockmachina/collections/cart", body, nil); got["error"] != want {
+			t.Errorf("%s: error %v, want %s", body, got["error"], want)
+		}
+	}
+	if code, got := f.call(t, "POST", "/__mockmachina/collections/carts", `{}`, nil); code != 404 || got["error"] != "unknown_collection" {
+		t.Errorf("unknown collection = %d %v", code, got)
 	}
 }

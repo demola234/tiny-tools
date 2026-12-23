@@ -27,6 +27,7 @@ type dataPage struct {
 	Current     string
 	Table       *dataTable
 	Error       string
+	Draft       string
 }
 
 var crudEndpoints = []string{"GET %s", "GET %s/{id}", "POST %s", "PUT %s/{id}", "PATCH %s/{id}", "DELETE %s/{id}"}
@@ -95,7 +96,11 @@ func (a *API) table(c *crudCollection) *dataTable {
 }
 
 func (a *API) showData(w http.ResponseWriter, req *http.Request, name string, f *failure) {
-	dp := dataPage{page: a.page(req, "Data"), Collections: a.collectionViews()}
+	a.renderData(w, req, name, "", f)
+}
+
+func (a *API) renderData(w http.ResponseWriter, req *http.Request, name, draft string, f *failure) {
+	dp := dataPage{page: a.page(req, "Data"), Collections: a.collectionViews(), Draft: draft}
 	if f != nil {
 		dp.Error = failureText(f)
 	}
@@ -123,6 +128,15 @@ func (a *API) dataView(w http.ResponseWriter, req *http.Request) {
 func (a *API) deleteFromUI(w http.ResponseWriter, req *http.Request) {
 	name := req.PathValue("name")
 	a.showData(w, req, name, a.removeItem(name, req.PathValue("id")))
+}
+
+func (a *API) addFromUI(w http.ResponseWriter, req *http.Request) {
+	name, draft := req.PathValue("name"), req.FormValue("item")
+	if _, f := a.addItem(name, []byte(draft)); f != nil {
+		a.renderData(w, req, name, draft, f)
+		return
+	}
+	a.showData(w, req, name, nil)
 }
 
 func (a *API) resetFromUI(w http.ResponseWriter, _ *http.Request) {
