@@ -53,6 +53,7 @@ func (o startOptions) settings(cfg model.Config, listening string) []control.Set
 		{Name: "X-Mock headers", Value: onOff(!o.noMockHdrs), From: from(o.noMockHdrs, "--no-mock-headers", false)},
 		{Name: "Request validation", Value: onOff(!o.noValidate), From: from(o.noValidate, "--no-request-validation", false)},
 		{Name: "Watching for changes", Value: "every " + o.watchEvery.String(), From: from(o.watchEvery != defaultWatchEvery, "--watch-interval", false)},
+		o.outboundSetting(cfg),
 		{Name: "Control token", Value: o.tokenSource(cfg)},
 		{Name: "Project folder", Value: o.dir},
 	}

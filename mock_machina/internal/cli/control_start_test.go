@@ -217,6 +217,9 @@ func TestStart_SettingsNameTheTokenSourceNotTheToken(t *testing.T) {
 		}
 	}()
 	_, body := get(t, "http://127.0.0.1:"+port+"/__mockmachina/ui/settings", "")
+	if !strings.Contains(body, "<dt>Outbound requests</dt><dd><code>public addresses only</code>") {
+		t.Errorf("settings don't say outbound requests are restricted:\n%s", body)
+	}
 	if !strings.Contains(body, "<code>from MOCKMACHINA_CONTROL_TOKEN</code>") || strings.Contains(body, "s3cret-value") {
 		t.Errorf("token line wrong, or the value leaked:\n%s", body)
 	}

@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/demola234/tiny-tools/mock_machina/internal/control"
 	"github.com/demola234/tiny-tools/mock_machina/internal/model"
 	"github.com/demola234/tiny-tools/mock_machina/internal/server"
 )
@@ -32,4 +33,17 @@ func (o startOptions) outbound(cfg model.Config) server.Outbound {
 		out.Allow = append(out.Allow, target.Hostname())
 	}
 	return out
+}
+
+// outboundSetting is the Settings view's line for the outbound check.
+func (o startOptions) outboundSetting(cfg model.Config) control.Setting {
+	out := o.outbound(cfg)
+	if !out.Restrict {
+		return control.Setting{Name: "Outbound requests", Value: "any address", From: "only this machine can reach the mock"}
+	}
+	v := "public addresses only"
+	if len(out.Allow) > 0 {
+		v += ", and " + strings.Join(out.Allow, ", ")
+	}
+	return control.Setting{Name: "Outbound requests", Value: v, From: "other machines can reach the mock"}
 }

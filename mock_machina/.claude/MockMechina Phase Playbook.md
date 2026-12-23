@@ -1972,6 +1972,8 @@ The Cloud plan's decisions can be settled alongside steps 4 to 6. Its first four
 
 ### Decisions to make before Phase 10
 
+All three were accepted as recommended on 2026-12-23: the dashboard edits files only through the loader's writers with `lint` before every save, network profiles live in memory like pins, and AI hands off to your assistant first with a direct Claude API call as a later opt-in.
+
 - **Should the dashboard edit files?** Phase 10 changes P9-10 ("read-only apart from pins and Make default"). Recommended: yes, but only through the loader's writers, never by rewriting a whole file, and every save is checked by `lint` before it's written.
 - **Network profiles at runtime:** in memory like pins (recommended), or in `config.yaml`?
 - **Where AI runs:** hand-off only, or also a direct API call with your key?
@@ -2082,6 +2084,8 @@ Nothing here needs an account or the Cloud, and all of it is useful to anyone se
 
 ### Decisions to close first
 
+All five were accepted as recommended on 2026-12-23.
+
 | # | Question | Options | Recommendation |
 | --- | --- | --- | --- |
 | H-1 | When the outbound policy applies | Always / only off loopback / only in hosted mode | Off loopback, and always in hosted mode. On a laptop, webhooks to `localhost` are the normal case and must keep working |
@@ -2094,7 +2098,7 @@ Nothing here needs an account or the Cloud, and all of it is useful to anyone se
 
 | # | Task | Done when | Status |
 | --- | --- | --- | --- |
-| 1 | Outbound policy: a guarded `net.Dialer` (`Control` hook) shared by webhooks and the proxy, plus an allow list | Tests: webhook and proxy to `127.0.0.1`, `10.0.0.1`, `169.254.169.254` and a name that resolves to loopback are refused off loopback and allowed on it; allowed hosts pass | Planned |
+| 1 | Outbound policy: a guarded `net.Dialer` (`Control` hook) shared by webhooks and the proxy, plus an allow list | Tests: webhook and proxy to `127.0.0.1`, `10.0.0.1`, `169.254.169.254` and a name that resolves to loopback are refused off loopback and allowed on it; allowed hosts pass | Done; `server.Outbound`, checked in the dialer's Control hook. `start` restricts off loopback, `--allow-outbound` / `MOCKMACHINA_ALLOW_OUTBOUND` allow ranges or names, the proxy target is allowed, and Settings shows the policy |
 | 2 | Inbound limits: body size, rate limit, collection cap, timeouts | Tests: an oversized body gets 413, a burst gets 429 with `Retry-After`, the 1,001st POST is refused with a problem | Planned |
 | 3 | Trusted proxies: forwarded headers feed the Secure cookie and the "this machine" check | Tests: with a trusted proxy, `X-Forwarded-Proto: https` sets `Secure`; an untrusted sender's headers are ignored | Planned |
 | 4 | `healthz`, `PORT`, gRPC on the HTTP port | Tests: `healthz` answers 200 before and after a reload; `PORT=8080` listens there; a gRPC call works on the HTTP port | Planned |
