@@ -34,6 +34,7 @@
 <ul class="side-tools">
 <li><button type="button" data-dialog="palette" aria-keyshortcuts="/"><span class="with-icon">{{icon "search"}}Search</span><kbd>/</kbd></button></li>
 <li><button type="button" data-dialog="shortcuts" aria-keyshortcuts="?"><span class="with-icon">{{icon "keyboard"}}Shortcuts</span><kbd>?</kbd></button></li>
+<li><a href="{{.Base}}settings"{{if eq .Title "Settings"}} aria-current="page"{{end}}><span class="with-icon">{{icon "settings"}}Settings</span></a></li>
 <li><a href="{{.Docs}}" target="_blank" rel="noopener"><span class="with-icon">{{icon "book-open"}}API docs</span>{{icon "arrow-up-right"}}</a></li>
 </ul>
 <button type="button" class="theme with-icon" id="theme-toggle">{{icon "sun-moon"}}Toggle theme</button>

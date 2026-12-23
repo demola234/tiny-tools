@@ -23,7 +23,7 @@ const (
 //go:embed ui
 var uiFiles embed.FS
 
-var pages = parsePages("overview", "routes", "traffic", "data", "scenarios", "coverage")
+var pages = parsePages("overview", "routes", "traffic", "data", "scenarios", "coverage", "settings")
 
 // funcs are the helpers every page can use. icon draws one symbol from the
 // sprite in ui/icons.html, which the layout includes once per page.
@@ -77,6 +77,7 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("POST "+uiPrefix+"coverage/pin", a.coveragePinFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"coverage/next", a.coverageNextFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"palette", a.palette)
+	a.mux.HandleFunc("GET "+uiPrefix+"settings", a.settingsView)
 	a.mux.HandleFunc("POST "+uiPrefix+"login", a.login)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios/{name}/apply", a.applyFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios", a.saveScenarioFromUI)

@@ -3,6 +3,7 @@ package control
 import (
 	"bytes"
 	"net/http"
+	"slices"
 	"strings"
 )
 
@@ -17,6 +18,12 @@ var views = []struct{ label, path, key, icon string }{
 	{"Coverage", "coverage", "c", "target"},
 }
 
+// extraViews are reachable from the palette and the sidebar's footer but
+// aren't in views, whose order the sidebar counts and g shortcuts follow.
+var extraViews = []struct{ label, path, key, icon string }{
+	{"Settings", "settings", "", "settings"},
+}
+
 type paletteItem struct {
 	Href   string
 	Label  string
@@ -27,7 +34,7 @@ type paletteItem struct {
 func (a *API) palette(w http.ResponseWriter, req *http.Request) {
 	q := strings.ToLower(strings.TrimSpace(req.FormValue("q")))
 	var items []paletteItem
-	for _, v := range views {
+	for _, v := range append(slices.Clip(views), extraViews...) {
 		if strings.Contains(strings.ToLower(v.label), q) {
 			items = append(items, paletteItem{Href: uiPrefix + v.path, Label: v.label, Detail: "view"})
 		}

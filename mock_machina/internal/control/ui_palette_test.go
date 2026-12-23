@@ -36,7 +36,7 @@ func TestUIPalette(t *testing.T) {
 	}{
 		{"", []string{
 			"/__mockmachina/ui/", "/__mockmachina/ui/routes", "/__mockmachina/ui/traffic", "/__mockmachina/ui/data",
-			"/__mockmachina/ui/scenarios", "/__mockmachina/ui/coverage",
+			"/__mockmachina/ui/scenarios", "/__mockmachina/ui/coverage", "/__mockmachina/ui/settings",
 			"/__mockmachina/ui/routes/cart.items", "/__mockmachina/ui/routes/users.get", "/__mockmachina/ui/routes/users.list",
 		}},
 		{"USERS/{", []string{"/__mockmachina/ui/routes/users.get"}},
