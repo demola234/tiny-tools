@@ -4,19 +4,24 @@ A running mock answers a small HTTP API under `/__mockmachina/` on its own port.
 
 | Request | What it does |
 | --- | --- |
-| `GET /__mockmachina/routes` | Every route: id, method, path, mode, active state, state names, and its pin if it has one |
+| `GET /__mockmachina/routes` | Every route: id, method, path, mode, active state, state names, its pin if it has one, its owners, and how many calls it has had since start or reset |
 | `GET /__mockmachina/routes/{id}` | One route |
 | `PUT /__mockmachina/routes/{id}/state` | Pin the route to a state: `{"state": "empty"}` |
 | `DELETE /__mockmachina/routes/{id}/state` | Remove the pin |
 | `POST /__mockmachina/reset` | Remove every pin and the applied scenario, and clear call counts, variables, CRUD collections, the request history and coverage |
 | `GET /__mockmachina/requests` | The newest 500 requests, newest first, with how many requests and errors there have been since start or reset |
 | `GET /__mockmachina/coverage` | For each route, the states the mock has served since start or reset, and the ones it hasn't |
+| `POST /__mockmachina/coverage/next` | Pin the first state nobody has seen yet, and name it |
 | `GET /__mockmachina/collections` | Every CRUD collection: its id field, seed file, routes and how many items it holds now |
 | `GET /__mockmachina/collections/{name}` | One collection, with its items |
+| `POST /__mockmachina/collections/{name}` | Add one item, as `POST` on the CRUD route would |
 | `DELETE /__mockmachina/collections/{name}/{id}` | Remove one item, as `DELETE` on the CRUD route would |
 | `GET /__mockmachina/scenarios` | Every scenario with its states, and which one was applied last |
+| `POST /__mockmachina/scenarios` | Save the current pins as a new scenario file: `{"name": "checkout-fails", "title": "…", "description": "…"}` |
 | `POST /__mockmachina/scenarios/{name}/apply` | Put the whole mock into a scenario |
 | `GET /__mockmachina/events` | A server-sent event stream: one `request` event per request the mock answers, and a `reload` event when the project changes |
+| `GET /__mockmachina/docs/` | API docs for the routes, in Swagger UI |
+| `GET /__mockmachina/openapi.yaml` | The routes as an OpenAPI 3.1 file, as `mockmachina export` writes it |
 
 Route paths under `/__mockmachina/` are reserved; `lint` and `start` report one as a problem.
 
@@ -54,7 +59,10 @@ Errors are JSON, with the closest match when a name is mistyped:
 
 | Status | `error` | When |
 | --- | --- | --- |
-| 400 | `bad_request` | The body isn't `{"state": "<name>"}` |
+| 400 | `bad_request` | The body isn't what the endpoint takes, like `{"state": "<name>"}` |
+| 400 | `bad_name` | A scenario name that isn't lowercase letters, digits and dashes |
+| 400 | `invalid_body` | An item that isn't one JSON object |
+| 400 | `no_pins` | Saving a scenario with nothing pinned |
 | 400 | `unknown_state` | The route has no such state |
 | 401 | `forbidden` | Another machine sent no token, or the wrong one |
 | 403 | `forbidden` | A browser page from another site, or another machine when no token is set |
@@ -62,7 +70,10 @@ Errors are JSON, with the closest match when a name is mistyped:
 | 404 | `unknown_collection` | No CRUD route uses that collection |
 | 404 | `unknown_item` | The collection has no item with that id |
 | 404 | `unknown_scenario` | No scenario file has that name |
+| 404 | `nothing_unseen` | Every state has been served; reset to start again |
 | 404 | `not_found` | No such endpoint; the body lists the endpoints |
+| 409 | `conflict` | The collection already has an item with that id |
+| 409 | `exists` | A scenario file with that name already exists |
 | 409 | `not_saved` | `persist` couldn't write the file, for example because it has problems |
 
 ## Live events
@@ -110,12 +121,26 @@ curl localhost:4001/__mockmachina/coverage
 ```
 
 ```json
-{"served":4,"total":12,"percent":33,"routes":[{"id":"users.list","method":"GET","path":"/users","served":["success","empty"],"unserved":["unauthorized"]}]}
+{"served":4,"total":12,"percent":33,"unseen":8,"error_served":1,"error_total":5,"routes_covered":1,"routes_total":4,"routes":[{"id":"users.list","method":"GET","path":"/users","served":["success","empty"],"unserved":["unauthorized"]}]}
 ```
 
 Coverage answers "which screens haven't we seen yet?" A state counts once the mock has answered a request with it, whatever picked it: a header, a pin, a rule, a mode or `active`. It doesn't count when the request named a state the route doesn't have, failed validation, or left before the response. Webhooks and proxied requests don't count. `percent` is rounded down.
 
+An error state answers with a status of 400 or above, a gRPC code other than `OK`, or a fault. A route is covered once every one of its states has been served.
+
 Coverage measures the mock's answers, not your app's code. Reset starts it again.
+
+To work through the gaps, ask for the next one:
+
+```sh
+curl -X POST localhost:4001/__mockmachina/coverage/next
+```
+
+```json
+{"route":"users.list","state":"unauthorized"}
+```
+
+It pins the first state not served yet, taking routes in id order and then states in file order, and leaves other pins alone. Asking again before a request reaches that state names the same one. When nothing is left it answers `404` with `nothing_unseen`.
 
 ## CRUD collections
 
@@ -126,6 +151,14 @@ curl localhost:4001/__mockmachina/collections/cart
 ```json
 {"name":"cart","id_field":"id","seed":"data/cart.json","routes":["CRUD /cart"],"count":2,"items":[{"id":"c_1","sku":"TEE"},{"id":"c_2","sku":"SCARF"}]}
 ```
+
+To add an item, POST it as your app would:
+
+```sh
+curl -X POST localhost:4001/__mockmachina/collections/cart -d '{"sku":"HAT","qty":1}'
+```
+
+It answers `201` with the item. A missing id is filled in, and an id the collection already has answers `409` with `conflict`. Like the CRUD route, it changes memory only, never the seed file.
 
 These show what the running mock holds, including whatever your app has added, changed or removed. `seed` appears when the collection started from a `data/` file. Deleting an item answers `204`, or `404` with `unknown_item`. A collection's name comes from its routes, so you can see it before the app makes its first request. Reset puts every collection back to its seed.
 
@@ -142,6 +175,18 @@ curl -X POST localhost:4001/__mockmachina/scenarios/checkout-fails/apply
 Applying a [scenario](file-format.md#scenarios) removes every pin, then pins each route the scenario names to its state. Routes it doesn't name answer as they normally would. `applied` names the last scenario applied until reset; pinning or unpinning a route afterwards doesn't clear it. An unknown name answers `404` with `unknown_scenario` and the closest name.
 
 To apply a scenario to one request only, without changing the server, send the `X-Mock-Scenario` header instead.
+
+To turn what's pinned now into a scenario, save it:
+
+```sh
+curl -X POST localhost:4001/__mockmachina/scenarios -d '{"name":"checkout-fails","title":"Checkout fails"}'
+```
+
+```json
+{"name":"checkout-fails","file":"scenarios/checkout-fails.yaml","states":2}
+```
+
+This writes `.mockmachina/scenarios/checkout-fails.yaml` with every pinned route and its state, ready to commit. It never overwrites a file: a name that's taken answers `409` with `exists`, a name that isn't lowercase letters, digits and dashes answers `400` with `bad_name`, and nothing pinned answers `400` with `no_pins`. The mock reads the new file on its next hot reload, like any other edit.
 
 ## Who can use it
 
@@ -161,6 +206,8 @@ Set `MOCKMACHINA_CONTROL_TOKEN` to choose the token yourself; `start` then print
 docker run -e MOCKMACHINA_CONTROL_TOKEN=secret -p 4001:4001 -v "$PWD/.mockmachina:/mock/.mockmachina" ghcr.io/demola234/mockmachina
 curl -H 'Authorization: Bearer secret' localhost:4001/__mockmachina/routes
 ```
+
+The API docs and the OpenAPI file follow the same rules. A browser signed in to the [dashboard](dashboard.md#from-another-machine) can open them too: the dashboard's cookie reaches every page under `/__mockmachina/`, but the JSON API still needs the header.
 
 A browser page from another site can't use the API, even on your machine. Any request whose `Origin` doesn't match the mock's own address is refused.
 

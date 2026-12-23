@@ -152,21 +152,7 @@ func (a *API) coverageView() coverageView {
 	rs := a.project.Load().Routes
 	v := coverageView{Routes: make([]routeCoverage, len(rs)), RoutesTotal: len(rs)}
 	for i, r := range rs {
-		rc := routeCoverage{ID: r.ID, Method: string(r.Method), Path: r.Path, Served: []string{}, Unserved: []string{}}
-		for _, s := range r.States {
-			served := a.opts.Memory.Served(r.ID, s.Name)
-			if served {
-				rc.Served = append(rc.Served, s.Name)
-			} else {
-				rc.Unserved = append(rc.Unserved, s.Name)
-			}
-			if errorState(s.State) {
-				v.ErrorTotal++
-				if served {
-					v.ErrorServed++
-				}
-			}
-		}
+		rc := a.routeCoverage(r, &v)
 		v.Served += len(rc.Served)
 		v.Total += len(rc.Served) + len(rc.Unserved)
 		if len(rc.Unserved) == 0 {
@@ -198,6 +184,27 @@ func (a *API) serveNextUnseen() (unseenView, *failure) {
 		}
 	}
 	return unseenView{}, &failure{http.StatusNotFound, problem{Error: "nothing_unseen", Detail: "every state has been served; reset to start again"}}
+}
+
+// routeCoverage lists one route's served and unserved states, and adds its
+// error states to v's error counts.
+func (a *API) routeCoverage(r *model.Route, v *coverageView) routeCoverage {
+	rc := routeCoverage{ID: r.ID, Method: string(r.Method), Path: r.Path, Served: []string{}, Unserved: []string{}}
+	for _, s := range r.States {
+		served := a.opts.Memory.Served(r.ID, s.Name)
+		if served {
+			rc.Served = append(rc.Served, s.Name)
+		} else {
+			rc.Unserved = append(rc.Unserved, s.Name)
+		}
+		if errorState(s.State) {
+			v.ErrorTotal++
+			if served {
+				v.ErrorServed++
+			}
+		}
+	}
+	return rc
 }
 
 type crudCollection struct {

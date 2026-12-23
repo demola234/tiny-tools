@@ -16,16 +16,24 @@ There's nothing to install and nothing to configure. The page is part of the `mo
 
 | View | What it shows | What you can change |
 | --- | --- | --- |
-| Overview | Routes and pins, requests and errors since start or reset, states served, the applied scenario, the newest requests | Nothing; each card links to its view |
-| Routes | Every route by resource, with the state it's serving; one route's states, response, rules and a curl command | Pin a state, remove a pin, or make the pinned state the file's default |
+| Overview | Routes and pins, requests and errors since start or reset, states served, the applied scenario, the newest requests, routes by contract status | Show only errors in the newest requests; each card and status links to its view |
+| Routes | Every route by resource, with the state it's serving; one route's owners, call count, states, response, webhooks, rules and a curl command | Pin a state, remove a pin, or make the pinned state the file's default |
 | Traffic | Every request as it arrives: time, method, path, state, why that state, status and duration | Filter by errors, real backend or webhooks; pause; clear the view |
-| Data | Each CRUD collection, its endpoints and seed file, and its items as a table | Delete an item; reset data and counters |
-| Scenarios | Each scenario's routes and states, and which one is applied | Apply a scenario |
-| Coverage | Which states each route has served, and the ones nobody has seen yet | Reset and start again |
+| Data | Each CRUD collection, its endpoints and seed file, and its items as a table | Add an item, delete an item; reset data and counters |
+| Scenarios | Each scenario's routes and states, which one is applied, and commands to use it from a test | Apply a scenario; save the current pins as a new scenario |
+| Coverage | States seen, error states seen, states never seen, routes fully covered, and each route's states | Serve a state nobody has seen, or the next one in order; copy a QA checklist of the gaps; reset and start again |
+| API docs | Swagger UI for the current routes, at `/__mockmachina/docs/`, and the OpenAPI file at `/__mockmachina/openapi.yaml` | Nothing; both follow your files as they change |
 
 Everything else stays in your files. The dashboard can't edit routes, states or bodies.
 
-**Pins and the default.** Picking a state pins it: the route answers with that state until you remove the pin, reset, or stop the server. A pin never touches your files, so `git status` stays clean. "Make … the default" is the one action that writes a file: it changes the route's `active` line, as `mockmachina state set` does, and removes the pin.
+**Pins and the default.** Picking a state pins it: the route answers with that state until you remove the pin, reset, or stop the server. A pin never touches your files, so `git status` stays clean. Two actions write a file:
+
+- "Make … the default" changes the route's `active` line, as `mockmachina state set` does, and removes the pin.
+- "Save current states" writes every pin to a new `.mockmachina/scenarios/<name>.yaml`. It never overwrites a file, and the new scenario's card appears when the mock reloads it.
+
+**Working through coverage.** Click a grey state on Coverage to pin it, then open that screen in your app; it turns green after the next request reaches it. "Serve next unseen" does the same for the first gap, taking routes in id order and then states in file order. "Copy QA checklist" gives the gaps as a Markdown list for an issue or a pull request.
+
+**Adding items.** "Add an item" on Data takes the JSON your app would POST, and follows the same rules: a missing id is filled in, and a duplicate id is refused. It changes memory only, never `data/`.
 
 **Reset** removes every pin and the applied scenario, and clears call counts, variables, CRUD collections, the request history and coverage. The page reloads with everything back to how the mock started.
 
@@ -61,7 +69,7 @@ control API on http://localhost:4001/__mockmachina/; other machines send "Author
 dashboard on http://localhost:4001/__mockmachina/ui/; other machines sign in with the token
 ```
 
-On the other device, open `http://<your computer's address>:4001/__mockmachina/ui/` and paste the token. The dashboard keeps it in a cookie that page scripts can't read, that only this mock's dashboard receives, and that's sent over HTTPS only when the mock serves HTTPS. Set `MOCKMACHINA_CONTROL_TOKEN` to choose the token yourself; see [who can use the control API](control-api.md#who-can-use-it).
+On the other device, open `http://<your computer's address>:4001/__mockmachina/ui/` and paste the token. The dashboard keeps it in a cookie that page scripts can't read, that only this mock's pages under `/__mockmachina/` receive, and that's sent over HTTPS only when the mock serves HTTPS. It opens the dashboard and the API docs; the JSON API ignores it and still needs the header. Set `MOCKMACHINA_CONTROL_TOKEN` to choose the token yourself; see [who can use the control API](control-api.md#who-can-use-it).
 
 ## Safety
 
@@ -69,7 +77,7 @@ The dashboard follows the [control API](control-api.md)'s rules, and adds a few 
 
 - Requests from this machine must name it as `localhost`, `127.0.0.1` or `[::1]`. A website that points its own name at your machine needs the token like any other machine.
 - A page from another site can't use the dashboard. Requests carrying another site's `Origin` are refused, and every change needs the `HX-Request` header that only the dashboard's own page sends.
-- Every page sends a Content Security Policy that only allows the dashboard's own files. Route names, paths and bodies from your project are always shown as text, never run.
+- Every dashboard page sends a Content Security Policy that only allows the dashboard's own files. The API docs are a separate page, outside it, because Swagger UI starts itself with an inline script. Route names, paths and bodies from your project are always shown as text, never run.
 - The dashboard's scripts (htmx 2.0.7 and its server-sent events extension 2.2.3) ship inside the binary. Nothing loads from the internet.
 
 ## Browsers

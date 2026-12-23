@@ -192,11 +192,11 @@ func (x *exchange) readItem() (*item, *crudResult) {
 }
 
 // insert adds an item, filling in its id with newID when it has none. The
-// caller holds c.mu. A duplicate id is refused with an itemConflict.
+// caller holds c.mu. A duplicate id is refused with an itemConflictError.
 func (c *collection) insert(idField string, it *item, newID func() string) error {
 	if v, ok := it.values[idField]; ok {
 		if c.find(idField, rawText(v)) >= 0 {
-			return itemConflict{id: rawText(v)}
+			return itemConflictError{id: rawText(v)}
 		}
 	} else {
 		id, _ := json.Marshal(newID())
@@ -207,11 +207,11 @@ func (c *collection) insert(idField string, it *item, newID func() string) error
 	return nil
 }
 
-type itemConflict struct{ id string }
+type itemConflictError struct{ id string }
 
-func (e itemConflict) Error() string { return fmt.Sprintf("an item with id %q already exists", e.id) }
+func (e itemConflictError) Error() string { return fmt.Sprintf("an item with id %q already exists", e.id) }
 
-func (e itemConflict) Is(target error) bool { return target == ErrConflict }
+func (itemConflictError) Is(target error) bool { return target == ErrConflict }
 
 func (x *exchange) create(c *collection) crudResult {
 	it, bad := x.readItem()
@@ -220,7 +220,7 @@ func (x *exchange) create(c *collection) crudResult {
 	}
 	idField := x.rt.CRUD.IDField
 	newID := func() string { return seed.UUID(x.opts.Seed.Stream(x.rt.ID, "crud", strconv.Itoa(x.call))) }
-	var conflict itemConflict
+	var conflict itemConflictError
 	if err := c.insert(idField, it, newID); errors.As(err, &conflict) {
 		return problem(http.StatusConflict, map[string]string{"error": "conflict", "id": conflict.id})
 	}

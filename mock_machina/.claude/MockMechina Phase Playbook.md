@@ -22,7 +22,7 @@ The "Phase version" column is the version each phase was planned under. Releases
 | 7 | v0.7 | TUI, Docker, releases, HTTPS | Built; see [verification debt](#verification-debt) | 0.1.0 |
 | 8 | v0.8 | Control API and live events | Built | 0.2.0 |
 | 9 | v0.9 | Web dashboard, scenarios, coverage | Built; the Safari and Firefox checks didn't happen before release (see [verification debt](#verification-debt)) | 0.2.0 |
-| 9 follow-up | – | Small gaps against the mockup | Planned | 0.2.1 |
+| 9 follow-up | – | Small gaps against the mockup | Built; browser checks for its new checklist rows left | 0.2.1 (unreleased) |
 | 9 polish | – | Look and feel | Planned | 0.3.0 |
 | 9.5 | – | Hostable runtime | Planned | 0.3.x |
 
@@ -1879,14 +1879,14 @@ A comparison with [the mockup](MockMechina%20Dashboard.html) on 2026-10-15 found
 
 | # | Task | Done when | Status |
 | --- | --- | --- | --- |
-| 1 | Coverage cards and route bars | Golden file with each card and a bar | Planned |
-| 2 | Coverage actions: click to serve, Serve next unseen, Copy QA checklist | A click pins the state; next unseen pins the first one in order and names it; the checklist lists every unseen state | Planned |
-| 3 | Overview: contract status panel and an Errors filter | Golden file; the filter shows only error rows | Planned |
-| 4 | Routes pane: owners, webhooks, call count (`Memory.Calls`) | Golden file; the count follows requests and reset | Planned |
-| 5 | Scenarios: copy buttons, and Save current states (`config.SaveScenario`, `POST /__mockmachina/scenarios`, a form) | The file is written and lints clean; a taken name, a bad name and no pins are refused | Planned |
-| 6 | Data: Add an item (`POST /__mockmachina/collections/{name}`, a form) | The item is listed with an id; bad JSON and a duplicate id are refused | Planned |
-| 7 | Sidebar entries, API docs and the OpenAPI file | Docs show the current routes; the file downloads; a reload changes both | Planned |
-| 8 | Docs, changelog and checklist rows | `docs/dashboard.md` and `docs/control-api.md` cover every new action | Planned |
+| 1 | Coverage cards and route bars | Golden file with each card and a bar | Done (`3b0bc18`); `errorState` in `ops.go` applies G-1 to states. The JSON gains `unseen`, `error_served`, `error_total`, `routes_covered`, `routes_total` |
+| 2 | Coverage actions: click to serve, Serve next unseen, Copy QA checklist | A click pins the state; next unseen pins the first one in order and names it; the checklist lists every unseen state | Done (`faf5645`); `POST ui/coverage/pin` and `ui/coverage/next`, `POST /__mockmachina/coverage/next` (404 `nothing_unseen`). The checklist is a `<pre data-copy>` in a `<details>`, so no new script |
+| 3 | Overview: contract status panel and an Errors filter | Golden file; the filter shows only error rows | Done (`f68e1f5`); no status counts as draft (`Status.Effective`). The Errors tab filters the live stream with `events?filter=errors`, as Traffic does, so `app.js` didn't change |
+| 4 | Routes pane: owners, webhooks, call count (`Memory.Calls`) | Golden file; the count follows requests and reset | Done (`afef6d3`); `calls` and `owners` added to the routes JSON |
+| 5 | Scenarios: copy buttons, and Save current states (`config.SaveScenario`, `POST /__mockmachina/scenarios`, a form) | The file is written and lints clean; a taken name, a bad name and no pins are refused | Done (`4df84e3`); the file is linked into place (`os.Link`), so a racing save can't overwrite. Errors `no_pins`, `bad_name`, `exists`. Needs `Memory.Pins` |
+| 6 | Data: Add an item (`POST /__mockmachina/collections/{name}`, a form) | The item is listed with an id; bad JSON and a duplicate id are refused | Done (`14b1a4a`); `collection.insert` shared with the CRUD route; `Memory.AddItem` gives missing ids a random UUID. Errors `invalid_body`, `conflict` |
+| 7 | Sidebar entries, API docs and the OpenAPI file | Docs show the current routes; the file downloads; a reload changes both | Done (`9d47e6c`); `control/docs.go`. The archtest package map lets `control` import `docs` and `openapi`. The session cookie's path widened to `/__mockmachina/` so the docs open from another machine; the JSON API still ignores it |
+| 8 | Docs, changelog and checklist rows | `docs/dashboard.md` and `docs/control-api.md` cover every new action | Done; checklist rows 19–24 are new and not yet run in any browser |
 
 ## Roadmap after Phase 9: closing the gap with the mockup
 

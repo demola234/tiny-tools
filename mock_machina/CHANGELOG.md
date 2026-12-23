@@ -2,6 +2,23 @@
 
 All notable changes to MockMachina are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Release tags are `mock_machina/vX.Y.Z`.
 
+## [Unreleased]
+
+The dashboard catches up with the plan for it: coverage you can work through, scenarios you can save, items you can add, and API docs.
+
+### Added
+
+- Coverage: cards for states seen, error states seen, states never seen and routes fully covered, and a bar on each route. Click a state nobody has seen to pin it, or "Serve next unseen" to pin the first gap, routes in id order and then states in file order. "Copy QA checklist" copies the gaps as Markdown. `POST /__mockmachina/coverage/next` does the same for scripts, and `GET /__mockmachina/coverage` gains `unseen`, `error_served`, `error_total`, `routes_covered` and `routes_total`.
+- Overview: a contract status panel counting routes by status, each linking to the routes with that status (`routes?status=draft`), and an Errors tab on the newest requests.
+- Routes: the pane shows the route's backend and frontend owners, the webhooks of the state shown, and how many calls the route has had since start or reset. `GET /__mockmachina/routes` gains `calls` and `owners`.
+- Scenarios: "Save current states" writes every pin to a new `.mockmachina/scenarios/<name>.yaml`, never overwriting a file; `POST /__mockmachina/scenarios` does the same for scripts. Each card has copyable commands to use the scenario from a test.
+- Data: "Add an item" adds JSON to a collection as `POST` on its CRUD route would; `POST /__mockmachina/collections/{name}` does the same for scripts. Memory only, never `data/`.
+- API docs: Swagger UI for the current routes at `/__mockmachina/docs/`, and the OpenAPI file at `/__mockmachina/openapi.yaml`, both following hot reloads. The sidebar links to them and gains Search and Shortcuts entries.
+
+### Changed
+
+- The dashboard's sign-in cookie is scoped to `/__mockmachina/` instead of `/__mockmachina/ui/`, so a browser on another machine can open the API docs after signing in. The JSON API still ignores the cookie and needs the bearer header. A browser signed in before this change keeps its dashboard session, and signs in once more to open the docs.
+
 ## [0.2.0] - 2026-10-15
 
 The mock speaks more protocols, can be driven from tests, and has a dashboard.

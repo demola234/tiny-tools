@@ -276,9 +276,7 @@ func (a *API) postItem(w http.ResponseWriter, req *http.Request) {
 		f.writeJSON(w)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	_, _ = w.Write(append(item, '\n'))
+	writeJSON(w, http.StatusCreated, item)
 }
 
 func (a *API) deleteItem(w http.ResponseWriter, req *http.Request) {
