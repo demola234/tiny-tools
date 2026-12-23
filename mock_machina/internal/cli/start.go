@@ -221,6 +221,7 @@ func openSession(ctx context.Context, o startOptions, report func(server.Request
 		s.ln, scheme = tls.NewListener(s.ln, cfg), "https"
 	}
 	s.url = scheme + "://" + s.ln.Addr().String()
+	ctl.SetSettings(o.settings(proj.Config, s.ln.Addr().String()))
 	dashboard := "dashboard on " + openable(s.url) + model.ControlPrefix + "ui/"
 	if note != "" {
 		s.notes = append(s.notes, fmt.Sprintf(note, openable(s.url)+model.ControlPrefix))

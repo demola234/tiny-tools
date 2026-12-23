@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/demola234/tiny-tools/mock_machina/internal/control"
 	"github.com/demola234/tiny-tools/mock_machina/internal/testkit"
 )
 
@@ -74,5 +75,29 @@ func TestUI_PostsNeedHTMX(t *testing.T) {
 	}
 	if code, _ := f.call(t, "POST", "/__mockmachina/ui/reset", "", map[string]string{"HX-Request": "true"}); code == 403 {
 		t.Error("POST with HX-Request was refused")
+	}
+}
+
+func TestUI_Settings(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t, "s3cret")
+	f.api.SetGRPC("127.0.0.1:4002")
+	f.api.SetSettings([]control.Setting{
+		{Name: "Address", Value: "http://127.0.0.1:4001", From: "default"},
+		{Name: "Seed", Value: "42", From: "--seed"},
+		{Name: "Control token", Value: "from MOCKMACHINA_CONTROL_TOKEN"},
+	})
+	rec := f.raw(t, "GET", "/__mockmachina/ui/settings", "", nil)
+	if rec.Code != 200 || strings.Contains(rec.Body.String(), "s3cret") {
+		t.Fatalf("settings = %d, or it shows the token", rec.Code)
+	}
+	testkit.Golden(t, rec.Body.Bytes(), "ui/settings.html")
+
+	if body := f.raw(t, "GET", "/__mockmachina/ui/palette?q=sett", "", nil).Body.String(); !strings.Contains(body, `href="/__mockmachina/ui/settings"`) {
+		t.Errorf("palette doesn't offer Settings:\n%s", body)
+	}
+	if body := newFixture(t, "").raw(t, "GET", "/__mockmachina/ui/settings", "", nil).Body.String(); !strings.Contains(body, "didn't report its settings") {
+		t.Error("settings without SetSettings doesn't say so")
 	}
 }

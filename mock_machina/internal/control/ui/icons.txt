@@ -1,0 +1,27 @@
+# Lucide icons the dashboard uses. Rebuild the sprite after editing:
+# just icons 0.460.0
+activity
+arrow-up-right
+book-open
+check
+circle-dashed
+copy
+database
+house
+keyboard
+layers
+list
+menu
+pause
+pin
+pin-off
+play
+plus
+rotate-ccw
+search
+settings
+sun-moon
+target
+trash-2
+webhook
+x

@@ -23,7 +23,7 @@ The "Phase version" column is the version each phase was planned under. Releases
 | 8 | v0.8 | Control API and live events | Built | 0.2.0 |
 | 9 | v0.9 | Web dashboard, scenarios, coverage | Built; the Safari and Firefox checks didn't happen before release (see [verification debt](#verification-debt)) | 0.2.0 |
 | 9 follow-up | – | Small gaps against the mockup | Built; browser checks for its new checklist rows left | 0.2.1 (unreleased) |
-| 9 polish | – | Look and feel | Planned | 0.3.0 |
+| 9 polish | – | Look and feel | Built; Safari and Firefox checks left | 0.3.0 (unreleased) |
 | 9.5 | – | Hostable runtime | Planned | 0.3.x |
 
 Releases: 0.1.0 to 0.1.2 (2026-10-09) and 0.2.0 (2026-10-15, tag `mock_machina/v0.2.0`). `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
@@ -40,7 +40,7 @@ Checks the phases left for a person to do. They were never done before the relea
 | 4 | ChatGPT connects to `mockmachina mcp --http` through a tunnel | Phase 4, build order task 11 | Open |
 | 7 | Device checks for HTTPS (iOS, Android, Flutter on Android) | `docs/https.md` | Open |
 | 7 | The multi-arch Docker image publishes on a release | Phase 7, build order task 3 | Open: check that the 0.2.0 image is on `ghcr.io` for amd64 and arm64 |
-| 9 | The dashboard browser checklist in Safari and Firefox, both themes, phone width | `docs/dashboard-checklist.md` (5 of 18 rows ticked, Chrome only) | Open |
+| 9 | The dashboard browser checklist in Safari and Firefox, both themes, phone width | `docs/dashboard-checklist.md`: Chrome done on 2026-12-23 for 27 of 29 rows (16, keyboard-only, and 29, docs from another device, need a person) | Open for Safari (turn on Develop → Allow Remote Automation, then `safaridriver --enable`) and Firefox (not installed here) |
 
 ## Phase 0: Foundations
 
@@ -2025,13 +2025,13 @@ Make the dashboard feel like the mockup, not only work like it. It ships in 0.3.
 
 | # | Task | Done when | Status |
 | --- | --- | --- | --- |
-| 1 | Icon sprite and its use across the shell and views | Golden files show icons; no CSP errors in Chrome | Planned |
-| 2 | Motion with reduced-motion support | Rows animate in Chrome; nothing animates with reduced motion emulated | Planned |
-| 3 | Phone layout: drawer, compact rows, pane and tables | Screenshots at 390 px for every view; no sideways scroll; the drawer works with the keyboard | Planned |
-| 4 | State tabs in the Routes pane (view, then pin) | Golden files for each tab; pinning still works; checklist updated | Planned |
-| 5 | Settings view | Golden file; the token's value never appears | Planned |
-| 6 | Visual pass against the mockup, side by side | Screenshots of each view next to the mockup's; no cloud-only element ships | Planned |
-| 7 | Browser checklist in Safari and Firefox, both themes, phone width | Every row of `docs/dashboard-checklist.md` ticked in all three browsers | Planned |
+| 1 | Icon sprite and its use across the shell and views | Golden files show icons; no CSP errors in Chrome | Done (`d18da30`); `tools/icons` and `just icons 0.460.0`; an `icon` template helper; a test checks every icon used is in the sprite. The sprite's `hidden` attribute did nothing on SVG, so it's sized to zero (`7d1c320`) |
+| 2 | Motion with reduced-motion support | Rows animate in Chrome; nothing animates with reduced motion emulated | Done (`fe21fa0`); `htmx-added` drives the entry transitions; `motion_test.go` fails on motion outside the reduced-motion block; checked in Chrome with reduced motion emulated |
+| 3 | Phone layout: drawer, compact rows, pane and tables | Screenshots at 390 px for every view; no sideways scroll; the drawer works with the keyboard | Done (`0c55736`); the drawer copies the sidebar when it opens. Headless Chrome's `--window-size` misreports phone widths; measure with device emulation over DevTools instead |
+| 4 | State tabs in the Routes pane (view, then pin) | Golden files for each tab; pinning still works; checklist updated | Done (`4ba43d5`); `?state=` and `?tab=`, server-rendered; Coverage's grey states still pin |
+| 5 | Settings view | Golden file; the token's value never appears | Done (`e7d3e42`); `control.Setting` rows set by `start` with `SetSettings`; the token's source, never its value |
+| 6 | Visual pass against the mockup, side by side | Screenshots of each view next to the mockup's; no cloud-only element ships | Done (`7d1c320`); sidebar background and Contract / Runtime headings, breadcrumb, wider search, connection dot; a test keeps cloud-only words off local pages |
+| 7 | Browser checklist in Safari and Firefox, both themes, phone width | Every row of `docs/dashboard-checklist.md` ticked in all three browsers | Chrome done on 2026-12-23 (light and dark, 1280 and 390 px); it found two bugs, fixed in `d61d94f` (a click before htmx binds a swapped form left the page) and `b99e62f` (Try it had no request body). Safari and Firefox open |
 
 ## Phase 9.5: Hostable runtime
 

@@ -1,6 +1,6 @@
 {{define "content"}}<div class="heading">
 <h1>Routes</h1>
-<p class="lede">Pick a state to pin it. A pin lasts until you remove it or reset, and never changes your files.</p>
+<p class="lede">Pick a state to look at it. Pin it to make the mock answer with it; a pin lasts until you remove it or reset, and never changes your files.</p>
 </div>
 <form id="route-filter" class="filter" action="{{.Base}}routes" hx-get="{{.Base}}routes" hx-trigger="input delay:200ms, submit" hx-target="#route-list" hx-select="#route-list" hx-swap="outerHTML" hx-push-url="true">
 <input type="search" name="q" value="{{.Filter.Q}}" placeholder="Filter by id, method or path" aria-label="Filter routes">
@@ -48,25 +48,53 @@
 <p class="meta owners">{{with .Backend}}Backend {{range $i, $o := .}}{{if $i}}, {{end}}<code>{{$o}}</code>{{end}}{{end}}{{if and .Backend .Frontend}} · {{end}}{{with .Frontend}}Frontend {{range $i, $o := .}}{{if $i}}, {{end}}<code>{{$o}}</code>{{end}}{{end}}</p>
 {{- end}}
 <h3 class="section">States</h3>
-<form class="chips" hx-post="{{$.Base}}routes/{{.ID}}/pin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter">
+<nav class="chips" aria-label="States of {{.ID}}">
 {{- range .Chips}}
-<button type="submit" name="state" value="{{.Name}}" class="chip{{if .Current}} current{{end}}"{{if .Current}} aria-pressed="true"{{end}}>{{.Name}} <span class="code">{{.Code}}</span></button>
+<a href="{{.Href}}" hx-get="{{.Href}}" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true" class="chip{{if .Shown}} current{{end}}"{{if .Shown}} aria-current="true"{{end}}>{{if .Serving}}<span class="live-dot" title="Serving now"><span class="visually-hidden">serving now: </span></span>{{end}}{{.Name}} <span class="code">{{.Code}}</span></a>
 {{- end}}
-</form>
+</nav>
+{{- if ne .Shown.Name .Serving}}
+<form class="pin-this" hx-post="{{$.Base}}routes/{{.ID}}/pin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><input type="hidden" name="state" value="{{.Shown.Name}}"><button type="submit" class="button primary">{{icon "pin"}}Pin {{.Shown.Name}}</button><span class="meta">The mock answers with {{.Shown.Name}} until you remove the pin or reset.</span></form>
+{{- end}}
 {{- if .Pinned}}
 <div class="pin-box">
 <span>Pinned to <strong>{{.Pinned}}</strong>{{if ne .Pinned .Active}}; the file's default is <strong>{{.Active}}</strong>{{end}}.</span>
-<form hx-post="{{$.Base}}routes/{{.ID}}/unpin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><button type="submit" class="button">Remove pin</button></form>
+<form hx-post="{{$.Base}}routes/{{.ID}}/unpin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><button type="submit" class="button">{{icon "pin-off"}}Remove pin</button></form>
 {{- if ne .Pinned .Active}}
-<form hx-post="{{$.Base}}routes/{{.ID}}/default" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><input type="hidden" name="state" value="{{.Pinned}}"><button type="submit" class="button">Make {{.Pinned}} the default</button></form>
+<form hx-post="{{$.Base}}routes/{{.ID}}/default" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><input type="hidden" name="state" value="{{.Pinned}}"><button type="submit" class="button">{{icon "check"}}Make {{.Pinned}} the default</button></form>
 {{- end}}
 </div>
 {{- else if and .Mode (ne .Mode "active")}}
 <p class="note">This route picks its state by <strong>{{.Mode}}</strong>. Pin a state to override it.</p>
 {{- end}}
-<p class="note">One request can still ask for a state with <code>X-Mock-State: {{.Active}}</code> or <code>?__state={{.Active}}</code>.</p>
+<nav class="tabs pane-tabs" aria-label="Details of {{.Shown.Name}}">
+{{- range .Tabs}}
+<a href="{{.Href}}" hx-get="{{.Href}}" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true"{{if .Current}} aria-current="page" class="current"{{end}}>{{.Label}}{{with .Count}} <span class="count">{{.}}</span>{{end}}</a>
+{{- end}}
+</nav>
+{{- if eq .Tab "rules"}}
+{{- with .Rules}}
+<ol class="rules">
+{{- range .}}
+<li><code>{{.}}</code></li>
+{{- end}}
+</ol>
+{{- else}}
+<p class="empty">No rule picks {{.Shown.Name}}.{{if ne .Mode "rules"}} This route doesn't pick states by rules.{{end}}</p>
+{{- end}}
+{{- else if eq .Tab "webhooks"}}
+{{- with .Webhooks}}
+<ul class="webhooks">
+{{- range .}}
+<li><span class="method m-{{.Method}}">{{.Method}}</span><code class="path">{{.URL}}</code><span class="meta">{{with .After}}after {{.}}{{else}}right away{{end}}{{with .Retries}} · {{.}} retries{{end}}</span></li>
+{{- end}}
+</ul>
+<p class="note">Sent after the mock answers. Each attempt shows up in Traffic under Webhooks.</p>
+{{- else}}
+<p class="empty">{{.Shown.Name}} sends no webhooks.</p>
+{{- end}}
+{{- else}}
 {{- with .Shown}}
-<h3 class="section">Response · {{.Name}}</h3>
 <dl class="facts">
 <dt>Status</dt><dd><code>{{.Status}}</code></dd>
 {{- with .Latency}}
@@ -92,23 +120,8 @@
 <p class="note">Body: {{.}}</p>
 {{- end}}
 {{- end}}
-{{- with .Webhooks}}
-<h3 class="section">Webhooks · {{$.Pane.Shown.Name}}</h3>
-<ul class="webhooks">
-{{- range .}}
-<li><span class="method m-{{.Method}}">{{.Method}}</span><code class="path">{{.URL}}</code><span class="meta">{{with .After}}after {{.}}{{else}}right away{{end}}{{with .Retries}} · {{.}} retries{{end}}</span></li>
 {{- end}}
-</ul>
-<p class="note">Sent after the mock answers. Each attempt shows up in Traffic under Webhooks.</p>
-{{- end}}
-{{- with .Rules}}
-<h3 class="section">Rules</h3>
-<ol class="rules">
-{{- range .}}
-<li><code>{{.}}</code></li>
-{{- end}}
-</ol>
-{{- end}}
+<p class="note">One request can ask for this state without pinning it: <code>X-Mock-State: {{.Shown.Name}}</code> or <code>?__state={{.Shown.Name}}</code>.</p>
 {{- with .Try}}
 <h3 class="section">Try it</h3>
 <pre class="try" data-copy><code>{{.}}</code></pre>

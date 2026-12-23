@@ -27,7 +27,10 @@
     var button = byId("traffic-pause");
     if (!button) return;
     button.setAttribute("aria-pressed", paused ? "true" : "false");
-    button.textContent = paused ? (missed ? "Resume (" + missed + " new)" : "Resume") : "Pause";
+    var label = button.querySelector(".pause-label");
+    var use = button.querySelector("use");
+    if (label) label.textContent = paused ? (missed ? "Resume (" + missed + " new)" : "Resume") : "Pause";
+    if (use) use.setAttribute("href", paused ? "#i-play" : "#i-pause");
   }
 
   function togglePause() {
@@ -50,6 +53,18 @@
       input.value = "";
       input.focus();
     }
+  }
+
+  // The phone drawer shows a copy of the sidebar, taken when it opens, so it
+  // matches the page even after #app re-renders. Ids are dropped from the copy.
+  function openDrawer() {
+    var drawer = byId("nav-drawer");
+    var sidebar = document.querySelector("#app .sidebar");
+    if (!drawer || !sidebar) return;
+    var copy = sidebar.cloneNode(true);
+    copy.querySelectorAll("[id]").forEach(function (el) { el.removeAttribute("id"); });
+    byId("nav-drawer-body").replaceChildren(copy);
+    openDialog("nav-drawer");
   }
 
   function paletteLinks() { return Array.prototype.slice.call(document.querySelectorAll("#palette-results a")); }
@@ -108,7 +123,54 @@
     showPause();
     if (event.target.id === "palette-results") selectLink(paletteLinks(), 0);
   });
-  document.addEventListener("htmx:load", function (event) { addCopyButtons(event.detail.elt); });
+  function syncThemeChoice() {
+    var current = root.dataset.theme || "system";
+    document.querySelectorAll("[data-theme-choice]").forEach(function (input) { input.checked = input.value === current; });
+  }
+
+  function markReady(scope) {
+    if (scope.matches && scope.matches("form[hx-post]")) scope.dataset.ready = "";
+    scope.querySelectorAll("form[hx-post]").forEach(function (form) { form.dataset.ready = ""; });
+  }
+
+  document.addEventListener("htmx:load", function (event) { addCopyButtons(event.detail.elt); syncThemeChoice(); markReady(event.detail.elt); });
+
+  // htmx binds swapped-in forms when the swap settles, a moment later. A click
+  // in between would submit the form natively and leave the page. So stop the
+  // native submission and let htmx process the form now: its submit listener
+  // then handles this same event, as listeners added to the target before the
+  // event reaches it do. htmx learns the clicked button from a click it missed,
+  // so the button's name and value ride along in a hidden field for this one
+  // submission.
+  document.addEventListener("submit", function (event) {
+    var form = event.target;
+    if (!form.matches("form[hx-post]") || "ready" in form.dataset || !window.htmx) return;
+    event.preventDefault();
+    var button = event.submitter;
+    if (button && button.name) {
+      var field = document.createElement("input");
+      field.type = "hidden";
+      field.name = button.name;
+      field.value = button.value;
+      form.appendChild(field);
+      setTimeout(function () { field.remove(); }, 0);
+    }
+    htmx.process(form);
+    form.dataset.ready = "";
+  }, true);
+  document.addEventListener("change", function (event) {
+    var input = event.target;
+    if (!input.matches || !input.matches("[data-theme-choice]")) return;
+    try {
+      if (input.value === "system") {
+        delete root.dataset.theme;
+        localStorage.removeItem(themeKey);
+      } else {
+        root.dataset.theme = input.value;
+        localStorage.setItem(themeKey, input.value);
+      }
+    } catch (e) {}
+  });
 
   document.addEventListener("htmx:sseBeforeMessage", function (event) {
     if (paused && event.target.id === "traffic") {
@@ -125,10 +187,16 @@
 
   document.addEventListener("click", function (event) {
     var target = event.target;
-    if (target.closest("#theme-toggle")) {
+    if (target.closest("#nav-drawer a")) {
+      byId("nav-drawer").close();
+    }
+    if (target.closest(".theme")) {
       var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
       root.dataset.theme = dark ? "light" : "dark";
       try { localStorage.setItem(themeKey, root.dataset.theme); } catch (e) {}
+      syncThemeChoice();
+    } else if (target.closest("#nav-open")) {
+      openDrawer();
     } else if (target.closest("#palette-open")) {
       openDialog("palette");
     } else if (target.closest("[data-dialog]")) {

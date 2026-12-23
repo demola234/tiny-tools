@@ -1,15 +1,20 @@
 package control
 
 import (
+	"bytes"
+	"cmp"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/demola234/tiny-tools/mock_machina/internal/model"
+	"github.com/demola234/tiny-tools/mock_machina/internal/schema"
 )
 
 const maxBodyShown = 4 << 10
@@ -48,8 +53,19 @@ type rowGroup struct {
 type stateChip struct {
 	Name    string
 	Code    string
+	Href    string
+	Shown   bool
+	Serving bool
+}
+
+type paneTab struct {
+	Label   string
+	Href    string
+	Count   int
 	Current bool
 }
+
+var paneTabs = []struct{ key, label string }{{"response", "Response"}, {"rules", "Rules"}, {"webhooks", "Webhooks"}}
 
 type stateDetail struct {
 	Name        string
@@ -71,6 +87,9 @@ type webhookView struct {
 }
 
 type routePane struct {
+	Serving   string
+	Tab       string
+	Tabs      []paneTab
 	Owners    *ownersView
 	Calls     int
 	Webhooks  []webhookView
@@ -229,7 +248,10 @@ func describeRule(r model.Rule) string {
 	return "when " + strings.Join(parts, " and ") + " → " + r.State
 }
 
-func tryIt(req *http.Request, r *model.Route) string {
+// tryIt is a command that reaches the route. When the route takes a request
+// body, the command sends one made from its schema, so request validation
+// lets it through.
+func tryIt(req *http.Request, p *model.Project, r *model.Route) string {
 	scheme := "http"
 	if req.TLS != nil {
 		scheme = "https"
@@ -247,39 +269,100 @@ func tryIt(req *http.Request, r *model.Route) string {
 	case model.MethodGet, model.MethodCRUD:
 		return "curl " + url
 	default:
-		return "curl -X " + string(r.Method) + " " + url
+		cmd := "curl -X " + string(r.Method) + " " + url
+		if body := exampleBody(p, r); body != "" {
+			cmd += " -H 'Content-Type: application/json' -d " + shellQuote(body)
+		}
+		return cmd
 	}
 }
 
-func (a *API) pane(req *http.Request, r *model.Route) *routePane {
+func exampleBody(p *model.Project, r *model.Route) string {
+	if r.Request == nil || r.Request.Body == nil {
+		return ""
+	}
+	data, err := schema.Generate(p.Schemas, *r.Request.Body)
+	if err != nil {
+		return ""
+	}
+	var b bytes.Buffer
+	if json.Compact(&b, data) != nil {
+		return ""
+	}
+	return b.String()
+}
+
+func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
+// pane shows one route. The state it shows is the one asked for with
+// ?state=, or else the pinned one, or else the file's default: looking at a
+// state never pins it (PL-4). ?tab= picks Response, Rules or Webhooks.
+func (a *API) pane(req *http.Request, r *model.Route) (*routePane, *failure) {
 	pinned, _ := a.opts.Memory.Pinned(r.ID)
-	served, _ := a.serving(r)
+	serving, _ := a.serving(r)
 	p := &routePane{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation, Summary: r.Summary,
-		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, r),
-		Owners: owners(r), Calls: a.opts.Memory.Calls(r.ID),
+		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, a.project.Load(), r),
+		Owners: owners(r), Calls: a.opts.Memory.Calls(r.ID), Serving: serving,
 	}
+	shown, f := shownState(r, req.FormValue("state"), cmp.Or(pinned, r.Active))
+	base := uiPrefix + "routes/" + r.ID + "?state="
 	for _, s := range r.States {
-		p.Chips = append(p.Chips, stateChip{Name: s.Name, Code: chipCode(r, s.State), Current: s.Name == served})
-	}
-	shown := pinned
-	if shown == "" {
-		shown = r.Active
+		p.Chips = append(p.Chips, stateChip{Name: s.Name, Code: chipCode(r, s.State), Href: base + url.QueryEscape(s.Name), Shown: s.Name == shown, Serving: s.Name == serving})
 	}
 	p.Shown = detail(r, shown)
-	if st, ok := r.States.Get(shown); ok {
-		for _, h := range st.Webhooks {
-			wv := webhookView{Method: h.Method, URL: h.URL, Retries: h.Retries}
-			if h.After > 0 {
-				wv.After = h.After.String()
-			}
-			p.Webhooks = append(p.Webhooks, wv)
+	p.Webhooks = webhooks(r, shown)
+	for _, rule := range r.Rules {
+		if rule.State == shown {
+			p.Rules = append(p.Rules, describeRule(rule))
 		}
 	}
-	for _, rule := range r.Rules {
-		p.Rules = append(p.Rules, describeRule(rule))
+	p.Tab, p.Tabs = tabs(req.FormValue("tab"), base+url.QueryEscape(shown), map[string]int{"rules": len(p.Rules), "webhooks": len(p.Webhooks)})
+	return p, f
+}
+
+// shownState is the state asked for, when the route has it, or else fallback.
+func shownState(r *model.Route, asked, fallback string) (string, *failure) {
+	if asked == "" {
+		return fallback, nil
 	}
-	return p
+	if _, ok := r.States.Get(asked); ok {
+		return asked, nil
+	}
+	names := r.States.Names()
+	return fallback, &failure{http.StatusNotFound, problem{Error: "unknown_state", Route: r.ID, State: asked, Valid: names, Hint: hint(asked, names)}}
+}
+
+func webhooks(r *model.Route, state string) []webhookView {
+	st, ok := r.States.Get(state)
+	if !ok {
+		return nil
+	}
+	var out []webhookView
+	for _, h := range st.Webhooks {
+		wv := webhookView{Method: h.Method, URL: h.URL, Retries: h.Retries}
+		if h.After > 0 {
+			wv.After = h.After.String()
+		}
+		out = append(out, wv)
+	}
+	return out
+}
+
+func tabs(asked, href string, counts map[string]int) (string, []paneTab) {
+	current := "response"
+	if asked == "rules" || asked == "webhooks" {
+		current = asked
+	}
+	out := make([]paneTab, len(paneTabs))
+	for i, t := range paneTabs {
+		h := href
+		if t.key != "response" {
+			h += "&tab=" + t.key
+		}
+		out[i] = paneTab{Label: t.label, Href: h, Count: counts[t.key], Current: t.key == current}
+	}
+	return current, out
 }
 
 func failureText(f *failure) string {
@@ -317,7 +400,11 @@ func (a *API) showRoute(w http.ResponseWriter, req *http.Request, f *failure) {
 		render(w, "routes", http.StatusNotFound, rp)
 		return
 	}
-	rp.Pane = a.pane(req, r)
+	pane, bad := a.pane(req, r)
+	if bad != nil && rp.Error == "" {
+		rp.Error = failureText(bad)
+	}
+	rp.Pane = pane
 	render(w, "routes", http.StatusOK, rp)
 }
 
