@@ -16,14 +16,28 @@ type failure struct {
 func (f *failure) writeJSON(w http.ResponseWriter) { writeJSON(w, f.status, f.body) }
 
 type routeView struct {
-	ID        string   `json:"id"`
-	Method    string   `json:"method"`
-	Path      string   `json:"path"`
-	Operation string   `json:"operation,omitempty"`
-	Mode      string   `json:"mode"`
-	Active    string   `json:"active"`
-	States    []string `json:"states"`
-	Pinned    string   `json:"pinned,omitempty"`
+	ID        string      `json:"id"`
+	Method    string      `json:"method"`
+	Path      string      `json:"path"`
+	Operation string      `json:"operation,omitempty"`
+	Mode      string      `json:"mode"`
+	Active    string      `json:"active"`
+	States    []string    `json:"states"`
+	Pinned    string      `json:"pinned,omitempty"`
+	Calls     int         `json:"calls,omitempty"`
+	Owners    *ownersView `json:"owners,omitempty"`
+}
+
+type ownersView struct {
+	Backend  []string `json:"backend,omitempty"`
+	Frontend []string `json:"frontend,omitempty"`
+}
+
+func owners(r *model.Route) *ownersView {
+	if r.Owners.IsZero() {
+		return nil
+	}
+	return &ownersView{Backend: r.Owners.Backend, Frontend: r.Owners.Frontend}
 }
 
 func (a *API) view(r *model.Route) routeView {
@@ -31,6 +45,7 @@ func (a *API) view(r *model.Route) routeView {
 	return routeView{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation,
 		Mode: string(r.Mode), Active: r.Active, States: r.States.Names(), Pinned: pinned,
+		Calls: a.opts.Memory.Calls(r.ID), Owners: owners(r),
 	}
 }
 

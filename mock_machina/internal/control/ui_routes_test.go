@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/demola234/tiny-tools/mock_machina/internal/testkit"
 )
 
@@ -103,5 +105,46 @@ func TestUIRoutes_MakeDefault(t *testing.T) {
 	}
 	if _, ok := f.mem.Pinned("users.list"); ok {
 		t.Error("make default left the pin")
+	}
+}
+
+func TestUIRoutes_PaneExtras(t *testing.T) {
+	t.Parallel()
+
+	f := newFixtureWith(t, "", map[string]string{"routes/users.yaml": `list:
+  route: GET /users
+  owners: { backend: ["@tunde"], frontend: ["@ada", "@kemi"] }
+  states:
+    full:
+      body: []
+      webhooks:
+        - url: https://hooks.example/users
+          after: 2s
+          retries: 3
+`})
+	f.mockStatus(t)
+	f.mockStatus(t)
+	rec := f.raw(t, "GET", "/__mockmachina/ui/routes/users.list", "", nil)
+	body := rec.Body.String()
+	for _, want := range []string{
+		"2 calls since start or reset",
+		"Backend <code>@tunde</code> · Frontend <code>@ada</code>, <code>@kemi</code>",
+		`<code class="path">https://hooks.example/users</code><span class="meta">after 2s · 3 retries</span>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("pane missing %q", want)
+		}
+	}
+	testkit.Golden(t, rec.Body.Bytes(), "ui/route-extras.html")
+
+	_, got := f.call(t, "GET", "/__mockmachina/routes/users.list", "", nil)
+	wantOwners := map[string]any{"backend": []any{"@tunde"}, "frontend": []any{"@ada", "@kemi"}}
+	if got["calls"] != float64(2) || !cmp.Equal(got["owners"], wantOwners) {
+		t.Errorf("JSON calls %v owners %v", got["calls"], got["owners"])
+	}
+
+	f.call(t, "POST", "/__mockmachina/reset", "", nil)
+	if body := f.raw(t, "GET", "/__mockmachina/ui/routes/users.list", "", nil).Body.String(); !strings.Contains(body, "no calls since start or reset") {
+		t.Error("call count didn't go back to 0 after reset")
 	}
 }

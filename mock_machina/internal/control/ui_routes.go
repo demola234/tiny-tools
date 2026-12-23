@@ -63,7 +63,17 @@ type stateDetail struct {
 	BodyNote    string
 }
 
+type webhookView struct {
+	Method  string
+	URL     string
+	After   string
+	Retries int
+}
+
 type routePane struct {
+	Owners    *ownersView
+	Calls     int
+	Webhooks  []webhookView
 	ID        string
 	Method    string
 	Path      string
@@ -247,6 +257,7 @@ func (a *API) pane(req *http.Request, r *model.Route) *routePane {
 	p := &routePane{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation, Summary: r.Summary,
 		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, r),
+		Owners: owners(r), Calls: a.opts.Memory.Calls(r.ID),
 	}
 	for _, s := range r.States {
 		p.Chips = append(p.Chips, stateChip{Name: s.Name, Code: chipCode(r, s.State), Current: s.Name == served})
@@ -256,6 +267,15 @@ func (a *API) pane(req *http.Request, r *model.Route) *routePane {
 		shown = r.Active
 	}
 	p.Shown = detail(r, shown)
+	if st, ok := r.States.Get(shown); ok {
+		for _, h := range st.Webhooks {
+			wv := webhookView{Method: h.Method, URL: h.URL, Retries: h.Retries}
+			if h.After > 0 {
+				wv.After = h.After.String()
+			}
+			p.Webhooks = append(p.Webhooks, wv)
+		}
+	}
 	for _, rule := range r.Rules {
 		p.Rules = append(p.Rules, describeRule(rule))
 	}

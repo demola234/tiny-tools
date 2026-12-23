@@ -177,7 +177,7 @@ func TestPin(t *testing.T) {
 		t.Errorf("mock after pin = %d, want 204", s)
 	}
 	code, got = f.call(t, "DELETE", "/__mockmachina/routes/users.list/state", "", nil)
-	if diff := cmp.Diff(listRoute, got); code != 200 || diff != "" {
+	if diff := cmp.Diff(with(listRoute, "calls", float64(1)), got); code != 200 || diff != "" {
 		t.Errorf("DELETE state = %d (-want +got):\n%s", code, diff)
 	}
 	if s := f.mockStatus(t); s != 200 {

@@ -35,6 +35,14 @@ func (m *Memory) call(route string) int {
 	return m.calls[route]
 }
 
+// Calls reports how many requests have reached a route since start or the
+// last reset. Counts survive hot reloads.
+func (m *Memory) Calls(route string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.calls[route]
+}
+
 func (m *Memory) variables() map[string]any {
 	m.mu.Lock()
 	defer m.mu.Unlock()

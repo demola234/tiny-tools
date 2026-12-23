@@ -250,3 +250,6 @@ pre[data-copy] { position: relative; padding-right: 72px; }
 .login { display: grid; gap: 8px; }
 .login input { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; }
 .login .button { justify-self: start; }
+.webhooks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.webhooks li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.webhooks .path { overflow-wrap: anywhere; }
