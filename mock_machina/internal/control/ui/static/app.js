@@ -128,7 +128,36 @@
     document.querySelectorAll("[data-theme-choice]").forEach(function (input) { input.checked = input.value === current; });
   }
 
-  document.addEventListener("htmx:load", function (event) { addCopyButtons(event.detail.elt); syncThemeChoice(); });
+  function markReady(scope) {
+    if (scope.matches && scope.matches("form[hx-post]")) scope.dataset.ready = "";
+    scope.querySelectorAll("form[hx-post]").forEach(function (form) { form.dataset.ready = ""; });
+  }
+
+  document.addEventListener("htmx:load", function (event) { addCopyButtons(event.detail.elt); syncThemeChoice(); markReady(event.detail.elt); });
+
+  // htmx binds swapped-in forms when the swap settles, a moment later. A click
+  // in between would submit the form natively and leave the page. So stop the
+  // native submission and let htmx process the form now: its submit listener
+  // then handles this same event, as listeners added to the target before the
+  // event reaches it do. htmx learns the clicked button from a click it missed,
+  // so the button's name and value ride along in a hidden field for this one
+  // submission.
+  document.addEventListener("submit", function (event) {
+    var form = event.target;
+    if (!form.matches("form[hx-post]") || "ready" in form.dataset || !window.htmx) return;
+    event.preventDefault();
+    var button = event.submitter;
+    if (button && button.name) {
+      var field = document.createElement("input");
+      field.type = "hidden";
+      field.name = button.name;
+      field.value = button.value;
+      form.appendChild(field);
+      setTimeout(function () { field.remove(); }, 0);
+    }
+    htmx.process(form);
+    form.dataset.ready = "";
+  }, true);
   document.addEventListener("change", function (event) {
     var input = event.target;
     if (!input.matches || !input.matches("[data-theme-choice]")) return;
