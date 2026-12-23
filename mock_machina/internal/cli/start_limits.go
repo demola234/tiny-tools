@@ -31,7 +31,7 @@ const (
 func (o startOptions) limits(cfg model.Config) server.Limits {
 	l := server.Limits{MaxBody: o.maxBody, Clock: clock.Real{}, Client: o.forwarded().Client}
 	host, _, _ := net.SplitHostPort(o.address(cfg))
-	if o.rateSet || !isLoopback(host) {
+	if o.rateSet || o.isHosted() || !isLoopback(host) {
 		l.Rate, l.Burst = o.rate, o.burst
 	}
 	return l

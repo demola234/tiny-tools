@@ -116,6 +116,7 @@ type groupItem struct {
 }
 
 type page struct {
+	Hosted bool
 	Base   string
 	Docs   string
 	Self   string
@@ -137,7 +138,7 @@ func (a *API) page(req *http.Request, title string) page {
 		"", strconv.Itoa(len(p.Routes)), strconv.Itoa(total), strconv.Itoa(len(a.collectionViews())),
 		strconv.Itoa(len(p.Scenarios)), strconv.Itoa(a.coverageView().Percent) + "%",
 	}
-	pg := page{Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
+	pg := page{Hosted: a.opts.Hosted, Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
 	for i, v := range views {
 		heading := ""
 		if i == 0 || v.group != views[i-1].group {

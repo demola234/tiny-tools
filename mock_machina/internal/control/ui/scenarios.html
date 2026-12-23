@@ -50,6 +50,7 @@ description: Just signed up, nothing yet.
 states:
   users.list: empty</code></pre>
 {{- end}}
+{{- if not .Hosted}}
 <section class="panel save-scenario">
 <h2>Save current states</h2>
 {{- if .Pins}}
@@ -64,4 +65,5 @@ states:
 <p class="meta">Pin a state on each route the scenario should cover, from Routes or Coverage, then come back to save them as a scenario file.</p>
 {{- end}}
 </section>
+{{- end}}
 </div>{{end}}

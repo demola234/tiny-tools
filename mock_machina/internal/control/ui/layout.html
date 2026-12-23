@@ -53,6 +53,9 @@
 {{- with .Proxy}}
 <span class="pill">Real backend <code>{{.}}</code></span>
 {{- end}}
+{{- if .Hosted}}
+<span class="pill" title="Files come from a deployed commit; the dashboard doesn't change them">hosted</span>
+{{- end}}
 <span class="pill connection" id="connection" role="status">connecting</span>
 </header>
 <main id="view">

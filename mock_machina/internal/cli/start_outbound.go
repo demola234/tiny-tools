@@ -3,6 +3,7 @@ package cli
 import (
 	"net"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/demola234/tiny-tools/mock_machina/internal/control"
@@ -22,14 +23,16 @@ const allowOutboundEnv = "MOCKMACHINA_ALLOW_OUTBOUND"
 // target is chosen by whoever starts the mock, so it's allowed.
 func (o startOptions) outbound(cfg model.Config) server.Outbound {
 	host, _, _ := net.SplitHostPort(o.address(cfg))
-	out := server.Outbound{Restrict: !isLoopback(host), Setting: "--allow-outbound (or " + allowOutboundEnv + ")"}
+	out := server.Outbound{Restrict: o.isHosted() || !isLoopback(host), Setting: "--allow-outbound (or " + allowOutboundEnv + ")"}
 	out.Allow = append(out.Allow, o.allowOut...)
 	for a := range strings.SplitSeq(os.Getenv(allowOutboundEnv), ",") {
 		if a = strings.TrimSpace(a); a != "" {
 			out.Allow = append(out.Allow, a)
 		}
 	}
-	if target := o.proxyTarget(cfg); target != nil {
+	// Hosted, config.yaml comes from the contract's author, so only a
+	// --proxy given by whoever runs the mock is allowed.
+	if target := o.proxyTarget(cfg); target != nil && (!o.isHosted() || o.proxy != "") {
 		out.Allow = append(out.Allow, target.Hostname())
 	}
 	return out
@@ -45,5 +48,21 @@ func (o startOptions) outboundSetting(cfg model.Config) control.Setting {
 	if len(out.Allow) > 0 {
 		v += ", and " + strings.Join(out.Allow, ", ")
 	}
-	return control.Setting{Name: "Outbound requests", Value: v, From: "other machines can reach the mock"}
+	from := "other machines can reach the mock"
+	if o.isHosted() {
+		from = "hosted"
+	}
+	return control.Setting{Name: "Outbound requests", Value: v, From: from}
+}
+
+const hostedEnv = "MOCKMACHINA_HOSTED"
+
+// isHosted reports hosted mode: --hosted, or MOCKMACHINA_HOSTED set to a
+// true value. Never config.yaml: a contract can't decide it (H-2).
+func (o startOptions) isHosted() bool {
+	if o.hosted {
+		return true
+	}
+	v, err := strconv.ParseBool(os.Getenv(hostedEnv))
+	return err == nil && v
 }

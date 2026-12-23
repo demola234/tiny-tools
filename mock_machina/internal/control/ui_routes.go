@@ -379,6 +379,8 @@ func failureText(f *failure) string {
 		msg = fmt.Sprintf("%s has no item %q", b.Collection, b.ID)
 	case "unknown_scenario":
 		msg = fmt.Sprintf("no scenario %q", b.Scenario)
+	case "hosted":
+		msg = b.Detail
 	case "not_saved":
 		msg = "couldn't save the routes file: " + b.Detail
 	}

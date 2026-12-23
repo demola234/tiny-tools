@@ -49,6 +49,9 @@ type Options struct {
 	Clock  clock.Clock
 	// Forwarded says which reverse proxies to believe about the client.
 	Forwarded server.Forwarded
+	// Hosted turns off every action that writes the project's files: the
+	// contract comes from a deployed commit, so edits would go nowhere.
+	Hosted bool
 }
 
 type API struct {

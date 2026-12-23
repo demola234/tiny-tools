@@ -50,6 +50,7 @@ const (
 	ProblemBackend         Problem = "backend unreachable"
 	ProblemInvalidRequest  Problem = "invalid request"
 	ProblemUnknownScenario Problem = "unknown scenario"
+	ProblemHTMLRefused     Problem = "HTML refused in hosted mode"
 )
 
 type Request struct {
@@ -85,6 +86,11 @@ type Options struct {
 	Dashboard           string
 	// Outbound limits where webhooks and the proxy may connect.
 	Outbound Outbound
+	// RefuseHTML answers 403 instead of serving a state whose body is a page
+	// a browser would run: HTML, XHTML or SVG, by Content-Type or, without
+	// one, by sniffing. A hosted mock refuses them, so its public URL can't
+	// host a phishing page.
+	RefuseHTML bool
 
 	scenarios scenarios
 	webhooks  *http.Client
@@ -293,6 +299,15 @@ func (x *exchange) respond(ctx context.Context, w http.ResponseWriter, st *model
 	body := st.Body.Data
 	if t != nil {
 		body = t.apply(h, body, x.env())
+	}
+	if x.opts.RefuseHTML && refuseActive(h, body) {
+		rec.Status, rec.Problem = http.StatusForbidden, ProblemHTMLRefused
+		for k := range h {
+			delete(h, k)
+		}
+		h.Set("X-Content-Type-Options", "nosniff")
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "html_refused", "message": "this hosted mock doesn't serve HTML, XHTML or SVG; serve JSON or another type"})
+		return
 	}
 	if fires(st.Fault, x.opts.Seed, x.rt.ID, x.call) {
 		rec.Fault = st.Fault.Type

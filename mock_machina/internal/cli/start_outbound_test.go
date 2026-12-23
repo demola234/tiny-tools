@@ -143,3 +143,36 @@ func TestStart_ListensOnPORT(t *testing.T) {
 		t.Error("Settings doesn't say the port came from PORT")
 	}
 }
+
+// Hosted, the outbound check applies even on loopback, and Settings says so.
+func TestStart_Hosted(t *testing.T) {
+	var hits atomic.Int32
+	hook := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits.Add(1) }))
+	t.Cleanup(hook.Close)
+	t.Setenv("MOCKMACHINA_HOSTED", "true")
+
+	port := freePort(t)
+	lines, stop := startInBackground(t, "--dir", outboundProject(t, hook.URL), "--port", port, "--plain")
+	defer stop()
+	<-lines
+	if code, _ := get(t, "http://127.0.0.1:"+port+"/ping", ""); code != http.StatusOK {
+		t.Fatalf("GET /ping = %d", code)
+	}
+	lineWith(t, lines, "outbound connection refused")
+	if hits.Load() != 0 {
+		t.Error("hosted, a webhook reached this machine")
+	}
+	go func() {
+		for range lines {
+		}
+	}()
+	_, body := get(t, "http://127.0.0.1:"+port+"/__mockmachina/ui/settings", "")
+	for _, want := range []string{
+		`<dt>Hosted mode</dt><dd><code>on</code> <span class="meta">MOCKMACHINA_HOSTED</span>`,
+		`<dt>Outbound requests</dt><dd><code>public addresses only</code> <span class="meta">hosted</span>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("settings missing %q", want)
+		}
+	}
+}

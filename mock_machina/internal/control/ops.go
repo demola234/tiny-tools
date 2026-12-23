@@ -87,6 +87,9 @@ func (a *API) setState(id, state string, persist bool) (routeView, *failure) {
 		a.opts.Memory.Pin(r.ID, state)
 		return a.view(r), nil
 	}
+	if f := a.writable(); f != nil {
+		return routeView{}, f
+	}
 	if _, err := config.SetActive(a.opts.Dir, r.ID, state); err != nil {
 		return routeView{}, &failure{http.StatusConflict, problem{Error: "not_saved", Detail: err.Error()}}
 	}
@@ -205,6 +208,14 @@ func (a *API) routeCoverage(r *model.Route, v *coverageView) routeCoverage {
 		}
 	}
 	return rc
+}
+
+// writable refuses an action that writes files when the mock is hosted.
+func (a *API) writable() *failure {
+	if a.opts.Hosted {
+		return &failure{http.StatusForbidden, problem{Error: "hosted", Detail: "this mock is hosted, so its files come from a deployed commit; change them in the repository instead"}}
+	}
+	return nil
 }
 
 type crudCollection struct {
@@ -360,6 +371,9 @@ type savedScenario struct {
 // saveScenario writes the current pins to scenarios/<name>.yaml (G-3). The
 // file reaches the project through the next hot reload, like any other edit.
 func (a *API) saveScenario(name, title, description string) (savedScenario, *failure) {
+	if f := a.writable(); f != nil {
+		return savedScenario{}, f
+	}
 	pins := a.opts.Memory.Pins()
 	states := make([]model.ScenarioState, 0, len(pins))
 	for _, id := range slices.Sorted(maps.Keys(pins)) {

@@ -68,6 +68,7 @@ type startOptions struct {
 	maxItems   int
 	trusted    []string
 	grpcShared bool
+	hosted     bool
 }
 
 func newStartCmd() *cobra.Command {
@@ -149,6 +150,7 @@ func addStartFlags(cmd *cobra.Command, opts *startOptions) {
 	cmd.Flags().Float64Var(&opts.rate, "rate-limit", defaultRate, "requests a second one client may send once other machines can reach the mock; more get 429 (0: no limit; set it to limit on loopback too)")
 	cmd.Flags().IntVar(&opts.burst, "rate-burst", defaultBurst, "requests one client may send at once before --rate-limit applies")
 	cmd.Flags().IntVar(&opts.maxItems, "max-items", defaultMaxItems, "items each CRUD collection may hold; one more gets 507 (0: no limit)")
+	cmd.Flags().BoolVar(&opts.hosted, "hosted", false, "run as a hosted mock: no file writes, no HTML responses, outbound and rate limits always on (also "+hostedEnv+"=1)")
 	cmd.Flags().BoolVar(&opts.grpcShared, "grpc-shared", false, "serve gRPC on the HTTP port (HTTP/2 without TLS, or over --https) instead of --grpc-port, for hosts that give a service one port")
 	cmd.Flags().StringSliceVar(&opts.trusted, "trusted-proxy", nil, "believe X-Forwarded-For and X-Forwarded-Proto from these addresses or ranges, the reverse proxies in front of the mock (also "+trustedProxiesEnv+", comma-separated)")
 	cmd.Flags().StringSliceVar(&opts.allowOut, "allow-outbound", nil, "when other machines can reach the mock, let webhooks and the proxy connect to these private addresses anyway: IP ranges or host names, repeatable (also "+allowOutboundEnv+", comma-separated)")
@@ -213,7 +215,7 @@ func openSession(ctx context.Context, o startOptions, report func(server.Request
 	}
 	o.source = seed.New(cmp.Or(o.seed, proj.Config.Seed, seed.Pick()))
 	token, note := o.controlAccess(proj.Config)
-	ctl := control.New(proj, control.Options{Name: projectName(o.dir), Dir: o.dir, Memory: o.memory, Token: token, Forwarded: o.forwarded()})
+	ctl := control.New(proj, control.Options{Name: projectName(o.dir), Dir: o.dir, Memory: o.memory, Token: token, Forwarded: o.forwarded(), Hosted: o.isHosted()})
 	logRequest := report
 	report = func(r server.Request) {
 		logRequest(r)
@@ -360,7 +362,7 @@ func (o startOptions) serverOptions(cfg model.Config, report func(server.Request
 		Report: report, Clock: clock.Real{}, DisableCORS: o.noCORS, NoMockHeaders: o.noMockHdrs,
 		Proxy: o.proxyTarget(cfg), Memory: o.memory, Seed: o.source, Locale: cfg.Locale,
 		NoRequestValidation: o.noValidate, Dashboard: model.ControlPrefix + "ui/",
-		Outbound: o.outbound(cfg),
+		Outbound: o.outbound(cfg), RefuseHTML: o.isHosted(),
 	}
 }
 
