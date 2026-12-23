@@ -17,16 +17,19 @@ There's nothing to install and nothing to configure. The page is part of the `mo
 | View | What it shows | What you can change |
 | --- | --- | --- |
 | Overview | Routes and pins, requests and errors since start or reset, states served, the applied scenario, the newest requests, routes by contract status | Show only errors in the newest requests; each card and status links to its view |
-| Routes | Every route by resource, with the state it's serving; one route's owners, call count, states, response, webhooks, rules and a curl command | Pin a state, remove a pin, or make the pinned state the file's default |
+| Routes | Every route by resource, with the state it's serving; one route's owners and call count, and for any of its states the response, the rules that pick it, its webhooks and a curl command that works | Look at any state, pin one, remove a pin, or make the pinned state the file's default |
 | Traffic | Every request as it arrives: time, method, path, state, why that state, status and duration | Filter by errors, real backend or webhooks; pause; clear the view |
 | Data | Each CRUD collection, its endpoints and seed file, and its items as a table | Add an item, delete an item; reset data and counters |
 | Scenarios | Each scenario's routes and states, which one is applied, and commands to use it from a test | Apply a scenario; save the current pins as a new scenario |
 | Coverage | States seen, error states seen, states never seen, routes fully covered, and each route's states | Serve a state nobody has seen, or the next one in order; copy a QA checklist of the gaps; reset and start again |
 | API docs | Swagger UI for the current routes, at `/__mockmachina/docs/`, and the OpenAPI file at `/__mockmachina/openapi.yaml` | Nothing; both follow your files as they change |
+| Settings | What the mock runs with (address, real backend, seed, locale, headers, validation, how the control token is set) and where each value came from | The dashboard's theme. Everything else is a `start` flag or `config.yaml`; the token's value is never shown |
 
 Everything else stays in your files. The dashboard can't edit routes, states or bodies.
 
-**Pins and the default.** Picking a state pins it: the route answers with that state until you remove the pin, reset, or stop the server. A pin never touches your files, so `git status` stays clean. Two actions write a file:
+**Looking and pinning.** Clicking a state on Routes only shows it: its response, the rules that pick it and its webhooks, in tabs. The mock keeps answering as before. "Pin …" makes the route answer with that state until you remove the pin, reset, or stop the server; a dot marks the state the route is serving now. Grey states on Coverage still pin when clicked, since serving them is the point there.
+
+**Pins and the default.** A pin never touches your files, so `git status` stays clean. Two actions write a file:
 
 - "Make … the default" changes the route's `active` line, as `mockmachina state set` does, and removes the pin.
 - "Save current states" writes every pin to a new `.mockmachina/scenarios/<name>.yaml`. It never overwrites a file, and the new scenario's card appears when the mock reloads it.
@@ -51,6 +54,10 @@ Everything else stays in your files. The dashboard can't edit routes, states or 
 | <kbd>p</kbd> | Pause or resume Traffic |
 | <kbd>?</kbd> | Show the shortcuts |
 | <kbd>esc</kbd> | Close a dialog |
+
+## Phones and motion
+
+Below about 760 pixels wide the sidebar moves into a drawer behind the menu button, and a route's details come before the list. New requests slide in and dialogs ease in; with your system's reduce-motion setting on, nothing moves.
 
 ## Live updates
 
