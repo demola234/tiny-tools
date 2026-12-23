@@ -40,6 +40,7 @@
 </aside>
 <div class="main">
 <header class="topbar">
+<button type="button" class="icon-button nav-open" id="nav-open" aria-label="Open navigation" aria-controls="nav-drawer" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
 <span class="crumb">Routes</span>
 <button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>Search <kbd>⌘K</kbd></button>
 <span class="pill"><code>127.0.0.1:4001</code></span>
@@ -99,6 +100,10 @@
 </main>
 </div>
 </div>
+<dialog id="nav-drawer" class="drawer" aria-label="Navigation">
+<form method="dialog" class="drawer-head"><button class="icon-button" aria-label="Close navigation"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></form>
+<div id="nav-drawer-body"></div>
+</dialog>
 <dialog id="palette" class="palette" aria-label="Search routes and views">
 <input id="palette-input" type="search" name="q" placeholder="Search routes and views" autocomplete="off" hx-get="/__mockmachina/ui/palette" hx-trigger="input changed delay:120ms, focus" hx-target="#palette-results" hx-swap="outerHTML">
 <ul id="palette-results" class="palette-results" role="listbox" aria-label="Results"></ul>
