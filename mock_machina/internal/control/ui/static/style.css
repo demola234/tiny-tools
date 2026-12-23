@@ -273,3 +273,19 @@ pre[data-copy] { position: relative; padding-right: 72px; }
 .link-button .icon { width: 14px; height: 14px; }
 .sidebar .icon, .card .label .icon { color: var(--muted); }
 .sidebar a[aria-current="page"] .icon { color: var(--accent); }
+
+/* Motion. Everything that moves lives in this block, so people who ask for
+   less motion get none; motion_test.go checks nothing escapes it (PL-2). */
+@media (prefers-reduced-motion: no-preference) {
+  .row { transition: opacity 160ms ease-out, transform 160ms ease-out; }
+  .row.htmx-added { opacity: 0; transform: translateY(-4px); }
+  #routes, #route-list, #coverage, #scenarios, #data, #view > * { transition: opacity 120ms ease-out; }
+  #routes.htmx-added, #route-list.htmx-added, #coverage.htmx-added, #scenarios.htmx-added, #data.htmx-added { opacity: 0; }
+  dialog[open] { animation: mm-rise 160ms ease-out; }
+  dialog[open]::backdrop { animation: mm-fade 160ms ease-out; }
+  .button, .chip, button.cover, .copy, .side-tools button, .theme { transition: transform 80ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out; }
+  .button:active, .chip:active, button.cover:active, .copy:active { transform: scale(.97); }
+  .sidebar li a, .route-list a, .pins a, a.card { transition: background-color 120ms ease-out; }
+  @keyframes mm-rise { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+  @keyframes mm-fade { from { opacity: 0; } }
+}
