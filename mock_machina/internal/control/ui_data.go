@@ -3,6 +3,7 @@ package control
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -18,6 +19,7 @@ type dataTable struct {
 type dataRow struct {
 	ID     string
 	Delete string
+	Edit   string
 	Cells  []string
 }
 
@@ -86,7 +88,8 @@ func (a *API) table(c *crudCollection) *dataTable {
 	}
 	for _, vals := range values {
 		id := vals[c.cfg.IDField]
-		row := dataRow{ID: id, Delete: uiPrefix + "data/" + url.PathEscape(c.cfg.Collection) + "/" + url.PathEscape(id) + "/delete"}
+		itemURL := uiPrefix + "data/" + url.PathEscape(c.cfg.Collection) + "/" + url.PathEscape(id)
+		row := dataRow{ID: id, Delete: itemURL + "/delete", Edit: itemURL + "/edit"}
 		for _, col := range t.Columns {
 			row.Cells = append(row.Cells, vals[col])
 		}
@@ -143,4 +146,69 @@ func (a *API) resetFromUI(w http.ResponseWriter, _ *http.Request) {
 	a.resetAll()
 	w.Header().Set("HX-Refresh", "true")
 	w.WriteHeader(http.StatusNoContent)
+}
+
+type itemForm struct {
+	Base       string
+	Collection string
+	ID         string
+	IDField    string
+	Body       string
+	Error      string
+}
+
+func (a *API) itemForm(name, id string) (itemForm, *failure) {
+	c, f := a.lookupCollection(name)
+	if f != nil {
+		return itemForm{}, f
+	}
+	for _, it := range a.opts.Memory.Items(c.cfg) {
+		_, vals := fields(it)
+		if vals[c.cfg.IDField] == id {
+			var b bytes.Buffer
+			_ = json.Indent(&b, it, "", "  ")
+			return itemForm{Base: uiPrefix, Collection: c.cfg.Collection, ID: id, IDField: c.cfg.IDField, Body: b.String()}, nil
+		}
+	}
+	return itemForm{}, &failure{http.StatusNotFound, problem{Error: "unknown_item", Collection: c.cfg.Collection, ID: id}}
+}
+
+func (a *API) editItemForm(w http.ResponseWriter, req *http.Request) {
+	form, f := a.itemForm(req.PathValue("name"), req.PathValue("id"))
+	if f != nil {
+		renderFragment(w, "edit-error", failureText(f))
+		return
+	}
+	renderFragment(w, "edit-item", form)
+}
+
+// saveItemFromUI replaces the item. Collections live in memory, so no file
+// reload follows; the page goes back to the collection instead.
+func (a *API) saveItemFromUI(w http.ResponseWriter, req *http.Request) {
+	name, id := req.PathValue("name"), req.PathValue("id")
+	if _, f := a.updateItem(name, id, []byte(req.FormValue("item"))); f != nil {
+		form, missing := a.itemForm(name, id)
+		if missing != nil {
+			renderFragment(w, "edit-error", failureText(f))
+			return
+		}
+		form.Body, form.Error = req.FormValue("item"), failureText(f)
+		renderFragment(w, "edit-item", form)
+		return
+	}
+	w.Header().Set("HX-Redirect", uiPrefix+"data/"+url.PathEscape(name))
+}
+
+func (a *API) putItem(w http.ResponseWriter, req *http.Request) {
+	body, err := io.ReadAll(io.LimitReader(req.Body, maxItemBytes))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, problem{Error: "invalid_body", Detail: err.Error()})
+		return
+	}
+	item, f := a.updateItem(req.PathValue("name"), req.PathValue("id"), body)
+	if f != nil {
+		f.writeJSON(w)
+		return
+	}
+	writeJSON(w, http.StatusOK, item)
 }

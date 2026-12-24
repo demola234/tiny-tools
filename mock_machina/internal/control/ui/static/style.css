@@ -332,6 +332,9 @@ pre[data-copy] { position: relative; padding-right: 72px; }
 .button.danger { border-color: var(--bad); color: var(--bad); }
 .button.danger:hover { background: var(--bad); color: var(--panel); }
 
+.row-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.row-actions form { margin: 0; }
+
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */
 @media (prefers-reduced-motion: no-preference) {

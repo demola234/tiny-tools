@@ -47,7 +47,7 @@
 <thead><tr>{{range .Columns}}<th scope="col">{{.}}</th>{{end}}<th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
 <tbody>
 {{- range .Rows}}
-<tr>{{range .Cells}}<td><code>{{.}}</code></td>{{end}}<td><form hx-post="{{.Delete}}" hx-target="#data" hx-select="#data" hx-swap="outerHTML"><button type="submit" class="link-button" aria-label="Delete {{.ID}}">{{icon "trash-2"}}Delete</button></form></td></tr>
+<tr>{{range .Cells}}<td><code>{{.}}</code></td>{{end}}<td class="row-actions"><button type="button" class="link-button" hx-get="{{.Edit}}" hx-target="#editor-body" hx-swap="innerHTML" aria-label="Edit {{.ID}}">{{icon "pencil"}}Edit</button><form hx-post="{{.Delete}}" hx-target="#data" hx-select="#data" hx-swap="outerHTML"><button type="submit" class="link-button" aria-label="Delete {{.ID}}">{{icon "trash-2"}}Delete</button></form></td></tr>
 {{- end}}
 </tbody>
 </table>

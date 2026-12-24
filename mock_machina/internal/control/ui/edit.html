@@ -190,3 +190,19 @@
 </div>
 </form>
 {{- end}}{{end}}
+
+{{define "edit-item"}}<div class="editor-head">
+<h2>{{.Collection}} · <code>{{.ID}}</code></h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Replaces the item in memory, as <code>PUT</code> on the collection's route would. <code>{{.IDField}}</code> stays <code>{{.ID}}</code>, and <code>data/</code> doesn't change; reset puts the seed back.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}data/{{.Collection}}/{{.ID}}" hx-target="#editor-body" hx-swap="innerHTML">
+<label>Item (JSON) <textarea name="item" rows="12" spellcheck="false">{{.Body}}</textarea></label>
+<div class="edit-actions">
+<button type="submit" class="button primary">{{icon "check"}}Save</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>{{end}}
