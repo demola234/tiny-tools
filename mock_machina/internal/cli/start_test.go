@@ -352,7 +352,13 @@ func TestStart_ConfigAddressChangeNeedsARestart(t *testing.T) {
 	defer stop()
 	<-lines
 
-	writeFile(t, filepath.Join(dir, "config.yaml"), "ports:\n  mock: 5999\n")
+	// Replace the file in one step, as editors save: with a 10ms watch, a
+	// truncate-then-write can be caught empty, and the default port reported.
+	tmp := filepath.Join(dir, ".config.yaml.tmp")
+	writeFile(t, tmp, "ports:\n  mock: 5999\n")
+	if err := os.Rename(tmp, filepath.Join(dir, "config.yaml")); err != nil {
+		t.Fatal(err)
+	}
 	expectLine(t, lines, "reloaded after changes to config.yaml (1 route)")
 	expectLine(t, lines, "config.yaml now says 127.0.0.1:5999; restart to use it (still serving on 127.0.0.1:"+port+")")
 }
