@@ -48,6 +48,15 @@
 <header class="topbar">
 <button type="button" class="icon-button nav-open" id="nav-open" aria-label="Open navigation" aria-controls="nav-drawer" aria-haspopup="dialog">{{icon "menu"}}</button>
 <span class="crumb"><span class="crumb-project">{{.Name}}</span><span class="crumb-sep" aria-hidden="true">/</span>{{.Title}}</span>
+{{- if not .Hosted}}
+<details class="new-menu">
+<summary class="button primary">{{icon "plus"}}New</summary>
+<div class="new-menu-items" role="menu">
+<button type="button" role="menuitem" hx-get="{{.Base}}new/route" hx-target="#editor-body" hx-swap="innerHTML">{{icon "list"}}New route</button>
+<button type="button" role="menuitem" hx-get="{{.Base}}new/state" hx-target="#editor-body" hx-swap="innerHTML">{{icon "layers"}}New state</button>
+</div>
+</details>
+{{- end}}
 <button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K">{{icon "search"}}<span class="search-label">Search or jump to…</span><kbd>⌘K</kbd></button>
 <span class="pill"><code>{{.Host}}</code>{{with .GRPC}} · gRPC <code>{{.}}</code>{{end}}</span>
 {{- with .Proxy}}

@@ -1,0 +1,39 @@
+<div class="editor-head">
+<h2>New route</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></form>
+</div>
+<p class="meta">Added to <code>routes/&lt;resource&gt;.yaml</code>, like <code>mockmachina add</code>, and linted before it's written.</p>
+<form class="edit-form" hx-post="/__mockmachina/ui/new/route" hx-target="#editor-body" hx-swap="innerHTML">
+<div class="edit-row">
+<label>Method <select name="method">
+<option selected>GET</option>
+<option>POST</option>
+<option>PUT</option>
+<option>PATCH</option>
+<option>DELETE</option>
+</select></label>
+<label class="wide">Path <input name="path" value="" placeholder="/users/{id}" required></label>
+</div>
+<div class="edit-row">
+<label>Name <input name="name" value="" placeholder="from the path"></label>
+<label class="wide">Summary <input name="summary" value="" placeholder="What it does, one line"></label>
+</div>
+<label>First state <input name="state" value="success" required pattern="[a-z][a-z0-9_]*"></label><div class="edit-row">
+<label>Status <input name="status" inputmode="numeric" value="" placeholder="200"></label>
+<label>Latency <input name="latency" value="" placeholder="300ms"></label>
+<label>Jitter <input name="jitter" value="" placeholder="50ms"></label>
+<label>Fault <select name="fault">
+<option value="" selected>none</option>
+<option value="timeout">timeout</option>
+<option value="reset">reset</option>
+<option value="truncated">truncated</option>
+</select></label>
+</div>
+<label>Headers, one per line <textarea name="headers" rows="2" spellcheck="false" placeholder="Cache-Control: no-store"></textarea></label>
+<label>Body (JSON) <textarea name="body" rows="6" spellcheck="false" placeholder="{&#34;id&#34;: 1}"></textarea></label><div class="edit-check" hx-post="/__mockmachina/ui/new/route/check" hx-trigger="input from:closest form delay:300ms, change from:closest form" hx-include="closest form" hx-target="this" hx-swap="innerHTML" aria-live="polite"><p class="meta ok-note"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Looks good. Nothing is saved until you press Save.</p>
+</div>
+<div class="edit-actions">
+<button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>Create</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>

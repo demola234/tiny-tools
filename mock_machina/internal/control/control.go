@@ -40,6 +40,8 @@ var endpoints = []string{
 	"POST " + prefix + "scenarios",
 	"POST " + prefix + "scenarios/{name}/apply",
 	"PATCH " + prefix + "routes/{id}/states/{state}",
+	"POST " + prefix + "routes",
+	"POST " + prefix + "routes/{id}/states",
 }
 
 type Options struct {
@@ -71,7 +73,7 @@ func New(p *model.Project, opts Options) *API {
 	}
 	a := &API{opts: opts, events: newHub(opts.Clock), mux: http.NewServeMux(), metrics: newMetrics()}
 	a.project.Store(p)
-	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.postItem, a.deleteItem, a.scenarios, a.newScenario, a.apply, a.patchState}
+	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.postItem, a.deleteItem, a.scenarios, a.newScenario, a.apply, a.patchState, a.postRoute, a.postState}
 	for i, pattern := range endpoints {
 		a.mux.HandleFunc(pattern, handlers[i])
 	}

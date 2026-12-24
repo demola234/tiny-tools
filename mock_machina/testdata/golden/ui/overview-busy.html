@@ -49,6 +49,13 @@
 <header class="topbar">
 <button type="button" class="icon-button nav-open" id="nav-open" aria-label="Open navigation" aria-controls="nav-drawer" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
 <span class="crumb"><span class="crumb-project">MockMachina</span><span class="crumb-sep" aria-hidden="true">/</span>Overview</span>
+<details class="new-menu">
+<summary class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>New</summary>
+<div class="new-menu-items" role="menu">
+<button type="button" role="menuitem" hx-get="/__mockmachina/ui/new/route" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg>New route</button>
+<button type="button" role="menuitem" hx-get="/__mockmachina/ui/new/state" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>New state</button>
+</div>
+</details>
 <button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><span class="search-label">Search or jump to…</span><kbd>⌘K</kbd></button>
 <span class="pill"><code>127.0.0.1:4001</code></span>
 <span class="pill connection" id="connection" role="status">connecting</span>

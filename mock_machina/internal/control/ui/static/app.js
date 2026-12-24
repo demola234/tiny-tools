@@ -198,6 +198,8 @@
   document.addEventListener("click", function (event) {
     var target = event.target;
     if (target.closest("[data-close-editor]")) byId("editor").close();
+    var menu = target.closest(".new-menu");
+    document.querySelectorAll(".new-menu[open]").forEach(function (m) { if (m !== menu || target.closest(".new-menu-items")) m.open = false; });
     if (target.closest("#nav-drawer a")) {
       byId("nav-drawer").close();
     }

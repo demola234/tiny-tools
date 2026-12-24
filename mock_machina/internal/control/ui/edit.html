@@ -42,3 +42,74 @@
 <button type="button" class="button" data-close-editor>Cancel</button>
 </div>
 </form>{{end}}
+
+{{define "state-fields"}}<div class="edit-row">
+<label>Status <input name="status" inputmode="numeric" value="{{.Status}}" placeholder="200"></label>
+<label>Latency <input name="latency" value="{{.Latency}}" placeholder="300ms"></label>
+<label>Jitter <input name="jitter" value="{{.Jitter}}" placeholder="50ms"></label>
+<label>Fault <select name="fault">
+{{- $fault := .Fault}}
+{{- range .Faults}}
+<option value="{{.}}"{{if eq . $fault}} selected{{end}}>{{if .}}{{.}}{{else}}none{{end}}</option>
+{{- end}}
+</select></label>
+</div>
+<label>Headers, one per line <textarea name="headers" rows="2" spellcheck="false" placeholder="Cache-Control: no-store">{{.Headers}}</textarea></label>
+<label>Body (JSON) <textarea name="body" rows="6" spellcheck="false" placeholder="{&#34;id&#34;: 1}">{{.Body}}</textarea></label>{{end}}
+
+{{define "new-actions"}}<div class="edit-check" hx-post="{{.Base}}new/{{.Kind}}/check" hx-trigger="input from:closest form delay:300ms, change from:closest form" hx-include="closest form" hx-target="this" hx-swap="innerHTML" aria-live="polite">
+{{- template "edit-problems" .Problems}}
+</div>
+<div class="edit-actions">
+<button type="submit" class="button primary">{{icon "plus"}}Create</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>{{end}}
+
+{{define "new-route"}}<div class="editor-head">
+<h2>New route</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Added to <code>routes/&lt;resource&gt;.yaml</code>, like <code>mockmachina add</code>, and linted before it's written.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}new/route" hx-target="#editor-body" hx-swap="innerHTML">
+<div class="edit-row">
+<label>Method <select name="method">
+{{- $method := .Method}}
+{{- range .Methods}}
+<option{{if eq . $method}} selected{{end}}>{{.}}</option>
+{{- end}}
+</select></label>
+<label class="wide">Path <input name="path" value="{{.Path}}" placeholder="/users/{id}" required></label>
+</div>
+<div class="edit-row">
+<label>Name <input name="name" value="{{.Name}}" placeholder="from the path"></label>
+<label class="wide">Summary <input name="summary" value="{{.Summary}}" placeholder="What it does, one line"></label>
+</div>
+<label>First state <input name="state" value="{{.State}}" required pattern="[a-z][a-z0-9_]*"></label>
+{{- template "state-fields" .}}
+{{- template "new-actions" .}}
+</form>{{end}}
+
+{{define "new-state"}}<div class="editor-head">
+<h2>New state</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Added after the route's last state, and linted before it's written.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}new/state" hx-target="#editor-body" hx-swap="innerHTML">
+<div class="edit-row">
+<label class="wide">Route <select name="route" required>
+<option value="">Pick a route</option>
+{{- range .Routes}}
+<option value="{{.ID}}"{{if .Selected}} selected{{end}}>{{.Label}} · {{.ID}}</option>
+{{- end}}
+</select></label>
+<label>Name <input name="state" value="{{.State}}" required pattern="[a-z][a-z0-9_]*"></label>
+</div>
+{{- template "state-fields" .}}
+{{- template "new-actions" .}}
+</form>{{end}}

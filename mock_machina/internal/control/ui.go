@@ -90,6 +90,12 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/states/{state}/edit", a.editStateForm)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}", a.saveStateFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}/check", a.checkStateFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"new/route", a.newRouteForm)
+	a.mux.HandleFunc("POST "+uiPrefix+"new/route", a.saveNewRoute)
+	a.mux.HandleFunc("POST "+uiPrefix+"new/route/check", a.checkNewRoute)
+	a.mux.HandleFunc("GET "+uiPrefix+"new/state", a.newStateForm)
+	a.mux.HandleFunc("POST "+uiPrefix+"new/state", a.saveNewState)
+	a.mux.HandleFunc("POST "+uiPrefix+"new/state/check", a.checkNewState)
 }
 
 func guardUI(w http.ResponseWriter, req *http.Request) bool {

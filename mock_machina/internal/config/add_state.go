@@ -31,6 +31,8 @@ type NewState struct {
 	Status    int
 	Headers   map[string]string
 	Latency   time.Duration
+	Jitter    time.Duration
+	Fault     string
 	Generated bool
 	Body      json.RawMessage
 }
@@ -42,6 +44,12 @@ type AddedState struct {
 }
 
 func AddState(dir, routeID string, st NewState) (AddedState, error) {
+	return AddStateWith(dir, routeID, st, false)
+}
+
+// AddStateWith is AddState, and with dryRun it checks the new state without
+// writing anything.
+func AddStateWith(dir, routeID string, st NewState, dryRun bool) (AddedState, error) {
 	if _, err := newStateBody(st); err != nil {
 		return AddedState{}, err
 	}
@@ -85,6 +93,9 @@ func AddState(dir, routeID string, st NewState) (AddedState, error) {
 	if err := checkNew("state", file, overlayFS{FS: os.DirFS(dir), files: overlay}); err != nil {
 		return AddedState{}, err
 	}
+	if dryRun {
+		return added, nil
+	}
 	bodies := map[string][]byte{}
 	if ins.bodyFile != "" {
 		bodies[ins.bodyFile] = ins.bodyData
@@ -111,6 +122,8 @@ func newStateBody(st NewState) (*yaml.Node, error) {
 		return nil, fmt.Errorf("state %q is a YAML keyword; pick another name", st.Name)
 	case !model.ValidStateName(st.Name):
 		return nil, fmt.Errorf("state %q must use lowercase letters, digits and underscores, starting with a letter", st.Name)
+	case st.Fault != "" && st.Fault != string(model.FaultTimeout) && st.Fault != string(model.FaultReset) && st.Fault != string(model.FaultTruncated):
+		return nil, fmt.Errorf("fault %q isn't one of timeout, reset, truncated", st.Fault)
 	case len(st.Body) == 0:
 		return nil, nil
 	}
@@ -281,8 +294,13 @@ func (ins insertion) render(indent, child int, eol string) ([]byte, error) {
 	if len(st.Headers) > 0 {
 		add("headers", headersNode(st.Headers))
 	}
-	if st.Latency != 0 {
-		add("latency", scalar("!!str", st.Latency.String()))
+	if l := latencyNode(st.Latency, st.Jitter); l != nil {
+		add("latency", l)
+	}
+	if st.Fault != "" {
+		f := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Style: yaml.FlowStyle}
+		f.Content = append(f.Content, scalar("!!str", "type"), scalar("!!str", st.Fault))
+		add("fault", f)
 	}
 	if st.Generated {
 		add("generated", scalar("!!bool", "true"))

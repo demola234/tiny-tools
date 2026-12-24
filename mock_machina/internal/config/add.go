@@ -21,6 +21,8 @@ type AddOptions struct {
 	Summary   string
 	Generated bool
 	States    []NewState
+	// DryRun checks the new route without writing anything.
+	DryRun bool
 }
 
 type Added struct {
@@ -67,13 +69,21 @@ func AddRoute(dir, method, routePath string, opts AddOptions) (Added, error) {
 	if created {
 		content = []byte(schemaLine("route") + block)
 	}
-	if len(opts.States) > 0 {
+	added := Added{ID: id, File: file, CreatedFile: created}
+	return added, finishAdd(dir, file, resource, full, content, bodies, created, len(opts.States) > 0, opts.DryRun)
+}
+
+// finishAdd checks a new route (always on a dry run) and writes it.
+func finishAdd(dir, file, resource, full string, content []byte, bodies map[string][]byte, created, hasStates, dryRun bool) error {
+	if hasStates || dryRun {
 		if err := checkNewRoute(dir, file, resource, content, bodies, created); err != nil {
-			return Added{}, err
+			return err
 		}
 	}
-	added := Added{ID: id, File: file, CreatedFile: created}
-	return added, writeWithBodies(full, content, filepath.Join(dir, routesDir, resource), bodies)
+	if dryRun {
+		return nil
+	}
+	return writeWithBodies(full, content, filepath.Join(dir, routesDir, resource), bodies)
 }
 
 func checkNewRoute(dir, file, resource string, content []byte, bodies map[string][]byte, created bool) error {
