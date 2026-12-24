@@ -77,5 +77,6 @@ func (a *API) saveScenarioFromUI(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	notice := fmt.Sprintf("Saved %d routes to %s. Its card appears here as soon as the mock reloads the file.", v.States, v.File)
+	toast(w, notice)
 	a.renderScenarios(w, req, notice, scenarioForm{}, nil)
 }

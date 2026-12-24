@@ -403,3 +403,10 @@ type editedView struct {
 	BodyFile string `json:"body_file,omitempty"`
 	Hash     string `json:"hash"`
 }
+
+// toast asks the page to show msg in the toast outside #app, so it stays
+// up when the file the save wrote makes the page reload a moment later.
+func toast(w http.ResponseWriter, msg string) {
+	data, _ := json.Marshal(map[string]string{"toast": msg})
+	w.Header().Set("HX-Trigger", string(data))
+}

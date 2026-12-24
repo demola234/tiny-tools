@@ -99,6 +99,7 @@ func (a *API) saveConfigFromUI(w http.ResponseWriter, req *http.Request) {
 		if ed, f = a.setConfig(e, form.Hash, false); f == nil {
 			form.Hash = ed.Hash
 			form.Notice = "Saved to config.yaml. The proxy and locale apply as soon as the mock reloads it; a new seed applies when the mock restarts."
+			toast(w, form.Notice)
 		}
 	}
 	if f != nil {

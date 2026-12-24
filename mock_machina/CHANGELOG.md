@@ -14,6 +14,10 @@ The dashboard edits the contract, not only shows it.
 - An Import / Export dialog: preview and import an OpenAPI, Swagger or Postman spec as `mockmachina import` would, and download the routes as OpenAPI or as a Postman collection and environment (`/__mockmachina/postman.json`, `/__mockmachina/postman-environment.json`).
 - Control API endpoints for all of it: `POST`, `PATCH` and `DELETE` on `/__mockmachina/routes/{id}` and its states, `PUT /__mockmachina/collections/{name}/{id}`, `PATCH /__mockmachina/config` and `POST /__mockmachina/import`, with `hash` to refuse stale edits and `?dry_run=1`. See [editing files](docs/control-api.md#editing-files).
 
+### Fixed
+
+- After a few page changes the dashboard could stop answering clicks: each page the browser kept in its back/forward cache held its live-update connection open, and browsers allow six per host. The connection now closes when you leave a page, and a page brought back from the cache reloads.
+
 ## [0.3.0] - 2026-12-24
 
 The dashboard catches up with the plan for it: coverage you can work through, scenarios you can save, items you can add, and API docs, with a look to match: icons, motion, a phone layout and a Settings view. The mock can now be hosted where others reach it, with outbound and inbound limits, reverse-proxy support, a hosted mode, health checks, JSON logs and metrics. This release also fixes security issues in 0.2.0; upgrade if a reverse proxy sits in front of your mock.
