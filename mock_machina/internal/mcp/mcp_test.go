@@ -2,6 +2,7 @@ package mcp_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -180,7 +181,8 @@ func TestListRoutes_CountsErrors(t *testing.T) {
 	}))
 	res := call(t, cs, "list_routes", nil)
 	got, _ := res.StructuredContent.(map[string]any)
-	if got["errors"] != 1.0 {
+	// go-sdk decodes structured content with json.Number since v1.9.
+	if fmt.Sprint(got["errors"]) != "1" {
 		t.Errorf("errors = %v, want 1", got["errors"])
 	}
 }

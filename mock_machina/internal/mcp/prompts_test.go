@@ -61,7 +61,9 @@ func TestPrompts_RequiredArguments(t *testing.T) {
 
 	cs := connect(t, shop(t))
 	_, err := cs.GetPrompt(t.Context(), &sdk.GetPromptParams{Name: "draft_from_sample", Arguments: map[string]string{"method": "GET"}})
-	if err == nil || !strings.Contains(err.Error(), `prompt draft_from_sample needs "path"`) {
+	// go-sdk checks required arguments itself since v1.9, before our own
+	// check runs; either way the error names the missing one.
+	if err == nil || !strings.Contains(err.Error(), `"path"`) || !strings.Contains(err.Error(), "draft_from_sample") {
 		t.Errorf("error = %v", err)
 	}
 }

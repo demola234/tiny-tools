@@ -1,6 +1,7 @@
 package mcp_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -85,7 +86,7 @@ func TestAddState(t *testing.T) {
 		t.Errorf("get_route doesn't show the new state as generated: %v", gone)
 	}
 	got, _ := res.StructuredContent.(map[string]any)
-	if got["route"] != "users.get" || got["state"] != "gone" || got["file"] != "routes/users.yaml" || got["line"] != 24.0 {
+	if got["route"] != "users.get" || got["state"] != "gone" || got["file"] != "routes/users.yaml" || fmt.Sprint(got["line"]) != "24" {
 		t.Errorf("structured content = %v", got)
 	}
 }
