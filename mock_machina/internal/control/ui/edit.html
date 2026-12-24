@@ -113,3 +113,80 @@
 {{- template "state-fields" .}}
 {{- template "new-actions" .}}
 </form>{{end}}
+
+{{define "route-details"}}<div class="editor-head">
+<h2><span class="method m-{{.Method}}">{{.Method}}</span> <code>{{.Path}}</code> · details</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Saved to <code>{{.File}}</code>, one key at a time.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}routes/{{.Route}}/details" hx-target="#editor-body" hx-swap="innerHTML">
+<input type="hidden" name="hash" value="{{.Hash}}">
+<label>Summary <input name="summary" value="{{.Summary}}" placeholder="What it does, one line"></label>
+<div class="edit-row">
+<label>Contract status <select name="status">
+<option value=""{{if not .Status}} selected{{end}}>none (counts as draft)</option>
+{{- $status := .Status}}
+{{- range .Statuses}}
+<option{{if eq . $status}} selected{{end}}>{{.}}</option>
+{{- end}}
+</select></label>
+<label>Active state <select name="active">
+{{- $active := .Active}}
+{{- range .States}}
+<option{{if eq . $active}} selected{{end}}>{{.}}</option>
+{{- end}}
+</select></label>
+</div>
+{{- if .RulesSet}}
+<p class="note">This route picks its state by its mode, so the active state is only the fallback.</p>
+{{- end}}
+<div class="edit-row">
+<label>Backend owners <input name="backend" value="{{.Backend}}" placeholder="@tunde, @zainab"></label>
+<label>Frontend owners <input name="frontend" value="{{.Frontend}}" placeholder="@ada"></label>
+</div>
+<div class="edit-check" hx-post="{{.Base}}routes/{{.Route}}/details/check" hx-trigger="input from:closest form delay:300ms, change from:closest form" hx-include="closest form" hx-target="this" hx-swap="innerHTML" aria-live="polite">
+{{- template "edit-problems" .Problems}}
+</div>
+<div class="edit-actions">
+<button type="submit" class="button primary">{{icon "check"}}Save</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>
+<details class="danger-zone">
+<summary>Delete this route</summary>
+<form class="edit-form" hx-post="{{.Base}}routes/{{.Route}}/delete" hx-target="#editor-body" hx-swap="innerHTML">
+<input type="hidden" name="hash" value="{{.Hash}}">
+<p class="meta">Removes <code>{{.Route}}</code> and its states from <code>{{.File}}</code>. Body files stay; your files are in git.</p>
+<button type="submit" class="button danger">{{icon "trash-2"}}Delete {{.Route}}</button>
+</form>
+</details>{{end}}
+
+{{define "delete-state"}}<div class="editor-head">
+<h2>Delete {{.State}}?</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close">{{icon "x"}}</button></form>
+</div>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+{{- if .Last}}
+<p class="note">{{.State}} is the only state of {{.Route}}, and a route needs one. Delete the route instead, from its details.</p>
+{{- else}}
+<form class="edit-form" hx-post="{{.Base}}routes/{{.Route}}/states/{{.State}}/delete" hx-target="#editor-body" hx-swap="innerHTML">
+<input type="hidden" name="hash" value="{{.Hash}}">
+<p class="meta">Removes {{.State}} from <code>{{.File}}</code>, with the comment lines just above it.</p>
+{{- if .IsActive}}
+<label>{{.State}} is the active state. Which one takes over? <select name="active" required>
+{{- range .Others}}
+<option>{{.}}</option>
+{{- end}}
+</select></label>
+{{- end}}
+<div class="edit-actions">
+<button type="submit" class="button danger">{{icon "trash-2"}}Delete {{.State}}</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>
+{{- end}}{{end}}

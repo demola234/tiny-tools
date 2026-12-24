@@ -101,6 +101,9 @@ type editTarget struct {
 	route *model.Route
 	name  string
 	perm  os.FileMode
+	// before are the project's problems before the edit, so an edit is
+	// refused only for problems it causes, in any file.
+	before Problems
 }
 
 func openEdit(dir, routeID string, opts EditOptions) (*editTarget, error) {
@@ -129,30 +132,36 @@ func openEdit(dir, routeID string, opts EditOptions) (*editTarget, error) {
 	}
 	return &editTarget{
 		dir: dir, full: full, file: r.Src.File, data: data, route: r,
-		name: strings.TrimPrefix(r.ID, r.Group+"."), perm: info.Mode().Perm(),
+		name: strings.TrimPrefix(r.ID, r.Group+"."), perm: info.Mode().Perm(), before: probs,
 	}, nil
 }
 
-// finish checks the edited file through the overlay and writes it, with an
-// optional body file beside it.
+// finish checks the edit through the overlay and writes it, with an optional
+// body file beside it. An updated file that's nil is removed: it had only
+// the deleted route. The edit is refused if it gives any file a problem it
+// didn't have, such as a scenario naming a deleted route.
 func (t *editTarget) finish(updated []byte, bodyFile string, bodyData []byte, opts EditOptions) (Edited, error) {
-	overlay := fstest.MapFS{t.file: {Data: updated}}
+	overlay := fstest.MapFS{}
+	var gone []string
+	if updated == nil {
+		gone = append(gone, t.file)
+	} else {
+		overlay[t.file] = &fstest.MapFile{Data: updated}
+	}
 	if bodyFile != "" {
 		overlay[bodyFile] = &fstest.MapFile{Data: bodyData}
 	}
-	_, probs, err := LoadFS(overlayFS{FS: os.DirFS(t.dir), files: overlay})
+	_, probs, err := LoadFS(overlayFS{FS: os.DirFS(t.dir), files: overlay, gone: gone})
 	if err != nil {
 		return Edited{}, err
 	}
-	if own := problemsIn(probs, t.file); len(own) > 0 {
-		return Edited{}, &EditError{File: t.file, Problems: own}
+	if added := newProblems(t.before, probs); len(added) > 0 {
+		return Edited{}, &EditError{File: added[0].File, Problems: added}
 	}
-	if bodyFile != "" {
-		if own := problemsIn(probs, bodyFile); len(own) > 0 {
-			return Edited{}, &EditError{File: bodyFile, Problems: own}
-		}
+	ed := Edited{File: t.file, BodyFile: bodyFile}
+	if updated != nil {
+		ed.Hash = FileHash(updated)
 	}
-	ed := Edited{File: t.file, BodyFile: bodyFile, Hash: FileHash(updated)}
 	if opts.DryRun {
 		return ed, nil
 	}
@@ -161,10 +170,32 @@ func (t *editTarget) finish(updated []byte, bodyFile string, bodyData []byte, op
 			return Edited{}, err
 		}
 	}
-	if bytes.Equal(updated, t.data) {
+	switch {
+	case updated == nil:
+		return ed, os.Remove(t.full)
+	case bytes.Equal(updated, t.data):
 		return ed, nil
 	}
 	return ed, WriteFileAtomic(t.full, updated, t.perm)
+}
+
+// newProblems are the problems in after that before didn't have. Lines in the
+// edited file move, so a problem counts as old by file and message.
+func newProblems(before, after Problems) Problems {
+	seen := map[string]int{}
+	for _, p := range before {
+		seen[p.File+"\x00"+p.Msg]++
+	}
+	var added Problems
+	for _, p := range after {
+		k := p.File + "\x00" + p.Msg
+		if seen[k] > 0 {
+			seen[k]--
+			continue
+		}
+		added = append(added, p)
+	}
+	return added
 }
 
 // EditState changes fields of one state. Editing a state also clears
@@ -453,6 +484,10 @@ func DeleteRoute(dir, routeID string, opts EditOptions) (Edited, error) {
 	updated, err := removeKey(t.data, top, t.name)
 	if err != nil {
 		return Edited{}, err
+	}
+	// A file left with no routes, only comments, goes.
+	if rest, err := topMapping(updated); err != nil || len(rest.Content) == 0 {
+		updated = nil
 	}
 	return t.finish(updated, "", nil, opts)
 }

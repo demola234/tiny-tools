@@ -325,6 +325,13 @@ pre[data-copy] { position: relative; padding-right: 72px; }
 .split-heading { display: flex; justify-content: space-between; align-items: center; }
 .edit-row .wide { grid-column: span 2; }
 
+.pane-actions { gap: 8px; }
+.details-button { margin-left: auto; }
+.danger-zone { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.danger-zone summary { cursor: pointer; color: var(--bad); }
+.button.danger { border-color: var(--bad); color: var(--bad); }
+.button.danger:hover { background: var(--bad); color: var(--panel); }
+
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */
 @media (prefers-reduced-motion: no-preference) {

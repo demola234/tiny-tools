@@ -257,3 +257,26 @@ func TestEditState_CRLF(t *testing.T) {
 		t.Errorf("CRLF file after an edit: %q", got)
 	}
 }
+
+func TestDeleteRoute_KeepsScenariosWhole(t *testing.T) {
+	t.Parallel()
+
+	dir := editProject(t)
+	if err := os.MkdirAll(filepath.Join(dir, "scenarios"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "scenarios", "nobody.yaml"), []byte("states:\n  users.list: empty\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	before := routesFile(t, dir)
+	var bad *config.EditError
+	if _, err := config.DeleteRoute(dir, "users.list", config.EditOptions{}); !errors.As(err, &bad) || bad.File != "scenarios/nobody.yaml" {
+		t.Errorf("deleting a route a scenario names: %v", err)
+	}
+	if _, err := config.DeleteState(dir, "users.list", "empty", "", config.EditOptions{}); !errors.As(err, &bad) || bad.File != "scenarios/nobody.yaml" {
+		t.Errorf("deleting a state a scenario names: %v", err)
+	}
+	if routesFile(t, dir) != before {
+		t.Error("a refused delete changed the file")
+	}
+}

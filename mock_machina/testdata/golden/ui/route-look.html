@@ -90,6 +90,7 @@
 <header class="pane-head">
 <span class="method m-GET">GET</span>
 <h2><code>/users/{id}</code></h2>
+<button type="button" class="button details-button" hx-get="/__mockmachina/ui/routes/users.get/details" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>Edit details</button>
 </header>
 <p class="meta"><code>users.get</code> · no calls since start or reset</p>
 <h3 class="section split-heading">States<button type="button" class="link-button" hx-get="/__mockmachina/ui/new/state?route=users.get" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>New state</button></h3>
@@ -104,7 +105,7 @@
 <a href="/__mockmachina/ui/routes/users.get?state=missing&amp;tab=rules" hx-get="/__mockmachina/ui/routes/users.get?state=missing&amp;tab=rules" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true">Rules <span class="count">1</span></a>
 <a href="/__mockmachina/ui/routes/users.get?state=missing&amp;tab=webhooks" hx-get="/__mockmachina/ui/routes/users.get?state=missing&amp;tab=webhooks" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true">Webhooks</a>
 </nav>
-<div class="pane-actions"><button type="button" class="button" hx-get="/__mockmachina/ui/routes/users.get/states/missing/edit" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-pencil"></use></svg>Edit missing</button></div>
+<div class="pane-actions"><button type="button" class="button" hx-get="/__mockmachina/ui/routes/users.get/states/missing/edit" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-pencil"></use></svg>Edit missing</button><button type="button" class="button" hx-get="/__mockmachina/ui/routes/users.get/states/missing/delete" hx-target="#editor-body" hx-swap="innerHTML" aria-label="Delete missing"><svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg></button></div>
 <dl class="facts">
 <dt>Status</dt><dd><code>404</code></dd>
 </dl>

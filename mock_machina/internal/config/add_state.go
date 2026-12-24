@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -391,16 +392,49 @@ func checkNew(what, file string, fsys fs.FS) error {
 	return nil
 }
 
+// overlayFS reads files from files first, hides the names in gone, and
+// falls back to FS, so a change can be loaded before it's written.
 type overlayFS struct {
 	fs.FS
 	files fstest.MapFS
+	gone  []string
 }
 
 func (o overlayFS) Open(name string) (fs.File, error) {
+	if slices.Contains(o.gone, name) {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+	}
 	if _, ok := o.files[name]; ok {
 		return o.files.Open(name)
 	}
 	return o.FS.Open(name)
+}
+
+// ReadDir lists a folder with the overlay's files added and gone ones left
+// out, so the loader finds new files and misses removed ones.
+func (o overlayFS) ReadDir(name string) ([]fs.DirEntry, error) {
+	entries, err := fs.ReadDir(o.FS, name)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	byName := map[string]fs.DirEntry{}
+	for _, e := range entries {
+		if !slices.Contains(o.gone, path.Join(name, e.Name())) {
+			byName[e.Name()] = e
+		}
+	}
+	extra, _ := fs.ReadDir(o.files, name)
+	for _, e := range extra {
+		byName[e.Name()] = e
+	}
+	if len(byName) == 0 && err != nil {
+		return nil, err
+	}
+	out := make([]fs.DirEntry, 0, len(byName))
+	for _, n := range slices.Sorted(maps.Keys(byName)) {
+		out = append(out, byName[n])
+	}
+	return out, nil
 }
 
 func writeWithBodies(full string, content []byte, bodyDir string, bodies map[string][]byte) error {

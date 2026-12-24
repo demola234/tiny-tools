@@ -42,6 +42,9 @@
 {{- with .Lifecycle}}
 <span class="tag">{{.}}</span>
 {{- end}}
+{{- if not $.Hosted}}
+<button type="button" class="button details-button" hx-get="{{$.Base}}routes/{{.ID}}/details" hx-target="#editor-body" hx-swap="innerHTML">{{icon "settings"}}Edit details</button>
+{{- end}}
 </header>
 <p class="meta"><code>{{.ID}}</code>{{with .Summary}} · {{.}}{{end}} · {{if eq .Calls 1}}1 call{{else if .Calls}}{{.Calls}} calls{{else}}no calls{{end}} since start or reset</p>
 {{- with .Owners}}
@@ -95,7 +98,7 @@
 {{- end}}
 {{- else}}
 {{- if not $.Hosted}}
-<div class="pane-actions"><button type="button" class="button" hx-get="{{$.Base}}routes/{{.ID}}/states/{{.Shown.Name}}/edit" hx-target="#editor-body" hx-swap="innerHTML">{{icon "pencil"}}Edit {{.Shown.Name}}</button></div>
+<div class="pane-actions"><button type="button" class="button" hx-get="{{$.Base}}routes/{{.ID}}/states/{{.Shown.Name}}/edit" hx-target="#editor-body" hx-swap="innerHTML">{{icon "pencil"}}Edit {{.Shown.Name}}</button><button type="button" class="button" hx-get="{{$.Base}}routes/{{.ID}}/states/{{.Shown.Name}}/delete" hx-target="#editor-body" hx-swap="innerHTML" aria-label="Delete {{.Shown.Name}}">{{icon "trash-2"}}</button></div>
 {{- end}}
 {{- with .Shown}}
 <dl class="facts">

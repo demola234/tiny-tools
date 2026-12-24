@@ -90,6 +90,7 @@
 <header class="pane-head">
 <span class="method m-GET">GET</span>
 <h2><code>/users</code></h2>
+<button type="button" class="button details-button" hx-get="/__mockmachina/ui/routes/users.list/details" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>Edit details</button>
 </header>
 <p class="meta"><code>users.list</code> · List users · no calls since start or reset</p>
 <h3 class="section split-heading">States<button type="button" class="link-button" hx-get="/__mockmachina/ui/new/state?route=users.list" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>New state</button></h3>
@@ -107,7 +108,7 @@
 <a href="/__mockmachina/ui/routes/users.list?state=empty&amp;tab=rules" hx-get="/__mockmachina/ui/routes/users.list?state=empty&amp;tab=rules" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true">Rules</a>
 <a href="/__mockmachina/ui/routes/users.list?state=empty&amp;tab=webhooks" hx-get="/__mockmachina/ui/routes/users.list?state=empty&amp;tab=webhooks" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true">Webhooks</a>
 </nav>
-<div class="pane-actions"><button type="button" class="button" hx-get="/__mockmachina/ui/routes/users.list/states/empty/edit" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-pencil"></use></svg>Edit empty</button></div>
+<div class="pane-actions"><button type="button" class="button" hx-get="/__mockmachina/ui/routes/users.list/states/empty/edit" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-pencil"></use></svg>Edit empty</button><button type="button" class="button" hx-get="/__mockmachina/ui/routes/users.list/states/empty/delete" hx-target="#editor-body" hx-swap="innerHTML" aria-label="Delete empty"><svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg></button></div>
 <dl class="facts">
 <dt>Status</dt><dd><code>204</code></dd>
 </dl>
