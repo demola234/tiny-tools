@@ -1,0 +1,44 @@
+{{define "edit-error"}}<div class="editor-head"><h2>Can't edit this</h2><form method="dialog"><button class="icon-button" aria-label="Close">{{icon "x"}}</button></form></div>
+<p class="error" role="alert">{{.}}</p>{{end}}
+
+{{define "edit-problems"}}{{with .}}<ul class="problems" role="alert">
+{{- range .}}
+<li>{{.}}</li>
+{{- end}}
+</ul>{{else}}<p class="meta ok-note">{{icon "check"}}Looks good. Nothing is saved until you press Save.</p>{{end}}{{end}}
+
+{{define "edit-state"}}<div class="editor-head">
+<h2><span class="method m-{{.Method}}">{{.Method}}</span> <code>{{.Path}}</code> · {{.State}}</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Saved to <code>{{.File}}</code>, one key at a time, so the rest of the file doesn't change. Only fields you change are written.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}routes/{{.Route}}/states/{{.State}}" hx-target="#editor-body" hx-swap="innerHTML">
+<input type="hidden" name="hash" value="{{.Hash}}">
+<div class="edit-row">
+<label>Status <input name="status" inputmode="numeric" value="{{.Status}}" placeholder="200"></label>
+<label>Latency <input name="latency" value="{{.Latency}}" placeholder="300ms"></label>
+<label>Jitter <input name="jitter" value="{{.Jitter}}" placeholder="50ms"></label>
+<label>Fault <select name="fault">
+{{- $fault := .Fault}}
+{{- range .Faults}}
+<option value="{{.}}"{{if eq . $fault}} selected{{end}}>{{if .}}{{.}}{{else}}none{{end}}</option>
+{{- end}}
+</select></label>
+</div>
+<label>Headers, one per line <textarea name="headers" rows="3" spellcheck="false" placeholder="Cache-Control: no-store">{{.Headers}}</textarea></label>
+{{- if .BodyEditable}}
+<label>Body (JSON){{with .BodyNote}} <span class="meta">{{.}}</span>{{end}} <textarea name="body" rows="10" spellcheck="false">{{.Body}}</textarea></label>
+{{- else}}
+<p class="note">Body: {{.BodyNote}}.</p>
+{{- end}}
+<div class="edit-check" hx-post="{{.Base}}routes/{{.Route}}/states/{{.State}}/check" hx-trigger="input from:closest form delay:300ms" hx-include="closest form" hx-target="this" hx-swap="innerHTML" aria-live="polite">
+{{- template "edit-problems" .Problems}}
+</div>
+<div class="edit-actions">
+<button type="submit" class="button primary">{{icon "check"}}Save</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>{{end}}

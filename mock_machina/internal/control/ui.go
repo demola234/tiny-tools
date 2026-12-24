@@ -39,7 +39,7 @@ var funcs = template.FuncMap{
 var iconName = regexp.MustCompile(`^[a-z0-9-]+$`)
 
 func parsePages(names ...string) map[string]*template.Template {
-	layout := template.Must(template.New("").Funcs(funcs).ParseFS(uiFiles, "ui/layout.html", "ui/rows.html", "ui/icons.html"))
+	layout := template.Must(template.New("").Funcs(funcs).ParseFS(uiFiles, "ui/layout.html", "ui/rows.html", "ui/icons.html", "ui/edit.html"))
 	out := make(map[string]*template.Template, len(names))
 	for _, name := range names {
 		out[name] = template.Must(template.Must(layout.Clone()).ParseFS(uiFiles, "ui/"+name+".html"))
@@ -87,6 +87,9 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/pin", a.pinFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/unpin", a.unpinFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/default", a.defaultFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/states/{state}/edit", a.editStateForm)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}", a.saveStateFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}/check", a.checkStateFromUI)
 }
 
 func guardUI(w http.ResponseWriter, req *http.Request) bool {

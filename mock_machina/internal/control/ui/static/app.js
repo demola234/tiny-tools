@@ -119,6 +119,11 @@
   document.addEventListener("htmx:sseOpen", function () { connection = "live"; showConnection(); });
   document.addEventListener("htmx:sseError", function () { connection = "disconnected"; showConnection(); });
   document.addEventListener("htmx:afterSwap", function (event) {
+    var editor = byId("editor");
+    if (event.target.id === "editor-body" && editor && !editor.open && event.target.childElementCount) {
+      document.querySelectorAll("dialog[open]").forEach(function (d) { d.close(); });
+      editor.showModal();
+    }
     showConnection();
     showPause();
     if (event.target.id === "palette-results") selectLink(paletteLinks(), 0);
@@ -185,8 +190,14 @@
     while (cap > 0 && list.children.length > cap) list.lastElementChild.remove();
   });
 
+  document.addEventListener("editorDone", function () {
+    var editor = byId("editor");
+    if (editor) editor.close();
+  });
+
   document.addEventListener("click", function (event) {
     var target = event.target;
+    if (target.closest("[data-close-editor]")) byId("editor").close();
     if (target.closest("#nav-drawer a")) {
       byId("nav-drawer").close();
     }

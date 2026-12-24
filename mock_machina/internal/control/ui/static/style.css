@@ -302,6 +302,20 @@ pre[data-copy] { position: relative; padding-right: 72px; }
 .sidebar .icon, .card .label .icon { color: var(--muted); }
 .sidebar a[aria-current="page"] .icon { color: var(--accent); }
 
+.pane-actions { display: flex; justify-content: flex-end; margin: -4px 0 10px; }
+.editor { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg); }
+.editor::backdrop { background: rgb(0 0 0 / 0.35); }
+.editor-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.editor-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
+.edit-form { display: grid; gap: 12px; margin-top: 12px; }
+.edit-form label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.edit-form input, .edit-form select, .edit-form textarea { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: 13px var(--mono); }
+.edit-form textarea { resize: vertical; }
+.edit-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.edit-actions { display: flex; gap: 8px; }
+.problems { margin: 0; padding: 10px 12px 10px 28px; border-radius: 8px; background: var(--sunken); color: var(--bad); font: 12px var(--mono); }
+.ok-note { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); }
+
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */
 @media (prefers-reduced-motion: no-preference) {

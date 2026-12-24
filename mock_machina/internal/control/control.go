@@ -39,6 +39,7 @@ var endpoints = []string{
 	"GET " + prefix + "scenarios",
 	"POST " + prefix + "scenarios",
 	"POST " + prefix + "scenarios/{name}/apply",
+	"PATCH " + prefix + "routes/{id}/states/{state}",
 }
 
 type Options struct {
@@ -70,7 +71,7 @@ func New(p *model.Project, opts Options) *API {
 	}
 	a := &API{opts: opts, events: newHub(opts.Clock), mux: http.NewServeMux(), metrics: newMetrics()}
 	a.project.Store(p)
-	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.postItem, a.deleteItem, a.scenarios, a.newScenario, a.apply}
+	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.postItem, a.deleteItem, a.scenarios, a.newScenario, a.apply, a.patchState}
 	for i, pattern := range endpoints {
 		a.mux.HandleFunc(pattern, handlers[i])
 	}
@@ -169,6 +170,7 @@ type problem struct {
 	Valid      []string `json:"valid,omitempty"`
 	Hint       string   `json:"hint,omitempty"`
 	Detail     string   `json:"detail,omitempty"`
+	Problems   []string `json:"problems,omitempty"`
 	Endpoints  []string `json:"endpoints,omitempty"`
 }
 

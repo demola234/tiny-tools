@@ -94,6 +94,9 @@
 <p class="empty">{{.Shown.Name}} sends no webhooks.</p>
 {{- end}}
 {{- else}}
+{{- if not $.Hosted}}
+<div class="pane-actions"><button type="button" class="button" hx-get="{{$.Base}}routes/{{.ID}}/states/{{.Shown.Name}}/edit" hx-target="#editor-body" hx-swap="innerHTML">{{icon "pencil"}}Edit {{.Shown.Name}}</button></div>
+{{- end}}
 {{- with .Shown}}
 <dl class="facts">
 <dt>Status</dt><dd><code>{{.Status}}</code></dd>
