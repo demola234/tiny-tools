@@ -528,3 +528,22 @@ func (fixedClock) Now() time.Time {
 }
 
 func (fixedClock) Sleep(context.Context, time.Duration) error { return nil }
+
+// nginx on this machine connects from loopback and, by default, sends
+// Host: localhost. Without forwarding headers counting, every request it
+// passed on would look local and get the control API without a token.
+func TestControl_ProxiedRequestsAreNotLocal(t *testing.T) {
+	t.Parallel()
+
+	nginx := map[string]string{"RemoteAddr": "127.0.0.1:50000", "Host": "localhost:4001", "X-Forwarded-For": "203.0.113.9", "X-Real-IP": "203.0.113.9"}
+	if code, _ := newFixture(t, "").call(t, "GET", "/__mockmachina/routes", "", nginx); code != 403 {
+		t.Errorf("proxied request without a token set = %d, want 403", code)
+	}
+	f := newFixture(t, "s3cret")
+	if code, _ := f.call(t, "GET", "/__mockmachina/routes", "", nginx); code != 401 {
+		t.Errorf("proxied request without the token = %d, want 401", code)
+	}
+	if code, _ := f.call(t, "GET", "/__mockmachina/routes", "", nil); code != 200 {
+		t.Errorf("a request from this machine = %d, want 200", code)
+	}
+}

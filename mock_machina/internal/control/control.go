@@ -111,7 +111,7 @@ func (a *API) refuse(r *http.Request) (int, string) {
 			return http.StatusForbidden, "the control API doesn't answer other sites"
 		}
 	}
-	if loopback(r.RemoteAddr) && loopback(r.Host) || public(r) {
+	if !proxied(r) && loopback(r.RemoteAddr) && loopback(r.Host) || public(r) {
 		return 0, ""
 	}
 	if a.opts.Token == "" {
@@ -124,6 +124,19 @@ func (a *API) refuse(r *http.Request) (int, string) {
 		return http.StatusUnauthorized, `send "Authorization: Bearer <token>"; start prints the token`
 	}
 	return 0, ""
+}
+
+// proxied reports whether a request says it came through a proxy. One that
+// did isn't from this machine, whatever address the connection comes from:
+// nginx on the same machine connects from loopback and, by default, sends
+// Host: localhost, which would otherwise pass for a local request.
+func proxied(r *http.Request) bool {
+	for _, h := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-Ip"} {
+		if r.Header.Get(h) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func loopback(addr string) bool {

@@ -22,10 +22,11 @@ The dashboard catches up with the plan for it: coverage you can work through, sc
 - **Clicking a state chip on Routes shows that state instead of pinning it.** A "Pin …" button pins it. Under the chips, Response, Rules and Webhooks tabs show the state's response, the rules that pick it and the webhooks it sends; a dot marks the state being served. Coverage's grey states still pin when clicked.
 - The dashboard's sign-in cookie is scoped to `/__mockmachina/` instead of `/__mockmachina/ui/`, so a browser on another machine can open the API docs after signing in. The JSON API still ignores the cookie and needs the bearer header. A browser signed in before this change keeps its dashboard session, and signs in once more to open the docs.
 
-### Fixed
+### Security
 
-- Try it sends a body made from the route's request schema, so its command gets through request validation instead of a 400.
-- A click on a button the dashboard has just swapped in, before htmx binds it, no longer submits the form natively and leaves the page.
+- The control API and dashboard no longer treat a request that came through a proxy as coming from this machine. A reverse proxy on the same machine connects from loopback and nginx, by default, sends `Host: localhost`, so in 0.2.0 every request it passed on got the control API without a token. Requests carrying `Forwarded`, `X-Forwarded-*` or `X-Real-IP` now need the token.
+- `golang.org/x/net` 0.64.0 fixes excessive CPU use in IDNA processing, reachable through the proxy (GO-2026-7051).
+- Release binaries are built with the newest stable Go instead of the `go.mod` minimum (1.26.0), so they carry the standard library's security fixes. Building from source still needs Go 1.26 or newer.
 
 ## [0.2.0] - 2026-10-15
 
