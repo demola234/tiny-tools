@@ -22,11 +22,13 @@ The "Phase version" column is the version each phase was planned under. Releases
 | 7 | v0.7 | TUI, Docker, releases, HTTPS | Built; see [verification debt](#verification-debt) | 0.1.0 |
 | 8 | v0.8 | Control API and live events | Built | 0.2.0 |
 | 9 | v0.9 | Web dashboard, scenarios, coverage | Built; the Safari and Firefox checks didn't happen before release (see [verification debt](#verification-debt)) | 0.2.0 |
-| 9 follow-up | – | Small gaps against the mockup | Built; browser checks for its new checklist rows left | 0.2.1 (unreleased) |
-| 9 polish | – | Look and feel | Built; Safari and Firefox checks left | 0.3.0 (unreleased) |
-| 9.5 | – | Hostable runtime | Built; ships with 0.3.0 (the breaking changes fit a minor release) | 0.3.0 (unreleased) |
+| 9 follow-up | – | Small gaps against the mockup | Built; Chrome checks done, Safari and Firefox left | 0.3.0 |
+| 9 polish | – | Look and feel | Built; Chrome checks done, Safari and Firefox left | 0.3.0 |
+| 9.5 | – | Hostable runtime | Built; Docker image checked only by the release job | 0.3.0 |
+| 10a | – | Editing in the browser | Planned below | 0.4.0 |
+| 10b | – | File-format behaviours: pagination, rate limits, file responses | To plan after 10a | – |
 
-Releases: 0.1.0 to 0.1.2 (2026-10-09) and 0.2.0 (2026-10-15, tag `mock_machina/v0.2.0`). `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
+Releases: 0.1.0 to 0.1.2 (2026-10-09), 0.2.0 (2026-10-15) and 0.3.0 (2026-12-24, tag `mock_machina/v0.3.0`). 0.2.1 was never cut: its work was merged together with the 0.3.0 polish and shipped in 0.3.0. `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
 
 Scope and ordering came from an implementation plan artifact (`claude.ai/code/artifact/780af24a…`). It could no longer be read on 2026-12-23, so this playbook is now the only source of truth for scope and order.
 
@@ -2111,3 +2113,63 @@ All five were accepted as recommended on 2026-12-23.
 - **Exit:** the Docker image runs with hosted mode behind a TLS-handling proxy. Webhooks can't reach private addresses, the dashboard works over HTTPS with a Secure cookie, and limits and metrics behave as above. Everything is covered by Go tests under `-race`.
 - **Risk: the outbound policy breaks local setups.** H-1 keeps loopback unrestricted. The policy's error names the setting that allows the host.
 - **Risk: rate limits get in the way of load tests against the mock.** The limits are configurable, and a value of 0 turns them off.
+
+## Phase 10a: editing in the browser
+
+### Goal and scope
+
+Let the dashboard change the contract, not only look at it, without ever surprising the files people also edit by hand. Phase 10 was sized L, so it's split. 10a edits what the file format already has; 10b adds the behaviours the mockup shows that the format doesn't have yet (pagination, per-route rate limits, file responses with speeds and a size cap), each with its own schema decisions. 10a ships in 0.4.0.
+
+The three decisions from "Decisions to make before Phase 10" stand: the dashboard edits files only through the loader's writers with `lint` before every save, network profiles live in memory (Phase 11), and AI hands off to your assistant first (Phase 14).
+
+**In scope**
+
+- Edit a state: status, latency and jitter, fault, headers, body.
+- New state and New route, from a "New" menu in the top bar.
+- Edit a route's details (summary, contract status, owners, active state); delete a state or a route.
+- Edit a CRUD collection's items (memory only, like adding and deleting).
+- Edit `config.yaml` from Settings: proxy, seed, locale.
+- Import and Export dialogs.
+- Lint while typing, before anything is saved.
+- A JSON endpoint for each action, so scripts can do what the page does.
+
+**Out of scope**
+
+- New file-format fields (10b).
+- Editing schemas, rules, webhooks, streams and gRPC settings in the browser; they stay in your editor for now.
+- Undo. Your files are in git.
+
+### Decisions
+
+| # | Question | Decision | Why |
+| --- | --- | --- | --- |
+| P10-1 | How edits touch files | One key at a time. A new `config/edit.go` generalises `setActiveIn` and `replaceField`: replace or insert, and delete, a key inside a route or a state, re-encoding only that key's value. Everything else in the file stays byte for byte. Routes or states written on one line are refused with the message re-import uses | People's comments, ordering and layout survive; a reviewer sees a one-line diff |
+| P10-2 | Lint before save | Every edit builds the new file bytes, plus any body file, and loads the project through `overlayFS`. If the edited file gains problems, nothing is written and the dialog shows them; otherwise `WriteFileAtomic`, and hot reload does the rest | The same rule `add` and `add_state` follow; the mock never serves a broken file because of the dashboard |
+| P10-3 | Edits racing your editor | Each form carries the SHA-256 of the file when it was shown. A save is refused with "changed on disk since you opened this; reopen it" when the file differs | No silent overwrite of work done in an editor |
+| P10-4 | Hosted mode | Every editing action goes through `writable()`: 403 `hosted`, buttons hidden | A hosted mock's files come from a commit |
+| P10-5 | Bodies | Edited as JSON in a textarea. A body kept in a body file is edited in that file; a new body over 4 KB goes to one, as `add_state` does. Templated bodies stay text | Matches how the files are written by hand today |
+| P10-6 | Deleting | Removes the key's block. A route's last state can't be deleted; deleting the active state asks which one becomes active. Both need a confirm step | A route always loads; nothing disappears on one click |
+| P10-7 | `config.yaml` | Proxy, seed and locale are editable from Settings; host and ports are shown read-only with a restart note. Same splicer; the file is created when missing | Address changes already need a restart, and the reload says so |
+| P10-8 | Import | The import core moves from `internal/cli` to `config.ImportSpec`, called by the CLI and the dashboard. The dialog uploads a spec within `--max-body`, shows a dry run, then applies | One import, two front ends; `control` can't import `cli` |
+| P10-9 | Live lint | `POST …/check` with the dialog's form returns problems without writing; htmx sends it on input, 300 ms after typing stops | Errors show up while typing, from the same check the save uses |
+
+### Build order
+
+| # | Task | Done when | Status |
+| --- | --- | --- | --- |
+| 1 | This section and the status table | Reviewed with the plan | Done |
+| 2 | Edit engine: `EditState`, `EditRoute`, `DeleteState`, `DeleteRoute`, the overlay check and the file hash | Goldens show untouched lines identical around every kind of edit; one-line routes, stale hashes and edits that add a problem are refused | Planned |
+| 3 | Edit a state: dialog, live lint, `PATCH /__mockmachina/routes/{id}/states/{state}` | Saving writes the file and the next request serves the change; a lint error shows and nothing is written | Planned |
+| 4 | New state and New route: "New" menu, dialogs, `POST` endpoints; `NewState` gains jitter and fault | Both write lint-clean files that load | Planned |
+| 5 | Route details and deleting, with confirmation | The last state can't be deleted; deleting the active state picks a new one | Planned |
+| 6 | Collection items: `Memory.UpdateItem`, an Edit action on Data, `PUT /__mockmachina/collections/{name}/{id}` | Same rules as PUT on the CRUD route | Planned |
+| 7 | Settings editing: `config.SetConfig` | `config.yaml` changes by one line; host and ports stay read-only | Planned |
+| 8 | Import and Export dialogs; `config.ImportSpec` shared with the CLI | The `import` tests still pass; a dry run changes nothing | Planned |
+| 9 | Docs, checklist rows, changelog | `dashboard.md` explains the guarantees; `control-api.md` lists every endpoint | Planned |
+| 10 | Browser run in Chrome: light, dark, 390 px | Every new row ticked; what it finds is fixed | Planned |
+
+### Tests, exit criteria and risks
+
+- **Exit:** against a copy of the storefront example, every edit leaves a minimal git diff, survives a reload, and is served on the next request; an invalid edit changes nothing; a file changed behind a form is never overwritten; hosted mode refuses every edit.
+- **Risk: splicing breaks unusual YAML.** Anchors, aliases, multi-document files and one-line routes are refused with a message rather than edited. Goldens cover comments, blank lines, CRLF line endings and both block and flow bodies.
+- **Risk: two dashboards editing the same file.** The hash check (P10-3) turns the second save into a "reopen it" message.
