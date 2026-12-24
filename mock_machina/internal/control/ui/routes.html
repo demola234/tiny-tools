@@ -60,7 +60,7 @@
 <div class="pin-box">
 <span>Pinned to <strong>{{.Pinned}}</strong>{{if ne .Pinned .Active}}; the file's default is <strong>{{.Active}}</strong>{{end}}.</span>
 <form hx-post="{{$.Base}}routes/{{.ID}}/unpin" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><button type="submit" class="button">{{icon "pin-off"}}Remove pin</button></form>
-{{- if ne .Pinned .Active}}
+{{- if and (ne .Pinned .Active) (not $.Hosted)}}
 <form hx-post="{{$.Base}}routes/{{.ID}}/default" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter"><input type="hidden" name="state" value="{{.Pinned}}"><button type="submit" class="button">{{icon "check"}}Make {{.Pinned}} the default</button></form>
 {{- end}}
 </div>

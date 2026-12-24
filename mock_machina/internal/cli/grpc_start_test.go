@@ -64,3 +64,45 @@ func TestStart_ServesGRPC(t *testing.T) {
 	replaceIn(t, route, "note: first", "note: second")
 	eventually(t, "the reload to reach gRPC", func() bool { return call() == `{"id":"o_7","note":"second"}` })
 }
+
+// With --grpc-shared, gRPC and HTTP answer on one port, as hosts that give a
+// service a single port need.
+func TestStart_GRPCOnTheHTTPPort(t *testing.T) {
+	t.Parallel()
+
+	dir := filepath.Join(t.TempDir(), ".mockmachina")
+	writeFile(t, filepath.Join(dir, "protos", "orders.proto"), startProto)
+	writeFile(t, filepath.Join(dir, "routes", "orders.yaml"), "get:\n  route: GRPC shop.v1.OrderService/GetOrder\n  states:\n    ok:\n      body: { id: \"{{ body.order_id }}\", note: shared }\n")
+	writeFile(t, filepath.Join(dir, "routes", "health.yaml"), "get:\n  route: GET /health\n  states:\n    ok: { body: { ok: true } }\n")
+	port := freePort(t)
+	lines, stop := startProject(t, dir, "--port", port, "--grpc-shared")
+	defer stop()
+	nextLine(t, lines)
+	if notes := nextLine(t, lines); !strings.Contains(notes, "gRPC on the HTTP port 127.0.0.1:"+port) {
+		t.Fatalf("notes %q; want gRPC on the HTTP port", notes)
+	}
+	go func() {
+		for range lines {
+		}
+	}()
+	set, _ := protos.Compile(map[string]string{"orders.proto": startProto})
+	m, _ := set.Method("shop.v1.OrderService/GetOrder")
+	conn, err := grpc.NewClient("127.0.0.1:"+port, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	in, _ := protos.FromJSON(m.Input(), []byte(`{"order_id":"o_9"}`))
+	out := protos.New(m.Output())
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if err := conn.Invoke(ctx, "/shop.v1.OrderService/GetOrder", in, out); err != nil {
+		t.Fatalf("GetOrder on the HTTP port: %v", err)
+	}
+	if data, _ := protos.ToJSON(out); string(data) != `{"id":"o_9","note":"shared"}` {
+		t.Errorf("GetOrder = %s", data)
+	}
+	if code, _ := get(t, "http://127.0.0.1:"+port+"/health", ""); code != 200 {
+		t.Errorf("HTTP on the same port = %d", code)
+	}
+}

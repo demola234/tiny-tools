@@ -3,10 +3,15 @@ package control_test
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/demola234/tiny-tools/mock_machina/internal/config"
 	"github.com/demola234/tiny-tools/mock_machina/internal/control"
+	"github.com/demola234/tiny-tools/mock_machina/internal/server"
 	"github.com/demola234/tiny-tools/mock_machina/internal/testkit"
 )
 
@@ -100,4 +105,58 @@ func TestUI_Settings(t *testing.T) {
 	if body := newFixture(t, "").raw(t, "GET", "/__mockmachina/ui/settings", "", nil).Body.String(); !strings.Contains(body, "didn't report its settings") {
 		t.Error("settings without SetSettings doesn't say so")
 	}
+}
+
+func TestUI_Hosted(t *testing.T) {
+	t.Parallel()
+
+	dir, api := hostedAPI(t)
+	do := func(method, target, body string, header map[string]string) *httptest.ResponseRecorder {
+		req := httptest.NewRequestWithContext(t.Context(), method, target, strings.NewReader(body))
+		req.RemoteAddr, req.Host = "127.0.0.1:50000", "127.0.0.1:4001"
+		for k, v := range header {
+			req.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		api.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := do("PUT", "/__mockmachina/routes/users.list/state", `{"state":"empty","persist":true}`, nil); rec.Code != 403 || !strings.Contains(rec.Body.String(), `"error":"hosted"`) {
+		t.Errorf("persist when hosted = %d %s", rec.Code, rec.Body)
+	}
+	if rec := do("PUT", "/__mockmachina/routes/users.list/state", `{"state":"empty"}`, nil); rec.Code != 200 {
+		t.Errorf("a pin when hosted = %d; pins don't write files", rec.Code)
+	}
+	if rec := do("POST", "/__mockmachina/scenarios", `{"name":"x"}`, nil); rec.Code != 403 {
+		t.Errorf("save scenario when hosted = %d", rec.Code)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "scenarios")); err == nil {
+		t.Error("hosted mode wrote a scenario file")
+	}
+	pane := do("GET", "/__mockmachina/ui/routes/users.list", "", nil).Body.String()
+	if strings.Contains(pane, "the default</button>") || !strings.Contains(pane, ">hosted</span>") {
+		t.Error("hosted pane offers Make default, or has no hosted pill")
+	}
+	if body := do("GET", "/__mockmachina/ui/scenarios", "", nil).Body.String(); strings.Contains(body, "Save current states") {
+		t.Error("hosted Scenarios offers Save current states")
+	}
+	if rec := do("POST", "/__mockmachina/ui/routes/users.list/default", "state=empty", map[string]string{"HX-Request": "true", "Content-Type": "application/x-www-form-urlencoded"}); !strings.Contains(rec.Body.String(), "this mock is hosted") {
+		t.Errorf("Make default from the UI when hosted doesn't explain:\n%s", rec.Body)
+	}
+}
+
+func hostedAPI(t *testing.T) (string, *control.API) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "routes"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "routes", "users.yaml"), []byte(usersYAML), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	proj, _, err := config.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir, control.New(proj, control.Options{Dir: dir, Memory: server.NewMemory(), Clock: fixedClock{}, Hosted: true})
 }

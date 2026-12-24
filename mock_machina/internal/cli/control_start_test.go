@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -148,15 +149,9 @@ func TestStart_PrintsAnOpenableDashboardForAnyHost(t *testing.T) {
 func TestStart_OpeningTheRootInABrowserShowsTheDashboard(t *testing.T) {
 	t.Parallel()
 
-	port := freePort(t)
-	lines, stop := startInBackground(t, "--dir", copyUsersProject(t), "--port", port)
+	base, stop := startOnAnyPort(t, "--dir", copyUsersProject(t))
 	defer stop()
-	<-lines
-	go func() {
-		for range lines {
-		}
-	}()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://127.0.0.1:"+port+"/", nil)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, base+"/", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +165,7 @@ func TestStart_OpeningTheRootInABrowserShowsTheDashboard(t *testing.T) {
 	if res.StatusCode != http.StatusOK || res.Request.URL.Path != "/__mockmachina/ui/" {
 		t.Errorf("GET / from a browser ended at %s with %d, want the dashboard", res.Request.URL.Path, res.StatusCode)
 	}
-	if code, _ := get(t, "http://127.0.0.1:"+port+"/", ""); code != http.StatusNotFound {
+	if code, _ := get(t, base+"/", ""); code != http.StatusNotFound {
 		t.Errorf("GET / from a client = %d, want the mock's 404", code)
 	}
 }
@@ -217,7 +212,30 @@ func TestStart_SettingsNameTheTokenSourceNotTheToken(t *testing.T) {
 		}
 	}()
 	_, body := get(t, "http://127.0.0.1:"+port+"/__mockmachina/ui/settings", "")
+	if !strings.Contains(body, "<dt>Outbound requests</dt><dd><code>public addresses only</code>") {
+		t.Errorf("settings don't say outbound requests are restricted:\n%s", body)
+	}
 	if !strings.Contains(body, "<code>from MOCKMACHINA_CONTROL_TOKEN</code>") || strings.Contains(body, "s3cret-value") {
 		t.Errorf("token line wrong, or the value leaked:\n%s", body)
 	}
+}
+
+var servingOn = regexp.MustCompile(` on (https?://[^ ]+) \(`)
+
+// startOnAnyPort starts the mock on --port 0 and returns the address its
+// banner names. Unlike freePort, nothing can take the port in between.
+func startOnAnyPort(t *testing.T, args ...string) (string, func()) {
+	t.Helper()
+	lines, stop := startInBackground(t, append(args, "--port", "0", "--plain")...)
+	banner := <-lines
+	m := servingOn.FindStringSubmatch(banner)
+	if m == nil {
+		stop()
+		t.Fatalf("no address in the banner %q", banner)
+	}
+	go func() {
+		for range lines {
+		}
+	}()
+	return m[1], stop
 }

@@ -44,8 +44,16 @@ func (o startOptions) settings(cfg model.Config, listening string) []control.Set
 	if o.https || o.tlsCert != "" {
 		scheme = "https"
 	}
+	hostedFrom := from(o.hosted, "--hosted", o.isHosted())
+	if hostedFrom == "config.yaml" {
+		hostedFrom = hostedEnv
+	}
+	addressFrom := from(o.hostSet || o.portSet, "--host / --port", cfg.Host != def.Host || cfg.Ports.Mock != def.Ports.Mock)
+	if _, ok := envPort(); ok && !o.portSet {
+		addressFrom = "PORT"
+	}
 	return []control.Setting{
-		{Name: "Address", Value: scheme + "://" + listening, From: from(o.hostSet || o.portSet, "--host / --port", cfg.Host != def.Host || cfg.Ports.Mock != def.Ports.Mock)},
+		{Name: "Address", Value: scheme + "://" + listening, From: addressFrom},
 		{Name: "Real backend", Value: proxy, From: proxyFrom},
 		{Name: "Seed", Value: strconv.FormatUint(o.source.Value(), 10), From: seedFrom},
 		{Name: "Locale", Value: cfg.Locale, From: from(false, "", cfg.Locale != def.Locale)},
@@ -53,6 +61,9 @@ func (o startOptions) settings(cfg model.Config, listening string) []control.Set
 		{Name: "X-Mock headers", Value: onOff(!o.noMockHdrs), From: from(o.noMockHdrs, "--no-mock-headers", false)},
 		{Name: "Request validation", Value: onOff(!o.noValidate), From: from(o.noValidate, "--no-request-validation", false)},
 		{Name: "Watching for changes", Value: "every " + o.watchEvery.String(), From: from(o.watchEvery != defaultWatchEvery, "--watch-interval", false)},
+		{Name: "Hosted mode", Value: onOff(o.isHosted()), From: hostedFrom},
+		o.outboundSetting(cfg),
+		o.proxiesSetting(),
 		{Name: "Control token", Value: o.tokenSource(cfg)},
 		{Name: "Project folder", Value: o.dir},
 	}

@@ -60,6 +60,8 @@ services:
 
 Other containers in the same Compose project reach it at `http://mock:4001`.
 
+Because the container is reachable from other machines, webhooks can't call other containers or your machine until you allow them, and requests from your machine count against a rate limit. See [hosting in Docker](hosting.md#in-docker-and-docker-compose) for both.
+
 For HTTPS in a container, see [HTTPS](https.md#in-docker).
 
 ## Updating and removing

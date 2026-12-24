@@ -251,9 +251,9 @@ func describeRule(r model.Rule) string {
 // tryIt is a command that reaches the route. When the route takes a request
 // body, the command sends one made from its schema, so request validation
 // lets it through.
-func tryIt(req *http.Request, p *model.Project, r *model.Route) string {
+func tryIt(req *http.Request, secure bool, p *model.Project, r *model.Route) string {
 	scheme := "http"
-	if req.TLS != nil {
+	if secure {
 		scheme = "https"
 	}
 	url := scheme + "://" + req.Host + r.Path
@@ -302,7 +302,7 @@ func (a *API) pane(req *http.Request, r *model.Route) (*routePane, *failure) {
 	serving, _ := a.serving(r)
 	p := &routePane{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation, Summary: r.Summary,
-		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, a.project.Load(), r),
+		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, a.opts.Forwarded.Secure(req), a.project.Load(), r),
 		Owners: owners(r), Calls: a.opts.Memory.Calls(r.ID), Serving: serving,
 	}
 	shown, f := shownState(r, req.FormValue("state"), cmp.Or(pinned, r.Active))
@@ -379,6 +379,8 @@ func failureText(f *failure) string {
 		msg = fmt.Sprintf("%s has no item %q", b.Collection, b.ID)
 	case "unknown_scenario":
 		msg = fmt.Sprintf("no scenario %q", b.Scenario)
+	case "hosted":
+		msg = b.Detail
 	case "not_saved":
 		msg = "couldn't save the routes file: " + b.Detail
 	}

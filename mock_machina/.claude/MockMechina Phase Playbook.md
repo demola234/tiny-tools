@@ -24,7 +24,7 @@ The "Phase version" column is the version each phase was planned under. Releases
 | 9 | v0.9 | Web dashboard, scenarios, coverage | Built; the Safari and Firefox checks didn't happen before release (see [verification debt](#verification-debt)) | 0.2.0 |
 | 9 follow-up | – | Small gaps against the mockup | Built; browser checks for its new checklist rows left | 0.2.1 (unreleased) |
 | 9 polish | – | Look and feel | Built; Safari and Firefox checks left | 0.3.0 (unreleased) |
-| 9.5 | – | Hostable runtime | Planned | 0.3.x |
+| 9.5 | – | Hostable runtime | Built; ships with 0.3.0 (the breaking changes fit a minor release) | 0.3.0 (unreleased) |
 
 Releases: 0.1.0 to 0.1.2 (2026-10-09) and 0.2.0 (2026-10-15, tag `mock_machina/v0.2.0`). `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
 
@@ -1972,6 +1972,8 @@ The Cloud plan's decisions can be settled alongside steps 4 to 6. Its first four
 
 ### Decisions to make before Phase 10
 
+All three were accepted as recommended on 2026-12-23: the dashboard edits files only through the loader's writers with `lint` before every save, network profiles live in memory like pins, and AI hands off to your assistant first with a direct Claude API call as a later opt-in.
+
 - **Should the dashboard edit files?** Phase 10 changes P9-10 ("read-only apart from pins and Make default"). Recommended: yes, but only through the loader's writers, never by rewriting a whole file, and every save is checked by `lint` before it's written.
 - **Network profiles at runtime:** in memory like pins (recommended), or in `config.yaml`?
 - **Where AI runs:** hand-off only, or also a direct API call with your key?
@@ -2082,6 +2084,8 @@ Nothing here needs an account or the Cloud, and all of it is useful to anyone se
 
 ### Decisions to close first
 
+All five were accepted as recommended on 2026-12-23.
+
 | # | Question | Options | Recommendation |
 | --- | --- | --- | --- |
 | H-1 | When the outbound policy applies | Always / only off loopback / only in hosted mode | Off loopback, and always in hosted mode. On a laptop, webhooks to `localhost` are the normal case and must keep working |
@@ -2094,13 +2098,13 @@ Nothing here needs an account or the Cloud, and all of it is useful to anyone se
 
 | # | Task | Done when | Status |
 | --- | --- | --- | --- |
-| 1 | Outbound policy: a guarded `net.Dialer` (`Control` hook) shared by webhooks and the proxy, plus an allow list | Tests: webhook and proxy to `127.0.0.1`, `10.0.0.1`, `169.254.169.254` and a name that resolves to loopback are refused off loopback and allowed on it; allowed hosts pass | Planned |
-| 2 | Inbound limits: body size, rate limit, collection cap, timeouts | Tests: an oversized body gets 413, a burst gets 429 with `Retry-After`, the 1,001st POST is refused with a problem | Planned |
-| 3 | Trusted proxies: forwarded headers feed the Secure cookie and the "this machine" check | Tests: with a trusted proxy, `X-Forwarded-Proto: https` sets `Secure`; an untrusted sender's headers are ignored | Planned |
-| 4 | `healthz`, `PORT`, gRPC on the HTTP port | Tests: `healthz` answers 200 before and after a reload; `PORT=8080` listens there; a gRPC call works on the HTTP port | Planned |
-| 5 | Hosted mode: write actions off, HTML refused, outbound policy on | Tests: every writing endpoint answers a problem; golden files show no write buttons; an HTML state is refused | Planned |
-| 6 | `slog` JSON logs and the metrics endpoint | Golden log line; metrics follow requests and reset | Planned |
-| 7 | Docs (`docs/install.md` Docker section, a new "Hosting" page, `control-api.md`), changelog, Dockerfile defaults | The Docker image's `CMD` documents hosted mode; docs examples are run by the doc test | Planned |
+| 1 | Outbound policy: a guarded `net.Dialer` (`Control` hook) shared by webhooks and the proxy, plus an allow list | Tests: webhook and proxy to `127.0.0.1`, `10.0.0.1`, `169.254.169.254` and a name that resolves to loopback are refused off loopback and allowed on it; allowed hosts pass | Done; `server.Outbound`, checked in the dialer's Control hook. `start` restricts off loopback, `--allow-outbound` / `MOCKMACHINA_ALLOW_OUTBOUND` allow ranges or names, the proxy target is allowed, and Settings shows the policy |
+| 2 | Inbound limits: body size, rate limit, collection cap, timeouts | Tests: an oversized body gets 413, a burst gets 429 with `Retry-After`, the 1,001st POST is refused with a problem | Done; `server.Limits` in front of the mock and control API: 413 over `--max-body` (1 MiB, at most 64 MiB, replacing a silent 1 MiB cut), 429 with `Retry-After` over `--rate-limit` / `--rate-burst` (50/s, 100), 507 past `--max-items` (1,000). Change from H-3: the rate limit is on by default only once other machines can reach the mock, like the outbound check, so local test suites aren't throttled; setting `--rate-limit` applies it anywhere. Read and write timeouts are left out: they would cut long-lived WebSocket and SSE connections |
+| 3 | Trusted proxies: forwarded headers feed the Secure cookie and the "this machine" check | Tests: with a trusted proxy, `X-Forwarded-Proto: https` sets `Secure`; an untrusted sender's headers are ignored | Done; `server.Forwarded` with `--trusted-proxy` / `MOCKMACHINA_TRUSTED_PROXIES`. It drives the client IP (rate limit, "this machine"), the Secure cookie and Try it's scheme. Found and closed on the way: a request carrying forwarding headers from an untrusted sender no longer counts as local. Before, nginx on the same machine (loopback, `Host: localhost` by default) made every request it passed on look local, and the control API answered without a token |
+| 4 | `healthz`, `PORT`, gRPC on the HTTP port | Tests: `healthz` answers 200 before and after a reload; `PORT=8080` listens there; a gRPC call works on the HTTP port | Done; `GET /__mockmachina/healthz` answers without the token; `PORT` counts when `--port` isn't given, ahead of `config.yaml`; `--grpc-shared` serves gRPC on the HTTP port over h2c (or h2 with `--https`), routed ahead of the limits so they don't read its streams |
+| 5 | Hosted mode: write actions off, HTML refused, outbound policy on | Tests: every writing endpoint answers a problem; golden files show no write buttons; an HTML state is refused | Done; `--hosted` / `MOCKMACHINA_HOSTED`. Make default and Save current states answer 403 `hosted` and their buttons are hidden; states that are HTML, XHTML or SVG (by type, or sniffed) answer 403 with `nosniff`; outbound and rate limits always on; a proxy target from `config.yaml` isn't allowed automatically, only one from `--proxy`. A "hosted" pill in the top bar and a Settings line |
+| 6 | `slog` JSON logs and the metrics endpoint | Golden log line; metrics follow requests and reset | Done; `--log-format json` (one `slog` record per line: banner, notes, and a `request` record with the same fields as the text line plus `duration_ms`); `GET /__mockmachina/metrics` in Prometheus text (routes gauge, requests by kind, route and status, duration summary by route), under the control API's access rules, cleared by reset |
+| 7 | Docs (`docs/install.md` Docker section, a new "Hosting" page, `control-api.md`), changelog, Dockerfile defaults | The Docker image's `CMD` documents hosted mode; docs examples are run by the doc test | Done; `docs/hosting.md`, the control API's new endpoints and proxy rule, Docker notes in `install.md`, a Dockerfile comment, the changelog. The example log line is copied from a real run |
 
 ### Tests, exit criteria and risks
 

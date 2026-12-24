@@ -18,6 +18,8 @@ func public(r *http.Request) bool {
 		return true
 	case r.Method == http.MethodPost && r.URL.Path == uiPrefix+"login":
 		return true
+	case (r.Method == http.MethodGet || r.Method == http.MethodHead) && r.URL.Path == prefix+"healthz":
+		return true
 	}
 	return false
 }
@@ -78,7 +80,7 @@ func (a *API) login(w http.ResponseWriter, req *http.Request) {
 	}
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // a mock on a LAN usually serves plain http, where a Secure cookie would never come back; Secure is set over TLS
 		Name: sessionCookie, Value: a.opts.Token, Path: prefix,
-		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: req.TLS != nil,
+		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: a.opts.Forwarded.Secure(req),
 	})
 	http.Redirect(w, req, uiPrefix, http.StatusSeeOther)
 }

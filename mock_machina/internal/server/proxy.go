@@ -18,6 +18,7 @@ type proxy struct {
 func newProxy(target *url.URL, opts Options) *proxy {
 	p := &proxy{target: target, reporter: opts.reporter}
 	p.reverse = &httputil.ReverseProxy{
+		Transport: opts.Outbound.transport(),
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
 			pr.SetXForwarded()

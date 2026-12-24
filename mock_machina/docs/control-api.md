@@ -22,6 +22,8 @@ A running mock answers a small HTTP API under `/__mockmachina/` on its own port.
 | `GET /__mockmachina/events` | A server-sent event stream: one `request` event per request the mock answers, and a `reload` event when the project changes |
 | `GET /__mockmachina/docs/` | API docs for the routes, in Swagger UI |
 | `GET /__mockmachina/openapi.yaml` | The routes as an OpenAPI 3.1 file, as `mockmachina export` writes it |
+| `GET /__mockmachina/healthz` | `{"status":"ok","routes":14}`, to anyone, for health checks |
+| `GET /__mockmachina/metrics` | Requests and timings in Prometheus's text format ([hosting](hosting.md#on-a-container-platform)) |
 
 Route paths under `/__mockmachina/` are reserved; `lint` and `start` report one as a problem.
 
@@ -208,6 +210,10 @@ curl -H 'Authorization: Bearer secret' localhost:4001/__mockmachina/routes
 ```
 
 The API docs and the OpenAPI file follow the same rules. A browser signed in to the [dashboard](dashboard.md#from-another-machine) can open them too: the dashboard's cookie reaches every page under `/__mockmachina/`, but the JSON API still needs the header.
+
+A request that came through a proxy, carrying `Forwarded`, `X-Forwarded-*` or `X-Real-IP`, never counts as coming from this machine, even when the proxy connects from loopback. Behind a reverse proxy, send the token; with `--trusted-proxy`, the client the proxy names is what counts. See [hosting](hosting.md#behind-a-reverse-proxy).
+
+In [hosted mode](hosting.md#hosted-mode), actions that write files (`persist: true`, `POST /__mockmachina/scenarios`) answer `403` with `hosted`.
 
 A browser page from another site can't use the API, even on your machine. Any request whose `Origin` doesn't match the mock's own address is refused.
 

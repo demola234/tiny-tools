@@ -19,4 +19,7 @@ COPY --from=build /out/mockmachina /usr/local/bin/mockmachina
 WORKDIR /mock
 EXPOSE 4001
 ENTRYPOINT ["mockmachina"]
+# Reachable from other machines, so outbound and rate limits are on; see
+# docs/hosting.md. For a public host, add --hosted (or MOCKMACHINA_HOSTED=1),
+# --grpc-shared and --log-format json.
 CMD ["start", "--plain", "--host", "0.0.0.0", "--dir", "/mock/.mockmachina", "--watch-interval", "500ms"]

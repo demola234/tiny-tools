@@ -60,6 +60,16 @@ type startOptions struct {
 	plain      bool
 	grpcPort   int
 	grpcSet    bool
+	allowOut   []string
+	maxBody    int64
+	rate       float64
+	rateSet    bool
+	burst      int
+	maxItems   int
+	trusted    []string
+	grpcShared bool
+	hosted     bool
+	logFormat  string
 }
 
 func newStartCmd() *cobra.Command {
@@ -95,6 +105,9 @@ func startArgs(opts *startOptions) cobra.PositionalArgs {
 		if (opts.tlsCert == "") != (opts.tlsKey == "") {
 			return UsageError(errors.New("--tls-cert and --tls-key go together"))
 		}
+		if err := opts.checkLimits(); err != nil {
+			return err
+		}
 		if opts.watchEvery <= 0 {
 			return UsageError(errors.New("watch interval must be more than 0 (--watch-interval)"))
 		}
@@ -114,6 +127,7 @@ func (o *startOptions) prepare(cmd *cobra.Command) error {
 	}
 	o.dir = dir
 	o.hostSet, o.portSet = cmd.Flags().Changed("host"), cmd.Flags().Changed("port")
+	o.rateSet = cmd.Flags().Changed("rate-limit")
 	o.grpcSet = cmd.Flags().Changed("grpc-port")
 	return nil
 }
@@ -133,16 +147,29 @@ func addStartFlags(cmd *cobra.Command, opts *startOptions) {
 	cmd.Flags().Uint64Var(&opts.seed, "seed", 0, "seed for random states and fake data, to replay a run (default: seed in config.yaml, or a new one each start)")
 	cmd.Flags().StringVar(&opts.proxy, "proxy", "", "send requests that match no route, and routes with serve: proxy, to this backend URL (default: proxy in config.yaml)")
 	cmd.Flags().DurationVar(&opts.watchEvery, "watch-interval", defaultWatchEvery, "how often to check .mockmachina/ for changes")
+	cmd.Flags().Int64Var(&opts.maxBody, "max-body", server.DefaultMaxBody, "largest request body accepted, in bytes, up to 64 MiB; bigger ones get 413")
+	cmd.Flags().Float64Var(&opts.rate, "rate-limit", defaultRate, "requests a second one client may send once other machines can reach the mock; more get 429 (0: no limit; set it to limit on loopback too)")
+	cmd.Flags().IntVar(&opts.burst, "rate-burst", defaultBurst, "requests one client may send at once before --rate-limit applies")
+	cmd.Flags().IntVar(&opts.maxItems, "max-items", defaultMaxItems, "items each CRUD collection may hold; one more gets 507 (0: no limit)")
+	cmd.Flags().StringVar(&opts.logFormat, "log-format", "text", "log lines as text, or as json (one object per line) for a log collector; with --plain or when the output isn't a terminal")
+	cmd.Flags().BoolVar(&opts.hosted, "hosted", false, "run as a hosted mock: no file writes, no HTML responses, outbound and rate limits always on (also "+hostedEnv+"=1)")
+	cmd.Flags().BoolVar(&opts.grpcShared, "grpc-shared", false, "serve gRPC on the HTTP port (HTTP/2 without TLS, or over --https) instead of --grpc-port, for hosts that give a service one port")
+	cmd.Flags().StringSliceVar(&opts.trusted, "trusted-proxy", nil, "believe X-Forwarded-For and X-Forwarded-Proto from these addresses or ranges, the reverse proxies in front of the mock (also "+trustedProxiesEnv+", comma-separated)")
+	cmd.Flags().StringSliceVar(&opts.allowOut, "allow-outbound", nil, "when other machines can reach the mock, let webhooks and the proxy connect to these private addresses anyway: IP ranges or host names, repeatable (also "+allowOutboundEnv+", comma-separated)")
 }
 
 func runStart(ctx context.Context, stdout, stderr io.Writer, o startOptions) error {
-	log := &syncWriter{w: stdout}
-	sess, err := openSession(ctx, o, func(r server.Request) { log.line(formatRequest(r)) }, log.line)
+	log := newRunLog(stdout, o.logFormat == "json")
+	sess, err := openSession(ctx, o, log.request, log.line)
 	if err != nil {
 		return sessionError(stderr, err)
 	}
 	home, _ := os.UserHomeDir()
-	if card, ok := o.card(sess, infoFrom(ctx), home); ok {
+	if log.json != nil {
+		for _, l := range append([]string{sess.banner}, sess.notes...) {
+			log.line(l)
+		}
+	} else if card, ok := o.card(sess, infoFrom(ctx), home); ok {
 		playIntro(ctx, stdout, func(at time.Duration) string { return card.RenderAt(o.width, o.dark, at) }, clock.Real{})
 	} else {
 		for _, l := range append([]string{sess.banner}, sess.notes...) {
@@ -183,6 +210,7 @@ type session struct {
 
 func openSession(ctx context.Context, o startOptions, report func(server.Request), logf func(string)) (*session, error) {
 	o.memory = server.NewMemory()
+	o.memory.SetItemLimit(o.maxItems)
 	watcher := watch.Poller{Dir: o.dir, Interval: o.watchEvery, Clock: clock.Real{}}.Start()
 	proj, probs, err := config.Load(o.dir)
 	if err != nil {
@@ -193,7 +221,7 @@ func openSession(ctx context.Context, o startOptions, report func(server.Request
 	}
 	o.source = seed.New(cmp.Or(o.seed, proj.Config.Seed, seed.Pick()))
 	token, note := o.controlAccess(proj.Config)
-	ctl := control.New(proj, control.Options{Name: projectName(o.dir), Dir: o.dir, Memory: o.memory, Token: token})
+	ctl := control.New(proj, control.Options{Name: projectName(o.dir), Dir: o.dir, Memory: o.memory, Token: token, Forwarded: o.forwarded(), Hosted: o.isHosted()})
 	logRequest := report
 	report = func(r server.Request) {
 		logRequest(r)
@@ -217,6 +245,9 @@ func openSession(ctx context.Context, o startOptions, report func(server.Request
 		if err != nil {
 			_ = s.ln.Close()
 			return nil, err
+		}
+		if o.grpcShared {
+			cfg.NextProtos = []string{"h2", "http/1.1"}
 		}
 		s.ln, scheme = tls.NewListener(s.ln, cfg), "https"
 	}
@@ -279,7 +310,7 @@ func (s *session) run(ctx context.Context) error {
 	watching.Go(func() {
 		s.watcher.Run(ctx, s.rl.reload)
 	})
-	if s.grpc != nil {
+	if s.grpcLn != nil {
 		watching.Go(func() { _ = s.grpc.Serve(s.grpcLn) })
 		watching.Go(func() {
 			<-ctx.Done()
@@ -290,7 +321,7 @@ func (s *session) run(ctx context.Context) error {
 		<-ctx.Done()
 		s.rl.control.Close()
 	})
-	err := serve(ctx, s.ln, s.rl.handler())
+	err := serveHTTP(ctx, s.ln, s.handler(), s.grpcLn == nil && s.grpc != nil)
 	watching.Wait()
 	return err
 }
@@ -303,12 +334,18 @@ func (s *session) openGRPC(ctx context.Context, o startOptions, proj *model.Proj
 	if err != nil {
 		return err
 	}
+	s.rl.grpc = server.NewLiveGRPC(h)
+	s.grpc = server.GRPCServer(s.rl.grpc)
+	if o.grpcShared {
+		at := s.ln.Addr().String()
+		s.rl.control.SetGRPC(at + " (shared)")
+		s.notes = append(s.notes, fmt.Sprintf("gRPC on the HTTP port %s (try: grpcurl -plaintext %s list)", at, at))
+		return nil
+	}
 	addr := o.grpcAddress(proj.Config)
 	if s.grpcLn, err = listen(ctx, addr); err != nil {
 		return err
 	}
-	s.rl.grpc = server.NewLiveGRPC(h)
-	s.grpc = server.GRPCServer(s.rl.grpc)
 	at := s.grpcLn.Addr().String()
 	s.rl.control.SetGRPC(at)
 	s.notes = append(s.notes, fmt.Sprintf("gRPC on %s (try: grpcurl -plaintext %s list)", at, at))
@@ -331,6 +368,7 @@ func (o startOptions) serverOptions(cfg model.Config, report func(server.Request
 		Report: report, Clock: clock.Real{}, DisableCORS: o.noCORS, NoMockHeaders: o.noMockHdrs,
 		Proxy: o.proxyTarget(cfg), Memory: o.memory, Seed: o.source, Locale: cfg.Locale,
 		NoRequestValidation: o.noValidate, Dashboard: model.ControlPrefix + "ui/",
+		Outbound: o.outbound(cfg), RefuseHTML: o.isHosted(),
 	}
 }
 
@@ -350,6 +388,9 @@ func (o startOptions) address(cfg model.Config) string {
 	host, port := cfg.Host, cfg.Ports.Mock
 	if o.hostSet {
 		host = o.host
+	}
+	if p, ok := envPort(); ok && !o.portSet {
+		port = p
 	}
 	if o.portSet {
 		port = o.port
@@ -449,7 +490,19 @@ func describe(changed []string) string {
 }
 
 func serve(ctx context.Context, ln net.Listener, h http.Handler) error {
+	return serveHTTP(ctx, ln, h, false)
+}
+
+// serveHTTP serves h on ln. With h2c, it also speaks HTTP/2 without TLS,
+// which gRPC on the HTTP port needs.
+func serveHTTP(ctx context.Context, ln net.Listener, h http.Handler, h2c bool) error {
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: readHeaderTimeout}
+	if h2c {
+		srv.Protocols = new(http.Protocols)
+		srv.Protocols.SetHTTP1(true)
+		srv.Protocols.SetHTTP2(true)
+		srv.Protocols.SetUnencryptedHTTP2(true)
+	}
 	stopped := make(chan error, 1)
 	go func() {
 		<-ctx.Done()
