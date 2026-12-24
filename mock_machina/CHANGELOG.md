@@ -2,9 +2,9 @@
 
 All notable changes to MockMachina are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Release tags are `mock_machina/vX.Y.Z`.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-24
 
-The dashboard catches up with the plan for it: coverage you can work through, scenarios you can save, items you can add, and API docs. It also gets a look to match: icons, motion, a phone layout and a Settings view.
+The dashboard catches up with the plan for it: coverage you can work through, scenarios you can save, items you can add, and API docs, with a look to match: icons, motion, a phone layout and a Settings view. The mock can now be hosted where others reach it, with outbound and inbound limits, reverse-proxy support, a hosted mode, health checks, JSON logs and metrics. This release also fixes security issues in 0.2.0; upgrade if a reverse proxy sits in front of your mock.
 
 ### Added
 
