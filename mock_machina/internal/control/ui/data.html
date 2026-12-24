@@ -3,7 +3,7 @@
 <h1>Data</h1>
 <p class="lede">Collections remember what your app writes, so a POST shows up on the next GET. Changes stay in memory; files on disk don't change.</p>
 </div>
-<form hx-post="{{.Base}}reset"><button type="submit" class="button">Reset data and counters</button></form>
+<form hx-post="{{.Base}}reset"><button type="submit" class="button">{{icon "rotate-ccw"}}Reset data and counters</button></form>
 </div>
 <div id="data" class="routes">
 {{- with .Collections}}
@@ -38,7 +38,7 @@
 <form class="stack-form" hx-post="{{$.Base}}data/{{.Name}}/add" hx-target="#data" hx-select="#data" hx-swap="outerHTML">
 <label>JSON, as your app would POST it. Leave out <code>{{.IDField}}</code> to get one made for you.
 <textarea name="item" rows="4" required spellcheck="false" placeholder="{&#34;sku&#34;: &#34;TEE&#34;, &#34;qty&#34;: 1}">{{$.Draft}}</textarea></label>
-<button type="submit" class="button primary">Add</button>
+<button type="submit" class="button primary">{{icon "plus"}}Add</button>
 </form>
 </details>
 {{- if .Rows}}
@@ -47,7 +47,7 @@
 <thead><tr>{{range .Columns}}<th scope="col">{{.}}</th>{{end}}<th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
 <tbody>
 {{- range .Rows}}
-<tr>{{range .Cells}}<td><code>{{.}}</code></td>{{end}}<td><form hx-post="{{.Delete}}" hx-target="#data" hx-select="#data" hx-swap="outerHTML"><button type="submit" class="link-button" aria-label="Delete {{.ID}}">Delete</button></form></td></tr>
+<tr>{{range .Cells}}<td><code>{{.}}</code></td>{{end}}<td><form hx-post="{{.Delete}}" hx-target="#data" hx-select="#data" hx-swap="outerHTML"><button type="submit" class="link-button" aria-label="Delete {{.ID}}">{{icon "trash-2"}}Delete</button></form></td></tr>
 {{- end}}
 </tbody>
 </table>

@@ -103,7 +103,7 @@ linters:
   exclusions:
     presets: [std-error-handling, common-false-positives]
     rules:
-      - path: (cmd/mockmachina|tools/release)/main\.go
+      - path: (cmd/mockmachina|tools/release|tools/icons)/main\.go
         linters: [forbidigo]
         text: "os\\.(Exit|Getwd)"
       - path: internal/clock/

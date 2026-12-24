@@ -174,3 +174,50 @@ func TestStart_OpeningTheRootInABrowserShowsTheDashboard(t *testing.T) {
 		t.Errorf("GET / from a client = %d, want the mock's 404", code)
 	}
 }
+
+func TestStart_SettingsViewShowsWhatItRunsWith(t *testing.T) {
+	t.Setenv("MOCKMACHINA_CONTROL_TOKEN", "s3cret-value")
+
+	port := freePort(t)
+	lines, stop := startInBackground(t, "--dir", copyUsersProject(t), "--port", port, "--seed", "42", "--no-cors")
+	defer stop()
+	<-lines
+	go func() {
+		for range lines {
+		}
+	}()
+	code, body := get(t, "http://127.0.0.1:"+port+"/__mockmachina/ui/settings", "")
+	if code != http.StatusOK {
+		t.Fatalf("GET settings = %d", code)
+	}
+	for _, want := range []string{
+		"<dt>Address</dt><dd><code>http://127.0.0.1:" + port + "</code> <span class=\"meta\">--host / --port</span>",
+		"<dt>Seed</dt><dd><code>42</code> <span class=\"meta\">--seed</span>",
+		"<dt>CORS headers</dt><dd><code>off</code> <span class=\"meta\">--no-cors</span>",
+		"<dt>Control token</dt><dd><code>not needed: only this machine can reach the mock</code>",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("settings missing %q", want)
+		}
+	}
+	if strings.Contains(body, "s3cret-value") {
+		t.Error("the settings page shows the control token's value")
+	}
+}
+
+func TestStart_SettingsNameTheTokenSourceNotTheToken(t *testing.T) {
+	t.Setenv("MOCKMACHINA_CONTROL_TOKEN", "s3cret-value")
+
+	port := freePort(t)
+	lines, stop := startInBackground(t, "--dir", copyUsersProject(t), "--host", "0.0.0.0", "--port", port)
+	defer stop()
+	<-lines
+	go func() {
+		for range lines {
+		}
+	}()
+	_, body := get(t, "http://127.0.0.1:"+port+"/__mockmachina/ui/settings", "")
+	if !strings.Contains(body, "<code>from MOCKMACHINA_CONTROL_TOKEN</code>") || strings.Contains(body, "s3cret-value") {
+		t.Errorf("token line wrong, or the value leaked:\n%s", body)
+	}
+}

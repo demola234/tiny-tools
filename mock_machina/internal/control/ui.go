@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -22,10 +23,23 @@ const (
 //go:embed ui
 var uiFiles embed.FS
 
-var pages = parsePages("overview", "routes", "traffic", "data", "scenarios", "coverage")
+var pages = parsePages("overview", "routes", "traffic", "data", "scenarios", "coverage", "settings")
+
+// funcs are the helpers every page can use. icon draws one symbol from the
+// sprite in ui/icons.html, which the layout includes once per page.
+var funcs = template.FuncMap{
+	"icon": func(name string) template.HTML {
+		if !iconName.MatchString(name) {
+			panic("icon name " + strconv.Quote(name))
+		}
+		return template.HTML(`<svg class="icon" aria-hidden="true"><use href="#i-` + name + `"></use></svg>`) //nolint:gosec // the name is checked above and comes from our templates
+	},
+}
+
+var iconName = regexp.MustCompile(`^[a-z0-9-]+$`)
 
 func parsePages(names ...string) map[string]*template.Template {
-	layout := template.Must(template.ParseFS(uiFiles, "ui/layout.html", "ui/rows.html"))
+	layout := template.Must(template.New("").Funcs(funcs).ParseFS(uiFiles, "ui/layout.html", "ui/rows.html", "ui/icons.html"))
 	out := make(map[string]*template.Template, len(names))
 	for _, name := range names {
 		out[name] = template.Must(template.Must(layout.Clone()).ParseFS(uiFiles, "ui/"+name+".html"))
@@ -63,6 +77,7 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("POST "+uiPrefix+"coverage/pin", a.coveragePinFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"coverage/next", a.coverageNextFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"palette", a.palette)
+	a.mux.HandleFunc("GET "+uiPrefix+"settings", a.settingsView)
 	a.mux.HandleFunc("POST "+uiPrefix+"login", a.login)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios/{name}/apply", a.applyFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios", a.saveScenarioFromUI)
@@ -87,6 +102,8 @@ func guardUI(w http.ResponseWriter, req *http.Request) bool {
 }
 
 type navItem struct {
+	Heading string
+	Icon    string
 	Label   string
 	Href    string
 	Count   string
@@ -122,7 +139,11 @@ func (a *API) page(req *http.Request, title string) page {
 	}
 	pg := page{Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
 	for i, v := range views {
-		pg.Nav = append(pg.Nav, navItem{Label: v.label, Href: uiPrefix + v.path, Count: counts[i], Current: v.label == title})
+		heading := ""
+		if i == 0 || v.group != views[i-1].group {
+			heading = v.group
+		}
+		pg.Nav = append(pg.Nav, navItem{Heading: heading, Icon: v.icon, Label: v.label, Href: uiPrefix + v.path, Count: counts[i], Current: v.label == title})
 	}
 	for _, r := range p.Routes {
 		if n := len(pg.Groups); n > 0 && pg.Groups[n-1].Name == r.Group {

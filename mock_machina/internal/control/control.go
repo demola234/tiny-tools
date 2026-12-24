@@ -50,11 +50,12 @@ type Options struct {
 }
 
 type API struct {
-	opts    Options
-	project atomic.Pointer[model.Project]
-	events  *hub
-	mux     *http.ServeMux
-	grpc    string
+	opts     Options
+	project  atomic.Pointer[model.Project]
+	events   *hub
+	mux      *http.ServeMux
+	grpc     string
+	settings []Setting
 }
 
 func New(p *model.Project, opts Options) *API {
