@@ -2,6 +2,18 @@
 
 All notable changes to MockMachina are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Release tags are `mock_machina/vX.Y.Z`.
 
+## [Unreleased]
+
+The dashboard edits the contract, not only shows it.
+
+### Added
+
+- Edit a state from the Routes page: status, latency and jitter, fault, headers and JSON body. Add a route or a state, edit a route's summary, contract status, owners and active state, and delete states and routes. Every change is written one key at a time, so comments, blank lines and everything you didn't touch stay as they were; it's checked against the whole project before it's written; and a file changed since the dialog opened is never overwritten. The dialogs check as you type. See [editing](docs/dashboard.md#editing).
+- Edit CRUD collection items on Data (memory only, like adding and deleting).
+- Edit `config.yaml`'s proxy, seed and locale from Settings.
+- An Import / Export dialog: preview and import an OpenAPI, Swagger or Postman spec as `mockmachina import` would, and download the routes as OpenAPI or as a Postman collection and environment (`/__mockmachina/postman.json`, `/__mockmachina/postman-environment.json`).
+- Control API endpoints for all of it: `POST`, `PATCH` and `DELETE` on `/__mockmachina/routes/{id}` and its states, `PUT /__mockmachina/collections/{name}/{id}`, `PATCH /__mockmachina/config` and `POST /__mockmachina/import`, with `hash` to refuse stale edits and `?dry_run=1`. See [editing files](docs/control-api.md#editing-files).
+
 ## [0.3.0] - 2026-12-24
 
 The dashboard catches up with the plan for it: coverage you can work through, scenarios you can save, items you can add, and API docs, with a look to match: icons, motion, a phone layout and a Settings view. The mock can now be hosted where others reach it, with outbound and inbound limits, reverse-proxy support, a hosted mode, health checks, JSON logs and metrics. This release also fixes security issues in 0.2.0; upgrade if a reverse proxy sits in front of your mock.

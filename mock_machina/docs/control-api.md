@@ -24,6 +24,16 @@ A running mock answers a small HTTP API under `/__mockmachina/` on its own port.
 | `GET /__mockmachina/openapi.yaml` | The routes as an OpenAPI 3.1 file, as `mockmachina export` writes it |
 | `GET /__mockmachina/healthz` | `{"status":"ok","routes":14}`, to anyone, for health checks |
 | `GET /__mockmachina/metrics` | Requests and timings in Prometheus's text format ([hosting](hosting.md#on-a-container-platform)) |
+| `POST /__mockmachina/routes` | Add a route ([editing](#editing-files)) |
+| `PATCH /__mockmachina/routes/{id}` | Change a route's summary, status, owners or active state |
+| `DELETE /__mockmachina/routes/{id}` | Delete a route |
+| `POST /__mockmachina/routes/{id}/states` | Add a state |
+| `PATCH /__mockmachina/routes/{id}/states/{state}` | Change a state's status, latency, jitter, fault, headers or body |
+| `DELETE /__mockmachina/routes/{id}/states/{state}` | Delete a state |
+| `PUT /__mockmachina/collections/{name}/{id}` | Replace a CRUD item, as `PUT` on its route would |
+| `PATCH /__mockmachina/config` | Change `config.yaml`'s proxy, seed or locale |
+| `POST /__mockmachina/import` | Import an OpenAPI, Swagger or Postman spec sent as the body |
+| `GET /__mockmachina/postman.json`, `postman-environment.json` | The routes as a Postman collection and environment |
 
 Route paths under `/__mockmachina/` are reserved; `lint` and `start` report one as a problem.
 
@@ -189,6 +199,31 @@ curl -X POST localhost:4001/__mockmachina/scenarios -d '{"name":"checkout-fails"
 ```
 
 This writes `.mockmachina/scenarios/checkout-fails.yaml` with every pinned route and its state, ready to commit. It never overwrites a file: a name that's taken answers `409` with `exists`, a name that isn't lowercase letters, digits and dashes answers `400` with `bad_name`, and nothing pinned answers `400` with `no_pins`. The mock reads the new file on its next hot reload, like any other edit.
+
+## Editing files
+
+The editing endpoints change your files as the [dashboard](dashboard.md#editing) does: one key at a time, checked against the whole project before anything is written, and never over a change made since you read the file.
+
+```sh
+curl -X PATCH localhost:4001/__mockmachina/routes/users.list/states/empty -d '{"status": 503, "latency": "2s"}'
+```
+
+```json
+{"file":"routes/users.yaml","hash":"9f3c…"}
+```
+
+- **Only the fields you send change.** A field set to `null`, `""` or `0` is removed from the state.
+- **`hash`** is the file's SHA-256 as you last saw it, from the previous answer. Send it back, and an edit made since then is refused with `409` `stale` instead of being overwritten. Leave it out to skip the check.
+- **`?dry_run=1`** checks without writing.
+- **An edit that would break the project** answers `422` `invalid` with `problems`, the lines `lint` would print. Nothing is written.
+
+```sh
+curl -X POST localhost:4001/__mockmachina/routes -d '{"method": "GET", "path": "/health", "states": [{"name": "ok", "body": {"up": true}}]}'
+curl -X DELETE 'localhost:4001/__mockmachina/routes/users.list/states/full?active=empty'
+curl -X POST 'localhost:4001/__mockmachina/import?dry_run=1&name=shop.yaml' --data-binary @shop.yaml
+```
+
+Deleting the active state needs `active`, the state that takes over. In [hosted mode](hosting.md#hosted-mode) every editing endpoint answers `403` `hosted`.
 
 ## Who can use it
 
