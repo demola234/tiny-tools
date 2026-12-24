@@ -73,6 +73,22 @@
 <dt>gRPC</dt><dd><code>127.0.0.1:4002</code></dd>
 </dl>
 </section>
+<section class="panel" id="config-form">
+<h2>config.yaml</h2>
+<form class="edit-form" hx-post="/__mockmachina/ui/settings" hx-target="#config-form" hx-select="#config-form" hx-swap="outerHTML">
+<input type="hidden" name="hash" value="">
+<div class="edit-row">
+<label class="wide">Real backend (proxy) <input name="proxy" value="" placeholder="http://localhost:8080"></label>
+<label>Seed <input name="seed" inputmode="numeric" value="" placeholder="picked at start"></label>
+<label>Locale <select name="locale">
+<option selected>en</option>
+<option>en_NG</option>
+</select></label>
+</div>
+<p class="meta">Host <code>127.0.0.1</code> and port <code>4001</code> need a restart to change, so edit them in <code>config.yaml</code>. A <code>--proxy</code> or <code>--seed</code> flag wins over the file.</p>
+<div class="edit-actions"><button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Save config.yaml</button></div>
+</form>
+</section>
 <section class="panel">
 <h2>Dashboard</h2>
 <fieldset class="tabs theme-choice">

@@ -80,6 +80,7 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("POST "+uiPrefix+"coverage/next", a.coverageNextFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"palette", a.palette)
 	a.mux.HandleFunc("GET "+uiPrefix+"settings", a.settingsView)
+	a.mux.HandleFunc("POST "+uiPrefix+"settings", a.saveConfigFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"login", a.login)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios/{name}/apply", a.applyFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios", a.saveScenarioFromUI)

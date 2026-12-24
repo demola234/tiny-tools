@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -159,4 +160,32 @@ func hostedAPI(t *testing.T) (string, *control.API) {
 		t.Fatal(err)
 	}
 	return dir, control.New(proj, control.Options{Dir: dir, Memory: server.NewMemory(), Clock: fixedClock{}, Hosted: true})
+}
+
+func TestUI_EditConfig(t *testing.T) {
+	t.Parallel()
+
+	f := newFixtureWith(t, "", map[string]string{"routes/users.yaml": usersYAML, "config.yaml": "version: 1\nseed: 42\n"})
+	body := f.raw(t, "GET", "/__mockmachina/ui/settings", "", nil).Body.String()
+	m := regexp.MustCompile(`name="hash" value="([0-9a-f]{64})"`).FindStringSubmatch(body)
+	if m == nil || !strings.Contains(body, `name="seed" inputmode="numeric" value="42"`) {
+		t.Fatalf("config form:\n%s", body)
+	}
+	form := "hash=" + m[1] + "&proxy=http%3A%2F%2Flocalhost%3A9000&seed=42&locale=en"
+	body = f.raw(t, "POST", "/__mockmachina/ui/settings", form, htmx).Body.String()
+	if !strings.Contains(body, "Saved to config.yaml") {
+		t.Fatalf("save:\n%s", body)
+	}
+	if got := string(readBytes(t, filepath.Join(f.dir, "config.yaml"))); got != "version: 1\nseed: 42\nproxy: http://localhost:9000\n" {
+		t.Errorf("config.yaml = %q; only the proxy should change", got)
+	}
+	if body := f.raw(t, "POST", "/__mockmachina/ui/settings", form, htmx).Body.String(); !strings.Contains(body, "changed on disk") {
+		t.Error("a second save with the old hash wasn't refused")
+	}
+	if code, got := f.call(t, "PATCH", "/__mockmachina/config", `{"locale": "en_NG"}`, nil); code != 200 || got["file"] != "config.yaml" {
+		t.Errorf("PATCH config = %d %v", code, got)
+	}
+	if code, got := f.call(t, "PATCH", "/__mockmachina/config", `{"proxy": "nope"}`, nil); code != 400 {
+		t.Errorf("PATCH a bad proxy = %d %v", code, got)
+	}
 }

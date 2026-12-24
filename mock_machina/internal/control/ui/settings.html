@@ -17,6 +17,34 @@
 <p class="empty">This mock didn't report its settings.</p>
 {{- end}}
 </section>
+{{- if not .Hosted}}
+<section class="panel" id="config-form">
+<h2>config.yaml</h2>
+{{- with .Config}}
+{{- with .Notice}}
+<p class="notice" role="status">{{.}}</p>
+{{- end}}
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{$.Base}}settings" hx-target="#config-form" hx-select="#config-form" hx-swap="outerHTML">
+<input type="hidden" name="hash" value="{{.Hash}}">
+<div class="edit-row">
+<label class="wide">Real backend (proxy) <input name="proxy" value="{{.Proxy}}" placeholder="http://localhost:8080"></label>
+<label>Seed <input name="seed" inputmode="numeric" value="{{.Seed}}" placeholder="picked at start"></label>
+<label>Locale <select name="locale">
+{{- $locale := .Locale}}
+{{- range .Locales}}
+<option{{if eq . $locale}} selected{{end}}>{{.}}</option>
+{{- end}}
+</select></label>
+</div>
+<p class="meta">Host <code>{{.Host}}</code> and port <code>{{.Port}}</code> need a restart to change, so edit them in <code>config.yaml</code>. A <code>--proxy</code> or <code>--seed</code> flag wins over the file.</p>
+<div class="edit-actions"><button type="submit" class="button primary">{{icon "check"}}Save config.yaml</button></div>
+</form>
+{{- end}}
+</section>
+{{- end}}
 <section class="panel">
 <h2>Dashboard</h2>
 <fieldset class="tabs theme-choice">
