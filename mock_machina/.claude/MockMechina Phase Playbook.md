@@ -2158,7 +2158,7 @@ The three decisions from "Decisions to make before Phase 10" stand: the dashboar
 | # | Task | Done when | Status |
 | --- | --- | --- | --- |
 | 1 | This section and the status table | Reviewed with the plan | Done |
-| 2 | Edit engine: `EditState`, `EditRoute`, `DeleteState`, `DeleteRoute`, the overlay check and the file hash | Goldens show untouched lines identical around every kind of edit; one-line routes, stale hashes and edits that add a problem are refused | Planned |
+| 2 | Edit engine: `EditState`, `EditRoute`, `DeleteState`, `DeleteRoute`, the overlay check and the file hash | Goldens show untouched lines identical around every kind of edit; one-line routes, stale hashes and edits that add a problem are refused | Done; `config/edit.go`. A state written on one line is rewritten whole, as a block; everything else is spliced a key at a time. Deleting a key takes the comment lines directly above it, except a comment that opens the file. An edit clears `generated: true`; a fault edit keeps `rate` and `after`; CRLF files stay CRLF |
 | 3 | Edit a state: dialog, live lint, `PATCH /__mockmachina/routes/{id}/states/{state}` | Saving writes the file and the next request serves the change; a lint error shows and nothing is written | Planned |
 | 4 | New state and New route: "New" menu, dialogs, `POST` endpoints; `NewState` gains jitter and fault | Both write lint-clean files that load | Planned |
 | 5 | Route details and deleting, with confirmation | The last state can't be deleted; deleting the active state picks a new one | Planned |
