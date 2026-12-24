@@ -39,6 +39,7 @@
 <ul class="side-tools">
 <li><button type="button" data-dialog="palette" aria-keyshortcuts="/"><span class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>Search</span><kbd>/</kbd></button></li>
 <li><button type="button" data-dialog="shortcuts" aria-keyshortcuts="?"><span class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>Shortcuts</span><kbd>?</kbd></button></li>
+<li><button type="button" hx-get="/__mockmachina/ui/import" hx-target="#editor-body" hx-swap="innerHTML"><span class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg>Import / Export</span></button></li>
 <li><a href="/__mockmachina/ui/settings"><span class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>Settings</span></a></li>
 <li><a href="/__mockmachina/docs/" target="_blank" rel="noopener"><span class="with-icon"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg>API docs</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></a></li>
 </ul>
@@ -53,6 +54,7 @@
 <div class="new-menu-items" role="menu">
 <button type="button" role="menuitem" hx-get="/__mockmachina/ui/new/route" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg>New route</button>
 <button type="button" role="menuitem" hx-get="/__mockmachina/ui/new/state" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>New state</button>
+<button type="button" role="menuitem" hx-get="/__mockmachina/ui/import" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg>Import a spec</button>
 </div>
 </details>
 <button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><span class="search-label">Search or jump to…</span><kbd>⌘K</kbd></button>

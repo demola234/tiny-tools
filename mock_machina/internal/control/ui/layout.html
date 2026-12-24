@@ -39,6 +39,7 @@
 <ul class="side-tools">
 <li><button type="button" data-dialog="palette" aria-keyshortcuts="/"><span class="with-icon">{{icon "search"}}Search</span><kbd>/</kbd></button></li>
 <li><button type="button" data-dialog="shortcuts" aria-keyshortcuts="?"><span class="with-icon">{{icon "keyboard"}}Shortcuts</span><kbd>?</kbd></button></li>
+<li><button type="button" hx-get="{{.Base}}import" hx-target="#editor-body" hx-swap="innerHTML"><span class="with-icon">{{icon "book-open"}}Import / Export</span></button></li>
 <li><a href="{{.Base}}settings"{{if eq .Title "Settings"}} aria-current="page"{{end}}><span class="with-icon">{{icon "settings"}}Settings</span></a></li>
 <li><a href="{{.Docs}}" target="_blank" rel="noopener"><span class="with-icon">{{icon "book-open"}}API docs</span>{{icon "arrow-up-right"}}</a></li>
 </ul>
@@ -54,6 +55,7 @@
 <div class="new-menu-items" role="menu">
 <button type="button" role="menuitem" hx-get="{{.Base}}new/route" hx-target="#editor-body" hx-swap="innerHTML">{{icon "list"}}New route</button>
 <button type="button" role="menuitem" hx-get="{{.Base}}new/state" hx-target="#editor-body" hx-swap="innerHTML">{{icon "layers"}}New state</button>
+<button type="button" role="menuitem" hx-get="{{.Base}}import" hx-target="#editor-body" hx-swap="innerHTML">{{icon "book-open"}}Import a spec</button>
 </div>
 </details>
 {{- end}}
