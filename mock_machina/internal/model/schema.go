@@ -17,6 +17,7 @@ type Request struct {
 	Query   []Param
 	Headers []Param
 	Body    *SchemaRef
+	Upload  *Upload
 }
 
 type Param struct {

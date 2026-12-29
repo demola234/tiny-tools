@@ -6,20 +6,24 @@ import (
 )
 
 type Route struct {
-	ID         string
-	Method     Method
-	Path       string
-	Operation  string
-	Summary    string
-	Status     Status
-	Owners     Owners
-	Group      string
-	Examples   map[string]string
-	Active     string
-	Mode       Mode
-	Rules      []Rule
-	Serve      Serve
-	CRUD       *CRUD
+	ID        string
+	Method    Method
+	Path      string
+	Operation string
+	Summary   string
+	Status    Status
+	Owners    Owners
+	Group     string
+	Examples  map[string]string
+	Active    string
+	Mode      Mode
+	Rules     []Rule
+	Serve     Serve
+	CRUD      *CRUD
+	Paginate  *Paginate
+	RateLimit *RateLimit
+	// Download is the filename template for Content-Disposition; "" sends none.
+	Download   string
 	Request    *Request
 	Responses  []Response
 	Generated  bool

@@ -87,7 +87,7 @@ func TestLoadFS_Problems(t *testing.T) {
 		{
 			"unknown route field without suggestion",
 			map[string]string{"routes/r.yaml": withField("extra: red")},
-			[]string{`routes/r.yaml:3: unknown field "extra" (expected one of: route, operation, examples, summary, status, owners, request, responses, active, mode, rules, serve, crud, generated, states)`},
+			[]string{`routes/r.yaml:3: unknown field "extra" (expected one of: route, operation, examples, summary, status, owners, request, responses, active, mode, rules, serve, crud, paginate, rateLimit, download, generated, states)`},
 		},
 		{
 			"field defined twice",
