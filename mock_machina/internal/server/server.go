@@ -51,6 +51,7 @@ const (
 	ProblemInvalidRequest  Problem = "invalid request"
 	ProblemUnknownScenario Problem = "unknown scenario"
 	ProblemHTMLRefused     Problem = "HTML refused in hosted mode"
+	ProblemBadPage         Problem = "page that can't exist"
 )
 
 type Request struct {
@@ -284,16 +285,7 @@ func (x *exchange) respond(ctx context.Context, w http.ResponseWriter, st *model
 	}
 	x.sendWebhooks(ctx, x.hooks)
 	if x.crud(st) {
-		r := x.serveCRUD()
-		rec.Status = r.status
-		if r.body != nil {
-			h.Set("Content-Type", "application/json")
-		}
-		if r.location != "" {
-			h.Set("Location", r.location)
-		}
-		w.WriteHeader(r.status)
-		_, _ = w.Write(r.body)
+		x.writeCRUD(w, rec)
 		return
 	}
 	body := st.Body.Data
@@ -308,6 +300,12 @@ func (x *exchange) respond(ctx context.Context, w http.ResponseWriter, st *model
 		h.Set("X-Content-Type-Options", "nosniff")
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "html_refused", "message": "this hosted mock doesn't serve HTML, XHTML or SVG; serve JSON or another type"})
 		return
+	}
+	if x.pages(rec.Status, h) {
+		var ok bool
+		if body, ok = x.page(w, body, "id", rec); !ok {
+			return
+		}
 	}
 	if fires(st.Fault, x.opts.Seed, x.rt.ID, x.call) {
 		rec.Fault = st.Fault.Type

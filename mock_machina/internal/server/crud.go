@@ -121,6 +121,8 @@ type crudResult struct {
 	status   int
 	body     []byte
 	location string
+	// list is true for the collection's list, which pagination applies to.
+	list bool
 }
 
 func (x *exchange) crud(st *model.State) bool {
@@ -137,7 +139,7 @@ func (x *exchange) serveCRUD() crudResult {
 		if x.req.Method == http.MethodPost {
 			return x.create(c)
 		}
-		return list(c, x.req)
+		return list(c, x.req, pageParams(x.rt.Paginate))
 	}
 	i := c.find(cfg.IDField, id)
 	if i < 0 {
@@ -154,12 +156,12 @@ func (x *exchange) serveCRUD() crudResult {
 	}
 }
 
-func list(c *collection, req *http.Request) crudResult {
+func list(c *collection, req *http.Request, skip []string) crudResult {
 	var b bytes.Buffer
 	b.WriteByte('[')
 	n := 0
 	for _, it := range c.items {
-		if !matchesQuery(it, req) {
+		if !matchesQuery(it, req, skip) {
 			continue
 		}
 		if n > 0 {
@@ -169,12 +171,12 @@ func list(c *collection, req *http.Request) crudResult {
 		n++
 	}
 	b.WriteByte(']')
-	return crudResult{status: http.StatusOK, body: b.Bytes()}
+	return crudResult{status: http.StatusOK, body: b.Bytes(), list: true}
 }
 
-func matchesQuery(it *item, req *http.Request) bool {
+func matchesQuery(it *item, req *http.Request, skip []string) bool {
 	for key, values := range req.URL.Query() {
-		if key == stateQuery {
+		if key == stateQuery || slices.Contains(skip, key) {
 			continue
 		}
 		v, ok := it.values[key]
@@ -347,4 +349,26 @@ func (m *Memory) DeleteItem(cfg *model.CRUD, id string) bool {
 	}
 	c.items = slices.Delete(c.items, i, i+1)
 	return true
+}
+
+// writeCRUD answers from the collection, a page at a time when the route
+// paginates its list.
+func (x *exchange) writeCRUD(w http.ResponseWriter, rec *Request) {
+	r := x.serveCRUD()
+	rec.Status = r.status
+	h := w.Header()
+	if r.body != nil {
+		h.Set("Content-Type", "application/json")
+	}
+	if r.location != "" {
+		h.Set("Location", r.location)
+	}
+	if r.list && x.rt.Paginate != nil {
+		var ok bool
+		if r.body, ok = x.page(w, r.body, x.rt.CRUD.IDField, rec); !ok {
+			return
+		}
+	}
+	w.WriteHeader(r.status)
+	_, _ = w.Write(r.body)
 }

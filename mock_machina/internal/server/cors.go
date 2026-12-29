@@ -1,6 +1,9 @@
 package server
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+)
 
 const preflightMaxAge = "600"
 
@@ -18,7 +21,7 @@ func withCORS(next http.Handler) http.Handler {
 
 		method := r.Header.Get("Access-Control-Request-Method")
 		if r.Method != http.MethodOptions || method == "" {
-			h.Set("Access-Control-Expose-Headers", stateHeader+", "+routeHeader)
+			h.Set("Access-Control-Expose-Headers", exposed)
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -32,3 +35,10 @@ func withCORS(next http.Handler) http.Handler {
 		w.WriteHeader(http.StatusNoContent)
 	})
 }
+
+// exposed lists the answer headers a browser app may read across origins:
+// the mock's own, and those pagination, rate limits and downloads send.
+var exposed = strings.Join([]string{
+	stateHeader, routeHeader, "X-Total-Count", "Link", "Retry-After",
+	"X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Content-Disposition",
+}, ", ")
