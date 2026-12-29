@@ -39,6 +39,8 @@ const (
 	ReasonRandom     Reason = "random"
 	ReasonControl    Reason = "control"
 	ReasonScenario   Reason = "scenario"
+	// ReasonRateLimit is a request over its route's rateLimit.
+	ReasonRateLimit Reason = "rate limit"
 )
 
 type Problem string
@@ -92,6 +94,9 @@ type Options struct {
 	// one, by sniffing. A hosted mock refuses them, so its public URL can't
 	// host a phishing page.
 	RefuseHTML bool
+	// Client names the client a request comes from, for rateLimit's by:
+	// client. It defaults to the connection's IP address.
+	Client func(*http.Request) string
 
 	scenarios scenarios
 	webhooks  *http.Client
@@ -196,11 +201,11 @@ func serveRoute(rt *model.Route, opts Options, px *proxy, compiled routeTemplate
 			return
 		}
 		x := &exchange{rt: rt, opts: opts, req: req, call: opts.Memory.call(rt.ID), withBody: withBody, report: report}
-		name, reason, rule := pickState(rt, req, opts, x.call, x.facts)
-		rec := Request{Method: req.Method, Path: req.URL.Path, Route: rt.ID, State: name, Reason: reason, Rule: rule}
-		if rt.Method == model.MethodGraphQL {
-			rec.Method, rec.Path = string(model.MethodGraphQL), rt.Operation
+		name, reason, rule, done := x.choose(w)
+		if done {
+			return
 		}
+		rec := x.record(name, reason, rule)
 
 		st, ok := rt.States.Get(name)
 		if !ok {
@@ -242,6 +247,15 @@ type exchange struct {
 	cached   *match.Facts
 	raw      []byte
 	read     bool
+}
+
+// record starts the request's entry in the history.
+func (x *exchange) record(state string, reason Reason, rule int) Request {
+	rec := Request{Method: x.req.Method, Path: x.req.URL.Path, Route: x.rt.ID, State: state, Reason: reason, Rule: rule}
+	if x.rt.Method == model.MethodGraphQL {
+		rec.Method, rec.Path = string(model.MethodGraphQL), x.rt.Operation
+	}
+	return rec
 }
 
 func (x *exchange) body() []byte {
