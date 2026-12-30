@@ -24,6 +24,7 @@ OrderList:
   required: [orders]
   properties:
     orders: { type: array, items: { $ref: Order } }
+    nextCursor: { type: [string, "null"], description: "Pass as ?cursor= for the next page; null on the last" }
 Tracking:
   type: object
   required: [order, stage]

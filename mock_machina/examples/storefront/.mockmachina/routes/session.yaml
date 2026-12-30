@@ -58,3 +58,25 @@ delete:
     not_signed_in:
       status: 401
       body: { error: you're not signed in }
+
+avatar:
+  route: POST /me/avatar
+  summary: Upload a profile photo, PNG or JPEG up to 2MB
+  request:
+    upload: { max: 2MB, types: [image/png, image/jpeg], field: photo }
+  states:
+    saved:
+      status: 201
+      body: { url: "https://cdn.example.ng/avatars/{{ uuid }}.jpg" }
+    slow_upload:
+      status: 201
+      uploadSpeed: 50KB/s
+      body: { url: "https://cdn.example.ng/avatars/{{ uuid }}.jpg" }
+    stalled:
+      uploadSpeed: stall
+    unusable:
+      status: 422
+      body: { error: we couldn't find a face in that photo }
+    server_error:
+      status: 500
+      body: { error: something went wrong }

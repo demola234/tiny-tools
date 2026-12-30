@@ -53,10 +53,13 @@ type flatState struct {
 	Latency, Jitter          time.Duration
 	Fault                    string
 	Verbatim, SkipValidation bool
+	Speed                    int64
+	UploadSpeed              model.UploadSpeed
 }
 
 type flatRoute struct {
 	ID, Method, Path, Summary, Status, Active, Mode, Serve, Rules, Owners string
+	Paginate, RateLimit, Download, Upload                                 string
 	States                                                                []flatState
 }
 
@@ -79,6 +82,22 @@ func flattenRoute(r *model.Route) flatRoute {
 	fr := flatRoute{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Summary: r.Summary, Status: string(r.Status.Effective()),
 		Active: r.Active, Mode: string(r.Mode), Serve: string(r.Serve), Owners: compact(r.Owners), Rules: rulesText(r.Rules),
+		Download: r.Download,
+	}
+	if r.Paginate != nil {
+		p := *r.Paginate
+		p.Src = model.Source{}
+		fr.Paginate = compact(p)
+	}
+	if r.RateLimit != nil {
+		rl := *r.RateLimit
+		rl.Src = model.Source{}
+		fr.RateLimit = compact(rl)
+	}
+	if r.Request != nil && r.Request.Upload != nil {
+		u := *r.Request.Upload
+		u.Src = model.Source{}
+		fr.Upload = compact(u)
 	}
 	if fr.Mode == "" {
 		fr.Mode = string(model.ModeActive)
@@ -126,6 +145,7 @@ func flattenState(ns model.NamedState) flatState {
 	return flatState{
 		Name: ns.Name, Body: body, Headers: compact(st.Headers), Set: strings.Join(set, ","), Status: st.EffectiveStatus(),
 		Latency: st.Latency, Jitter: st.Jitter, Fault: fault, Verbatim: st.Verbatim, SkipValidation: st.SkipRequestValidation,
+		Speed: st.Speed, UploadSpeed: st.UploadSpeed,
 	}
 }
 
@@ -153,6 +173,28 @@ create:
     wrong_password: { status: 401, validateRequest: false, body: { error: wrong } }
     flaky: { fault: { type: reset, rate: 0.5, after: 2s } }
     raw: { template: false, body: { t: "{{ not a template }}" } }
+list:
+  route: GET /session/devices
+  paginate: { style: page, size: 5, total: 40, params: { perPage: limit } }
+  rateLimit: { limit: 10, per: 1m, by: token, state: slow_down }
+  states:
+    ok: { body: [{ id: d_1 }] }
+    slow_down: { status: 429, body: { error: slow down } }
+receipt:
+  route: GET /session/receipt
+  download: receipt-{{query.id}}.pdf
+  paginate: true
+  states:
+    ok: { body: { items: [] }, speed: 200KB/s }
+    cut: { fault: { type: truncated, at: 70% } }
+avatar:
+  route: POST /session/avatar
+  request:
+    upload: { max: 5MB, types: [image/png], field: photo }
+  states:
+    ok: { status: 204 }
+    slow: { status: 204, uploadSpeed: 400KB/s }
+    stall: { status: 204, uploadSpeed: stall }
 pay:
   route: POST /pay
   mode: sequential
@@ -219,5 +261,57 @@ func TestExport_SkipsStreamRoutes(t *testing.T) {
 	}
 	if got := openapi.Skipped(p); got != 3 || strings.Contains(string(out), "/graphql") {
 		t.Errorf("Skipped = %d, want 2", got)
+	}
+}
+
+func TestExport_DescribesBehaviors(t *testing.T) {
+	t.Parallel()
+
+	dir := filepath.Join(t.TempDir(), ".mockmachina")
+	if err := os.MkdirAll(filepath.Join(dir, "routes"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	route := `list:
+  route: GET /devices
+  paginate: { style: page, size: 5 }
+  rateLimit: { limit: 10 }
+  states:
+    ok: { body: [] }
+avatar:
+  route: POST /avatar
+  request:
+    upload: { types: [image/png] }
+  states:
+    ok: { status: 204 }
+`
+	if err := os.WriteFile(filepath.Join(dir, "routes", "devices.yaml"), []byte(route), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p, probs, err := config.Load(dir)
+	if err != nil || probs.HasErrors() {
+		t.Fatalf("load: %v %v", probs, err)
+	}
+	exported, err := openapi.Export(p, openapi.Info{Title: "Devices"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertValid(t, oasSchema(t), "behaviors", exported)
+	text := string(exported)
+	for _, want := range []string{"name: perPage", "X-Total-Count:", "Retry-After:", `"429":`, "multipart/form-data:", "format: binary", "contentType: image/png"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("export has no %q:\n%s", want, text)
+		}
+	}
+	back, err := openapi.Import(exported)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range back.Routes {
+		if len(r.States) != 1 {
+			t.Errorf("%s came back with states %v", r.ID, r.States.Names())
+		}
+		if r.Request != nil && len(r.Request.Query) > 0 {
+			t.Errorf("%s came back with query parameters %v", r.ID, r.Request.Query)
+		}
 	}
 }

@@ -11,7 +11,7 @@ import (
 
 var (
 	faultTypes  = []string{string(model.FaultTimeout), string(model.FaultReset), string(model.FaultTruncated)}
-	faultFields = []string{"type", "rate", "after"}
+	faultFields = []string{"type", "rate", "after", "at"}
 )
 
 func (l *loader) fault(file string, v *yaml.Node) *model.Fault {
@@ -47,6 +47,12 @@ func (l *loader) faultOptions(file string, v *yaml.Node, f *model.Fault) *yaml.N
 	}
 	if a := fields["after"]; a != nil {
 		f.After = l.duration(file, "fault after", a)
+	}
+	if a := fields["at"]; a != nil {
+		if typ.Value != string(model.FaultTruncated) {
+			l.add(file, a.Line, "fault at only applies to truncated")
+		}
+		f.At = l.faultAt(file, a)
 	}
 	return typ
 }

@@ -13,7 +13,7 @@ import (
 	"github.com/demola234/tiny-tools/mock_machina/internal/tmpl"
 )
 
-var requestFields = []string{"params", "query", "headers", "body"}
+var requestFields = []string{"params", "query", "headers", "body", "upload"}
 
 func (l *loader) contract(f map[string]*yaml.Node, r *model.Route) {
 	if v := f["request"]; v != nil {
@@ -27,7 +27,7 @@ func (l *loader) contract(f map[string]*yaml.Node, r *model.Route) {
 func (l *loader) requestSpec(r *model.Route, v *yaml.Node) *model.Request {
 	file := r.Src.File
 	if v.Kind != yaml.MappingNode {
-		l.add(file, v.Line, "request must be a mapping of params, query, headers and body")
+		l.add(file, v.Line, "request must be a mapping of params, query, headers, body and upload")
 		return nil
 	}
 	f := l.fields(file, v, requestFields, nil)
@@ -45,6 +45,9 @@ func (l *loader) requestSpec(r *model.Route, v *yaml.Node) *model.Request {
 		if ref, ok := l.schemaRef(r, "request.body", n); ok {
 			req.Body = &ref
 		}
+	}
+	if n := f["upload"]; n != nil {
+		req.Upload = l.upload(r, n)
 	}
 	return req
 }

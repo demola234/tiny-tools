@@ -99,12 +99,15 @@ Every other top-level key is a route. Route names use lowercase letters, digits 
 | `examples` | no | Values for the path's parameters, like `{ id: u_1 }`. Used by `mockmachina diff --live` to call a real backend |
 | `active` | no | The state served by default. Defaults to the first state |
 | `crud` | no | For `CRUD` routes: `{ collection, idField }`; see [CRUD routes](#crud-routes) |
+| `paginate` | no | Serve the list a page at a time: `true`, or `{ style, size, total, items, params }`. See [pages](#pages) |
+| `rateLimit` | no | `{ limit, per, by, state }`: answer 429 after `limit` requests in `per`. See [rate limits](#rate-limits) |
+| `download` | no | The file name a 2xx answer is saved as, like `invoice-{{ path.id }}.pdf`. See [downloads](#downloads) |
 | `rules` | no | A list of `{ when, state }`. The first rule that matches the request picks the state; see [rules](#rules) |
 | `mode` | no | `rules` when the route has rules, otherwise `active` |
 | `serve` | no | `proxy` sends the route's requests to the real backend set by `proxy` in `config.yaml` or `--proxy`, unless a request asks for a state with `X-Mock-State` or `?__state=`. Defaults to `mock` |
 | `generated` | no | `true` on routes an AI assistant wrote through `mockmachina mcp`. `lint` warns until someone reviews the route and deletes the line |
 | `summary` | no | One line saying what the route returns |
-| `request` | no | Schemas for what the app must send: `params`, `query`, `headers` and `body`. See [contracts](contracts.md) |
+| `request` | no | Schemas for what the app must send: `params`, `query`, `headers` and `body`. See [contracts](contracts.md). `upload` checks uploaded files; see [uploads](#uploads) |
 | `responses` | no | The schema of each response, by status or `default`. `lint` checks every state's body against it. See [contracts](contracts.md) |
 | `status` | no | Overrides the file's `status` for this route |
 | `owners` | no | Overrides the file's `owners` for this route |
@@ -122,6 +125,8 @@ A route's `status` describes the contract, not the HTTP response. HTTP status co
 | `validateRequest` | `true` | `false` serves this state even when the request doesn't match the route's `request` schemas |
 | `latency` | none | How long to wait before responding, like `800ms` or `2s`, up to `1m`. For testing loading states. Units are required: `800` alone is an error. `{ base: 2s, jitter: 500ms }` varies it by up to the jitter either way |
 | `fault` | none | Fail like a network does: `timeout`, `reset` or `truncated`. See [faults](#latency-and-faults) |
+| `speed` | full speed | Send the body at this rate, like `200KB/s`, after the latency. See [downloads](#downloads) |
+| `uploadSpeed` | full speed | Read the request at this rate, like `400KB/s`, or `stall`. See [uploads](#uploads) |
 | `set` | none | Variables to store when this state is served, like `{ signed_in: true }`. See [variables](#variables) |
 | `template` | `true` | `false` serves `{{ }}` in the body and headers as written |
 | `generated` | none | `true` on states an AI assistant wrote. `lint` warns until someone reviews the state and deletes the line |
@@ -281,9 +286,103 @@ create:
 | --- | --- |
 | `timeout` | No answer at all, until the app gives up (or after 5 minutes) |
 | `reset` | The connection is reset: a "connection reset" or "connection closed" error |
-| `truncated` | The status, headers and half of the body arrive, then the connection closes: an unexpected end of data |
+| `truncated` | The status, headers and half of the body arrive, then the connection closes: an unexpected end of data. `at: 70%` cuts it there instead |
 
 `rate` fails only that share of requests (`0.2` is one in five), and `after` waits first. Jitter and rates come from the [seed](#configyaml), so a run replays exactly with the same `--seed`.
+
+## Pages
+
+`paginate` serves a route's list a page at a time, for the "load more" and infinite-scroll screens. It works on `GET` and `CRUD` routes:
+
+```yaml routes
+list:
+  route: GET /orders
+  paginate: { style: cursor, size: 5, total: 23 }
+  states:
+    some:
+      body: { orders: [{ id: o_1001, total: 4500 }, { id: o_1002, total: 12000 }] }
+    none:
+      body: { orders: [] }
+```
+
+| Field | Default | What it is |
+| --- | --- | --- |
+| `style` | `cursor` | `cursor`: the app sends `?cursor=` and each page carries `nextCursor`, `null` on the last page. `page`: the app sends `?page=` and `?perPage=`, and each page carries `X-Total-Count` and a `Link` header with `next` and `last` |
+| `size` | `20` | Items a page, up to 1000. With the `page` style, `?perPage=` changes it per request |
+| `total` | the body's items | Repeat the sample items until there are this many. Copies get new ids: `o_1002` continues as `o_1003`, `ord_0099` as `ord_0100`, `9` as `10`, and other ids get a copy number, like `alpha-2` |
+| `items` | the only array | The array field of an object body. A bare array body is wrapped as `{ "items": [...], "nextCursor": ... }` with the cursor style |
+| `params` | `cursor`, `page`, `perPage` | Other query parameter names, if the API uses them: `{ perPage: limit }` |
+
+`paginate: true` is `{ style: cursor, size: 20 }`. Only 2xx JSON answers are paged: an error state is served whole. A cursor the route didn't give out, or a page number below 1, answers 400. A [CRUD](#crud-routes) list is paged from its collection, and the paging parameters don't filter it.
+
+## Rate limits
+
+`rateLimit` lets the app's "slow down" screen and its backoff be tested on one route:
+
+```yaml routes
+list:
+  route: GET /products
+  rateLimit: { limit: 30, per: 1m, by: token, state: too_many }
+  states:
+    success:
+      body: []
+    too_many:
+      status: 429
+      body: { error: slow down }
+```
+
+| Field | Default | What it is |
+| --- | --- | --- |
+| `limit` | required | Requests allowed in a window |
+| `per` | `1m` | The window, from `1s` to `24h`. It starts at a caller's first request |
+| `by` | `client` | Who shares a count: `client` (the client's address, as `--rate` sees it), `token` (the `Authorization` header, or the address without one), or `all` |
+| `state` | none | The state to answer with once over the limit. Without one the answer is `429 {"error": "rate_limited"}` |
+
+Every counted answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds); a limited one adds `Retry-After`. A request that names its state (`X-Mock-State`, `?__state=`), a pin and a scenario skip the limit and aren't counted, so you can always show the limited state on purpose. Reset clears the counts. This is separate from `--rate`, which protects the whole mock.
+
+## Downloads
+
+A body file is served with its type: PDF, PNG, JPEG, GIF, WebP, SVG, CSV, ZIP, MP4 and MP3 by extension, as well as JSON, text, HTML and XML, and `application/octet-stream` otherwise. Files can be up to 50 MB. `download` names the file the app saves, and `speed` and a `truncated` fault give the slow and broken downloads:
+
+```yaml routes
+invoice:
+  route: GET /orders/{id}/invoice
+  download: invoice-{{ path.id }}.txt
+  states:
+    ready:
+      body: { note: a body file like invoice.pdf goes here }
+    slow_download:
+      speed: 20KB/s
+    cut_off:
+      fault: { type: truncated, at: 70% }
+```
+
+`download` sends `Content-Disposition: attachment; filename=…` on 2xx answers; it can use [templates](#templates). `speed` sends the body a tenth of a second's worth at a time, with `Content-Length`, so the app can show progress. `at` is where a truncated body stops, from `1%` to `99%` (default `50%`); it honours `speed` too. Try `curl -OJ` to save the file under its name.
+
+## Uploads
+
+`request.upload` checks the files an app uploads, so its error screens are reachable with real files. It works on `POST`, `PUT`, `PATCH` and `CRUD` routes:
+
+```yaml routes
+avatar:
+  route: POST /me/avatar
+  request:
+    upload: { max: 2MB, types: [image/png, image/jpeg], field: photo }
+  states:
+    saved: { status: 201 }
+    slow_upload: { status: 201, uploadSpeed: 50KB/s }
+    stalled: { uploadSpeed: stall }
+```
+
+| Field | Default | What it is |
+| --- | --- | --- |
+| `max` | none | The largest file, like `2MB` or `500KB` (`5MB` is 5,000,000 bytes; `5MiB` is 5,242,880) |
+| `types` | any | The accepted media types, like `image/png` or `image/*` |
+| `field` | every file | The multipart field to check, like `photo` |
+
+A file over `max` answers `413 {"error": "too_large"}`, and a type not in `types` answers `415 {"error": "wrong_type"}`, in place of the state. The type is the one the app declared for the part, or, when it declared none or `application/octet-stream`, what the file's first bytes look like. A body that isn't `multipart/form-data` is checked as one file. `--max-body` (1 MB by default) applies first, to the whole request: raise it for routes that take bigger files.
+
+`uploadSpeed` reads the request at that rate, so the app's upload progress shows. `stall` reads 60% of it, waits 5 seconds and drops the connection.
 
 ## Variables
 

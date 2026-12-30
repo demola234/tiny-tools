@@ -67,7 +67,17 @@
             "params": { "type": "object", "additionalProperties": { "$ref": "#/$defs/schemaRef" } },
             "query": { "type": "object", "additionalProperties": { "$ref": "#/$defs/schemaRef" } },
             "headers": { "type": "object", "additionalProperties": { "$ref": "#/$defs/schemaRef" } },
-            "body": { "$ref": "#/$defs/schemaRef" }
+            "body": { "$ref": "#/$defs/schemaRef" },
+            "upload": {
+              "description": "Checks uploads before rules run, on POST, PUT, PATCH and CRUD routes: a file over max gets 413 too_large, a type not in types gets 415 wrong_type. field names the multipart field to check; by default every file is.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "max": { "$ref": "#/$defs/size" },
+                "types": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[^/\\s]+/[^/\\s]+$" } },
+                "field": { "type": "string" }
+              }
+            }
           }
         },
         "responses": {
@@ -112,6 +122,45 @@
             "idField": { "type": "string" }
           }
         },
+        "paginate": {
+          "description": "Serve the state's JSON array, or the CRUD collection, a page at a time. true is { style: cursor, size: 20 }. cursor: ?cursor= in, nextCursor out (null on the last page). page: ?page= and ?perPage= in, X-Total-Count and a Link header out. total repeats the sample items until there are that many.",
+          "oneOf": [
+            { "const": true },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "style": { "enum": ["cursor", "page"] },
+                "size": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                "total": { "type": "integer", "minimum": 0, "maximum": 100000 },
+                "items": { "description": "The array field of an object body. Defaults to the body itself, or its only array field.", "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+                "params": {
+                  "description": "Query parameter names, if the API uses others.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": { "cursor": { "type": "string" }, "page": { "type": "string" }, "perPage": { "type": "string" } }
+                }
+              }
+            }
+          ]
+        },
+        "rateLimit": {
+          "description": "After limit requests in a window of per, answer 429 with Retry-After and X-RateLimit-* headers until the window ends. by counts each client address (default), each Authorization header (token) or every request (all). state names the state to answer with; otherwise {\"error\": \"rate_limited\"}. Asking for a state with X-Mock-State, a pin or a scenario still wins.",
+          "type": "object",
+          "required": ["limit"],
+          "additionalProperties": false,
+          "properties": {
+            "limit": { "type": "integer", "minimum": 1 },
+            "per": { "$ref": "#/$defs/duration" },
+            "by": { "enum": ["client", "token", "all"] },
+            "state": { "$ref": "#/$defs/stateName" }
+          }
+        },
+        "download": {
+          "description": "Answer with Content-Disposition: attachment and this file name, which can use templates, like invoice-{{path.id}}.pdf.",
+          "type": "string",
+          "pattern": "^[^/\\\\\"]+$"
+        },
         "serve": {
           "description": "proxy sends this route's requests to the real backend (config.yaml proxy or --proxy), unless a request asks for a state. Defaults to mock.",
           "enum": ["mock", "proxy"]
@@ -138,6 +187,16 @@
     "schemaRef": {
       "description": "A schema name from schemas/*.yaml, like UserList, or an inline JSON Schema (2020-12).",
       "oneOf": [{ "type": "string" }, { "type": "object" }]
+    },
+    "size": {
+      "description": "A size, like 5MB, 200KB or 1.5MiB.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)?\\s*([KMG]i?)?B$"
+    },
+    "speed": {
+      "description": "A rate, like 200KB/s.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)?\\s*([KMG]i?)?B/s$"
     },
     "duration": {
       "type": "string",
@@ -226,10 +285,19 @@
               "properties": {
                 "type": { "enum": ["timeout", "reset", "truncated"] },
                 "rate": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-                "after": { "$ref": "#/$defs/duration" }
+                "after": { "$ref": "#/$defs/duration" },
+                "at": { "description": "For truncated: where the body stops, like 70% (default 50%).", "type": ["string", "number"] }
               }
             }
           ]
+        },
+        "speed": {
+          "description": "Send the body at this rate, like 200KB/s, after the latency: for slow downloads.",
+          "$ref": "#/$defs/speed"
+        },
+        "uploadSpeed": {
+          "description": "Read the request at this rate, like 400KB/s, or stall: read 60% of it, then drop the connection. POST, PUT, PATCH and CRUD routes.",
+          "oneOf": [{ "$ref": "#/$defs/speed" }, { "const": "stall" }]
         },
         "set": {
           "description": "Variables to store when this state is served, for rules (var.<name>) and templates ({{ var.<name> }}) on any route. null removes one. Values can be templates.",

@@ -27,6 +27,7 @@ type detailsForm struct {
 	Active   string
 	States   []string
 	RulesSet bool
+	Behavior behaviorFields
 	Error    string
 	Problems []string
 }
@@ -52,7 +53,7 @@ func (a *API) detailsForm(r *model.Route) (detailsForm, *failure) {
 		Base: uiPrefix, Route: r.ID, Method: string(r.Method), Path: r.Path, File: r.Src.File, Hash: hash,
 		Summary: r.Summary, Status: string(r.Status), Backend: strings.Join(r.Owners.Backend, ", "),
 		Frontend: strings.Join(r.Owners.Frontend, ", "), Active: r.Active, States: r.States.Names(),
-		RulesSet: r.Mode != "" && r.Mode != model.ModeActive,
+		RulesSet: r.Mode != "" && r.Mode != model.ModeActive, Behavior: behaviorFieldsOf(r),
 	}
 	for _, s := range model.Statuses() {
 		f.Statuses = append(f.Statuses, string(s))
@@ -164,7 +165,13 @@ func (a *API) detailsFromUI(w http.ResponseWriter, req *http.Request, dryRun boo
 	form.Hash = req.FormValue("hash")
 	form.Summary, form.Status, form.Active = req.FormValue("summary"), req.FormValue("status"), req.FormValue("active")
 	form.Backend, form.Frontend = req.FormValue("backend"), req.FormValue("frontend")
-	_, f = a.editRoute(r.ID, routeEditFromForm(req, r), form.Hash, dryRun)
+	form.Behavior.keep(req)
+	e := routeEditFromForm(req, r)
+	if err := behaviorsFromForm(req, r, &e); err != nil {
+		f = &failure{http.StatusBadRequest, problem{Error: "bad_edit", Detail: err.Error()}}
+	} else {
+		_, f = a.editRoute(r.ID, e, form.Hash, dryRun)
+	}
 	switch {
 	case dryRun:
 		renderFragment(w, "edit-problems", problemLines(f))
@@ -238,6 +245,7 @@ type routeEditRequest struct {
 		Frontend []string `json:"frontend"`
 	} `json:"owners"`
 	Active *string `json:"active"`
+	behaviorRequest
 }
 
 func (a *API) patchRoute(w http.ResponseWriter, req *http.Request) {
@@ -253,6 +261,10 @@ func (a *API) patchRoute(w http.ResponseWriter, req *http.Request) {
 	e := config.RouteEdit{Summary: body.Summary, Status: body.Status, Active: body.Active}
 	if body.Owners != nil {
 		e.Owners = &model.Owners{Backend: body.Owners.Backend, Frontend: body.Owners.Frontend}
+	}
+	if err := body.apply(&e); err != nil {
+		writeJSON(w, http.StatusBadRequest, problem{Error: "bad_edit", Detail: err.Error()})
+		return
 	}
 	ed, f := a.editRoute(req.PathValue("id"), e, body.Hash, req.URL.Query().Get("dry_run") == "1")
 	if f != nil {

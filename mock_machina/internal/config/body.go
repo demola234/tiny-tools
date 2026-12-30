@@ -18,6 +18,17 @@ var contentTypes = map[string]string{
 	".txt":  "text/plain; charset=utf-8",
 	".html": "text/html; charset=utf-8",
 	".xml":  "application/xml",
+	".csv":  "text/csv; charset=utf-8",
+	".pdf":  "application/pdf",
+	".png":  "image/png",
+	".jpg":  "image/jpeg",
+	".jpeg": "image/jpeg",
+	".gif":  "image/gif",
+	".webp": "image/webp",
+	".svg":  "image/svg+xml",
+	".zip":  "application/zip",
+	".mp4":  "video/mp4",
+	".mp3":  "audio/mpeg",
 }
 
 func contentType(file string) string {

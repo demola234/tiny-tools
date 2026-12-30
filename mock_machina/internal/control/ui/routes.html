@@ -50,6 +50,9 @@
 {{- with .Owners}}
 <p class="meta owners">{{with .Backend}}Backend {{range $i, $o := .}}{{if $i}}, {{end}}<code>{{$o}}</code>{{end}}{{end}}{{if and .Backend .Frontend}} · {{end}}{{with .Frontend}}Frontend {{range $i, $o := .}}{{if $i}}, {{end}}<code>{{$o}}</code>{{end}}{{end}}</p>
 {{- end}}
+{{- with .Behaviors}}
+<p class="meta behaviors-line">{{icon "layers"}}{{.}}</p>
+{{- end}}
 <h3 class="section split-heading">States{{if not $.Hosted}}<button type="button" class="link-button" hx-get="{{$.Base}}new/state?route={{.ID}}" hx-target="#editor-body" hx-swap="innerHTML">{{icon "plus"}}New state</button>{{end}}</h3>
 <nav class="chips" aria-label="States of {{.ID}}">
 {{- range .Chips}}

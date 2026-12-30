@@ -56,10 +56,10 @@ What you can do, all from the Routes page unless it says otherwise:
 
 | Action | Where | What it writes |
 | --- | --- | --- |
-| Edit a state | **Edit** on the Response tab | Its status, latency and jitter, fault, headers and JSON body. A body kept in its own file is written there. Editing a state removes `generated: true`, since a person has now looked at it |
+| Edit a state | **Edit** on the Response tab | Its status, latency and jitter, fault, download and upload speeds, headers and JSON body. A body kept in its own file is written there. Editing a state removes `generated: true`, since a person has now looked at it |
 | Add a state | **New state** next to the states, or the **New** menu | A new state after the route's last one, as `mockmachina add` would |
 | Add a route | **New** menu | A new route in `routes/<resource>.yaml` |
-| Edit a route's details | **Edit details** in the pane's header | Its summary, contract status, owners and active state |
+| Edit a route's details | **Edit details** in the pane's header | Its summary, contract status, owners and active state, and under **Behaviours** its [pagination, rate limit, download name and upload checks](file-format.md#pages). The pane shows the behaviours a route has in one line under its owners |
 | Delete a state | The bin next to **Edit** | The state's lines and the comment lines just above it. A route keeps at least one state; deleting the active state asks which one takes over |
 | Delete a route | **Edit details**, then **Delete this route** | The route's lines; a file left with no routes is removed |
 | Edit a collection item | **Edit** on a row on Data | Memory only, as `PUT` on the collection's route would; `data/` doesn't change |

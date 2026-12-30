@@ -269,7 +269,7 @@ func (im *importer) request(r *model.Route, item, op *omap) {
 		if media, kind := jsonMedia(body.obj("content")); media != nil && media.get("schema") != nil {
 			ref := im.schemaRef(r, media.get("schema"))
 			req.Body = &ref
-		} else if kind != "" {
+		} else if kind != "" && op.obj(extension).obj("upload") == nil {
 			im.note("%s: request body as %s isn't checked", r.ID, kind)
 		}
 	}
@@ -366,6 +366,9 @@ func (im *importer) responses(r *model.Route, op *omap) {
 			status = n
 		}
 		resp := im.resolve(responses.vals[i])
+		if resp.obj(extension).get(rateLimitMarker) == true {
+			continue
+		}
 		media, _ := jsonMedia(resp.obj("content"))
 		schema := model.SchemaRef{Inline: &model.Schema{JSON: []byte("{}"), Src: model.Source{File: r.Src.File}}}
 		if media != nil && media.get("schema") != nil {

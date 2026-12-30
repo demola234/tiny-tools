@@ -14,6 +14,7 @@ type Memory struct {
 	collections map[string]*collection
 	pins        map[string]string
 	served      map[servedState]struct{}
+	windows     map[rateKey]*window
 	applied     string
 	maxItems    int
 }
@@ -39,7 +40,7 @@ type servedState struct {
 func NewMemory() *Memory {
 	return &Memory{
 		calls: map[string]int{}, vars: map[string]any{}, collections: map[string]*collection{},
-		pins: map[string]string{}, served: map[servedState]struct{}{},
+		pins: map[string]string{}, served: map[servedState]struct{}{}, windows: map[rateKey]*window{},
 	}
 }
 
@@ -108,6 +109,7 @@ func (m *Memory) Reset() {
 	clear(m.collections)
 	clear(m.pins)
 	clear(m.served)
+	clear(m.windows)
 	m.applied = ""
 }
 

@@ -25,8 +25,8 @@ The "Phase version" column is the version each phase was planned under. Releases
 | 9 follow-up | – | Small gaps against the mockup | Built; Chrome checks done, Safari and Firefox left | 0.3.0 |
 | 9 polish | – | Look and feel | Built; Chrome checks done, Safari and Firefox left | 0.3.0 |
 | 9.5 | – | Hostable runtime | Built; Docker image checked only by the release job | 0.3.0 |
-| 10a | – | Editing in the browser | Planned below | 0.4.0 |
-| 10b | – | File-format behaviours: pagination, rate limits, file responses | To plan after 10a | – |
+| 10a | – | Editing in the browser | Built; Chrome checks done, Safari and Firefox left | 0.4.0 |
+| 10b | – | File-format behaviours: pagination, rate limits, file downloads and uploads | Built; Chrome checks done, Safari and Firefox left | 0.4.0 |
 
 Releases: 0.1.0 to 0.1.2 (2026-10-09), 0.2.0 (2026-10-15) and 0.3.0 (2026-12-24, tag `mock_machina/v0.3.0`). 0.2.1 was never cut: its work was merged together with the 0.3.0 polish and shipped in 0.3.0. `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
 
@@ -2173,3 +2173,57 @@ The three decisions from "Decisions to make before Phase 10" stand: the dashboar
 - **Exit:** against a copy of the storefront example, every edit leaves a minimal git diff, survives a reload, and is served on the next request; an invalid edit changes nothing; a file changed behind a form is never overwritten; hosted mode refuses every edit.
 - **Risk: splicing breaks unusual YAML.** Anchors, aliases, multi-document files and one-line routes are refused with a message rather than edited. Goldens cover comments, blank lines, CRLF line endings and both block and flow bodies.
 - **Risk: two dashboards editing the same file.** The hash check (P10-3) turns the second save into a "reopen it" message.
+
+## Phase 10b: behaviours in the file format
+
+### Goal and scope
+
+Give the file format the behaviours the mockup's routes pane offers and real apps need screens for: lists that page, routes that rate-limit, files that download slowly or break off, and uploads that are too big, the wrong type or slow. Each is a few lines of YAML, works without the dashboard, and can be switched on from the dashboard through the 10a editor. Ships with 10a in 0.4.0. Decisions accepted on 2026-12-29. New keys follow the format's camelCase (`idField`, `validateRequest`).
+
+**In scope**
+
+- `paginate:` on a route: cursor or page-number style, sliced from the state's JSON array or the CRUD collection.
+- `rateLimit:` on a route: a fixed window per client, token or everyone, answering 429.
+- File downloads: real content types, `download:` filenames, a `speed:` on the state, and a cut-off point for the truncated fault.
+- Uploads: `request.upload` with a size limit and accepted types, checked before rules; `uploadSpeed:` to read an upload slowly or stall it.
+- The routes pane: "Add behaviour" (Pagination, Rate limit) and File response and Upload panels, editing through `config/edit.go`.
+- JSON schema, lint rules, OpenAPI export, docs.
+
+**Out of scope**
+
+- A `{{#repeat}}` template block (P10b-1 makes it unnecessary for paging).
+- Network profiles for the whole mock (Phase 11).
+- Rate limits shared across routes (the server-wide `--rate` from 0.3.0 covers the whole mock).
+
+### Decisions
+
+| # | Question | Decision | Why |
+| --- | --- | --- | --- |
+| P10b-1 | Where paged items come from | Pages are sliced from the array the state already returns (the body itself, or the array field named by `items:`, defaulting to the body's only array field) or from the CRUD collection. `total: N` repeats the sample items until there are N, numbering a string or number `id` field so ids stay unique. Only 2xx JSON responses are paged; other states pass through | No new template language; a two-item sample becomes a 137-item list |
+| P10b-2 | Paging styles | `style: cursor` (default): `?cursor=` in, the page wrapped as `{"items": […], "nextCursor": "…"}` when the body was a bare array, or `nextCursor` set beside the array field when it was an object; the cursor is an opaque base64 offset, `null` on the last page. `style: page`: `?page=` and `?perPage=` (names overridable with `params:`), `X-Total-Count` and a `Link` header with `next` and `last`; the body keeps its shape. `size:` is the page size (default 20, at most 1000); a bad cursor or page answers 400 | The two styles the mockup offers, matching common APIs |
+| P10b-3 | Rate limit | `rateLimit: {limit: 60, per: 1m, by: client \| token \| all, state: <name>}`. A fixed window counted per route, on the mock's clock. Over the limit: 429 with `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`, and the named state's body if `state:` is set, otherwise `{"error": "rate_limited"}`. Every answer under the limit carries the headers too. `client` is the client address as the server-wide limiter sees it (trusting `--trusted-proxy`); `token` is the `Authorization` header, falling back to the client. Reset data resets the counters | The app's 429 screen and backoff become testable per route; pins, scenarios and `X-Mock-State` still win, so a QA can force the limited state |
+| P10b-4 | File downloads | Body files get content types from a fixed table (pdf, png, jpg, gif, webp, svg, csv, zip, mp4, mp3 and today's four) and `octet-stream` otherwise, kept fixed so answers don't depend on the OS. `download: invoice-{{path.id}}.pdf` on the route adds `Content-Disposition: attachment` (templated). `speed: 200KB/s` on a state sends the body at that rate (on the mock's clock, after latency). `fault: {type: truncated, at: 70%}` cuts the body at that point (default 50%, today's behaviour). Body files over 50 MB are a lint problem | A slow or broken download is one more state; the speed lives where latency lives |
+| P10b-5 | Uploads | `request: {upload: {max: 5MB, types: [image/png, image/jpeg], field: file}}` on a route checks multipart and raw uploads before rules: over `max` answers 413 `too_large`, a type not listed answers 415 `wrong_type` (by the part's or request's `Content-Type`, then the file's first bytes). `uploadSpeed: 400KB/s \| stall` on a state reads the request slowly, or reads 60% of it and drops the connection | The app's upload error screens are reachable with real files, and a slow upload can be shown |
+| P10b-6 | Precedence | The rate limit, then state selection (pins, `X-Mock-State`, scenarios, rules), then reading the body at the state's `uploadSpeed` and checking it against `request.upload` (a 413 or 415 answers instead of the state), then pagination on the chosen state's body, then speed and faults while writing. Revised in step 6: the body is read after the state is picked, so a state can set how fast it's read | Each behaviour sits where a real server would apply it |
+| P10b-7 | Dashboard | The Response tab gains "Add behaviour: Pagination, Rate limit" panels on the route and a File response or Upload panel when the route has one; each saves through the 10a editor (one key at a time, checked first, hash-guarded) with `PATCH …/routes/{id}` and `…/states/{state}` gaining `paginate`, `rateLimit`, `download`, `upload`, `speed` and `uploadSpeed` | No second way to edit files |
+
+### Build order
+
+| # | Task | Done when | Status |
+| --- | --- | --- | --- |
+| 1 | This section and the status table | Decisions accepted | Done |
+| 2 | Model, loader, JSON schema and lint for all six keys | Fixtures load; each bad value is a lint problem with a line number; the schema validates the examples | Done; `model/behavior.go` and `config/behavior.go` (US spelling in code, as lint wants). `paginate: true` is the cursor default. Sizes read 5MB as 5,000,000 bytes and 5MiB as 5,242,880; speeds have a 1KB/s floor. The content-type table moved here from step 5, since the loader sets it. Body files over 50 MB are a problem |
+| 3 | Pagination in the server, for state bodies and CRUD lists | Table tests for both styles, `total`, the last page, bad cursors and non-JSON states | Done; `server/paginate.go`. Object bodies keep their key order. A body with no array, or with two arrays and no `items:`, is served whole. `total` copies continue numbered ids (`u_2` → `u_3`, `ord_0099` → `ord_0100`, `9` → `10`) and give other ids a copy number (`alpha-2`). A CRUD list no longer filters by the paging parameters. CORS now exposes the paging, rate-limit and download headers |
+| 4 | Per-route rate limits | Clock-driven tests: the window, `by:`, headers, `state:`, pins winning, Reset clearing counters | Done; `server/ratelimit.go`, counters in `Memory` (cleared by Reset). A state named by `X-Mock-State`, `?__state=`, a pin or a scenario skips the limit and isn't counted, so the limited state itself can be forced. `by: client` uses the same client address as `--rate` (honouring `--trusted-proxy`). Limited requests show in Traffic with the reason `rate limit` |
+| 5 | Downloads: content types, `download:`, `speed:`, truncated `at:` | A 184 KB file at 200 KB/s takes ~0.9 s on the fake clock; the cut-off lands at the byte; `curl -OJ` saves the named file | Done; `server/download.go`. The file name is a template, sent only on 2xx answers through `mime.FormatMediaType`, with slashes and control characters replaced. A slow body goes out a tenth of a second's worth at a time, with `Content-Length` so apps can show progress, and stops when the client leaves. A truncated fault honours both `at` and `speed`. The `curl -OJ` check moves to the example run (step 9) |
+| 6 | Uploads: `request.upload`, `uploadSpeed:` | 413 and 415 before rules; a stall drops the connection at 60% | Done; `server/upload.go`. `--max-body` no longer reads a body of known length up front (oversize and chunked bodies are handled as before), so the route reads it at the state's pace; every route still reads the whole body before answering. Multipart file parts (or the field named) and raw bodies are checked; a declared type of `application/octet-stream` or none is sniffed. A stall reads 60%, holds 5 s and resets the connection. Checked over a real connection: 600 KB at 200 KB/s took 3.2 s |
+| 7 | OpenAPI export and import: paging parameters and headers, 429 responses, binary and multipart content | Export lints; a round trip keeps the behaviours as `x-mockmachina-*` extensions | Done; `openapi/behavior.go`. The keys ride in each operation's `x-mockmachina` block, like rules and owners. Plain OpenAPI gets the paging query parameters, `X-Total-Count` and `Link`, `X-RateLimit-*` and `Retry-After`, a 429 response (marked so import doesn't make a state of it), `Content-Disposition`, a binary schema for file states, and a `multipart/form-data` body with the accepted types. Import drops the paging parameters paginate implies. As before, `mockmachina import` writes the contract, not behaviours, into YAML |
+| 8 | Dashboard panels and the editing endpoints for the new keys | Each panel writes a one-key diff and the next request behaves | Done; Edit details gains a Behaviours section (pagination, rate limit, download name, and uploads on routes that take a body), open when the route has one; the state editor gains download and upload speeds. The routes pane shows a one-line summary, like "Rate limit 5 per 1m by client · Uploads up to 5MB of image/png". `PATCH …/routes/{id}` takes `paginate`, `rateLimit`, `download` and `upload` (null removes), and `PATCH …/states/{state}` takes `speed` and `uploadSpeed`. Written through 10a's engine, so each is a one-key diff, checked first and hash-guarded |
+| 9 | Example: storefront gains a paged list, a rate-limited route, an invoice download and an avatar upload | `mockmachina lint` is clean; the Flutter example still passes | Done; `GET /orders` pages by cursor (5 a page, 23 orders), `GET /products` allows 30 requests a minute and answers with its `too_many` state, `GET /orders/{id}/invoice.pdf` downloads a real one-page PDF (with `slow_download` and `cut_off` states), and `POST /me/avatar` takes a PNG or JPEG photo up to 2MB (with `slow_upload` and `stalled`). Checked with curl on a copy: `curl -OJ` saved `invoice-o_1001.pdf`; a GIF got 415; 2.1 MB got the route's 413 once `--max-body` allowed it, and the server-wide 413 before. Found on the way: paged items are now written compact, so copies and file items read alike. Lint clean; the Flutter example's 11 tests pass |
+| 10 | Docs (`file-format.md`, `dashboard.md`), checklist rows, changelog; Chrome run in light, dark and 390 px | Every new row ticked | Done; a section per behaviour in `file-format.md` (each example is loaded by the docs test), the storefront README, `dashboard.md`, `control-api.md`, checklist rows 39–43 and the changelog. Rows 39–43 pass in headless Chrome against a storefront copy, with git diffs of one line per save. Fixed on the way: form fields in the editor dialogs now fill their column and shrink with it; before, selects overlapped the next field, and at 390 px inputs, the owners fields included, spilled out of the dialog |
+
+### Tests, exit criteria and risks
+
+- **Exit:** each behaviour is reachable from YAML alone and from the dashboard; `curl` shows the documented headers; lint catches every bad value; existing projects load and answer byte for byte as before.
+- **Risk: slow writes tie up the server.** Speeds and stalls run on the request's context and the mock's clock; a client that goes away ends them, and tests use the fake clock instead of sleeping.
+- **Risk: paging changes existing answers.** It only applies to routes that say `paginate:`; golden tests guard the rest.

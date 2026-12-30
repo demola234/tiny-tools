@@ -17,7 +17,7 @@ func TestCORS_ReflectsTheOrigin(t *testing.T) {
 		want := map[string]string{
 			"Access-Control-Allow-Origin":      appOrigin,
 			"Access-Control-Allow-Credentials": "true",
-			"Access-Control-Expose-Headers":    "X-Mock-State, X-Mock-Route",
+			"Access-Control-Expose-Headers":    "X-Mock-State, X-Mock-Route, X-Total-Count, Link, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Content-Disposition",
 			"Vary":                             "Origin",
 		}
 		for k, v := range want {

@@ -279,7 +279,7 @@ func TestStart_ReloadFailuresKeepServing(t *testing.T) {
 		_ = pw.Close()
 	}()
 	lines := readLines(pr)
-	<-lines
+	nextLine(t, lines)
 
 	writeFile(t, filepath.Join(dir, "routes", "a.yaml"), routeA)
 	writeFile(t, filepath.Join(dir, "routes", "b.yaml"), routeB)
@@ -297,18 +297,17 @@ func TestStart_ReloadFailuresKeepServing(t *testing.T) {
 	}
 	expectLine(t, lines, "reloaded after changes to routes/b.yaml (2 routes)")
 
+	// The watcher polls every 10ms, so it can see a rename half done and
+	// log a reload on the way: read on to the line each step must reach.
 	moved := dir + "-moved"
 	if err := os.Rename(dir, moved); err != nil {
 		t.Fatal(err)
 	}
-	expectLine(t, lines, "reload failed, still serving the previous version:")
-	if got := <-lines; !strings.HasPrefix(got, "  can't read project folder "+dir+": ") {
-		t.Errorf("log line = %q, want it to say the folder can't be read", got)
-	}
+	waitForLine(t, lines, "  can't read project folder "+dir+": ")
 	if err := os.Rename(moved, dir); err != nil {
 		t.Fatal(err)
 	}
-	expectLine(t, lines, "reloaded after changes to routes/a.yaml and 2 more (2 routes)")
+	waitForLine(t, lines, "reloaded after changes to ")
 
 	cancel()
 	<-done
@@ -425,12 +424,19 @@ func replaceIn(t *testing.T, path, old, replacement string) {
 	writeFile(t, path, strings.Replace(string(data), old, replacement, 1))
 }
 
+// writeFile writes the whole file in one step: it's written elsewhere, then
+// renamed into place. A running mock polls every 10ms in these tests, so a
+// plain write can be seen half done and fail a reload the test didn't expect.
 func writeFile(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	tmp := filepath.Join(t.TempDir(), filepath.Base(path))
+	if err := os.WriteFile(tmp, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -457,6 +463,20 @@ func readLines(r io.Reader) <-chan string {
 		}
 	}()
 	return lines
+}
+
+// waitForLine reads lines until one starts with prefix, failing after 20.
+func waitForLine(t *testing.T, lines <-chan string, prefix string) {
+	t.Helper()
+	var seen []string
+	for range 20 {
+		got := nextLine(t, lines)
+		if strings.HasPrefix(got, prefix) {
+			return
+		}
+		seen = append(seen, got)
+	}
+	t.Fatalf("no line starting %q; got:\n%s", prefix, strings.Join(seen, "\n"))
 }
 
 func expectLine(t *testing.T, lines <-chan string, want string) {

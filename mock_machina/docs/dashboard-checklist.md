@@ -51,5 +51,10 @@ Open `http://localhost:4001/__mockmachina/ui/` and work through the list in each
 | 36 | Settings: saving the proxy changes one line of `config.yaml`, and requests that match no route go to the new backend | | | |
 | 37 | Import / Export: Preview lists what a spec would add and writes nothing; Import writes it; the three Export links download | | | |
 | 38 | With `--hosted`, none of the editing buttons, the New menu or the config form appear | | | |
+| 39 | Edit details → Behaviours: turning on cursor pagination with size 5 writes one `paginate:` line, and the next `curl` of the route has 5 items and a `nextCursor` | | | |
+| 40 | A rate limit of 2 per minute: the third request answers 429 with `Retry-After`; Traffic shows it with the reason "rate limit"; Reset clears it | | | |
+| 41 | The route pane's behaviours line reads right for the storefront's `orders.list`, `products.list`, `orders.invoice` and `session.avatar` | | | |
+| 42 | Edit a state: a download speed of 20KB/s writes `speed: 20KB/s`, and `curl` of the invoice takes about 0.4 s | | | |
+| 43 | Upload checks appear only on POST, PUT, PATCH and CRUD routes; the avatar route refuses a GIF with 415 | | | |
 
 The ✓ marks in the Chrome column are from headless Chrome driven over the DevTools protocol on 2026-12-23, in light and dark at 1280 pixels and with rows 27 and 28 at 390 pixels, except row 18, which is from 2026-10-15. Row 16 needs a person: the run covered the palette, shortcuts, dialogs, chips and the drawer by keyboard, not every row. Safari and Firefox haven't been run.

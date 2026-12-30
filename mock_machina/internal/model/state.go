@@ -30,18 +30,21 @@ func (s States) Names() []string {
 }
 
 type State struct {
-	Status    int
-	Headers   map[string]string
-	Body      Body
-	Latency   time.Duration
-	Jitter    time.Duration
-	Fault     *Fault
-	Set       []Assignment
-	Stream    *Stream
-	Webhooks  []Webhook
-	GRPC      GRPCStatus
-	Generated bool
-	Verbatim  bool
+	Status  int
+	Headers map[string]string
+	Body    Body
+	Latency time.Duration
+	Jitter  time.Duration
+	Fault   *Fault
+	// Speed is how many bytes a second the body is sent at; 0 is full speed.
+	Speed       int64
+	UploadSpeed UploadSpeed
+	Set         []Assignment
+	Stream      *Stream
+	Webhooks    []Webhook
+	GRPC        GRPCStatus
+	Generated   bool
+	Verbatim    bool
 
 	SkipRequestValidation bool
 	Extensions            []Extension
@@ -68,6 +71,8 @@ type Fault struct {
 	Type  FaultType
 	Rate  float64
 	After time.Duration
+	// At is where a truncated body stops, as a fraction; 0 means half.
+	At float64
 }
 
 type FaultType string

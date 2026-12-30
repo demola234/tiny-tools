@@ -50,8 +50,19 @@ func tarFiles(t *testing.T, path string) map[string][]byte {
 	}
 }
 
+// skipUnderRace skips a test that builds two real binaries and reads a 36 MB
+// archive back through race-instrumented gzip: on a busy CI runner that alone
+// can pass the job's time limit. CI runs it again without -race.
+func skipUnderRace(t *testing.T) {
+	t.Helper()
+	if raceEnabled {
+		t.Skip("too slow under -race; CI runs it in a step without -race")
+	}
+}
+
 func TestBuild(t *testing.T) {
 	t.Parallel()
+	skipUnderRace(t)
 
 	out := t.TempDir()
 	targets := []release.Target{{OS: runtime.GOOS, Arch: runtime.GOARCH}, {OS: "windows", Arch: "amd64"}}

@@ -28,6 +28,13 @@
 {{- end}}
 </select></label>
 </div>
+<div class="edit-row">
+<label>Download speed <input name="speed" value="{{.Speed}}" placeholder="full speed, or 200KB/s"></label>
+{{- if .TakesUploads}}
+<label>Upload speed <input name="uploadSpeed" value="{{.UploadSpeed}}" placeholder="full speed, 400KB/s or stall" list="upload-speeds"></label>
+<datalist id="upload-speeds"><option value="400KB/s"><option value="stall"></datalist>
+{{- end}}
+</div>
 <label>Headers, one per line <textarea name="headers" rows="3" spellcheck="false" placeholder="Cache-Control: no-store">{{.Headers}}</textarea></label>
 {{- if .BodyEditable}}
 <label>Body (JSON){{with .BodyNote}} <span class="meta">{{.}}</span>{{end}} <textarea name="body" rows="10" spellcheck="false">{{.Body}}</textarea></label>
@@ -147,6 +154,46 @@
 <label>Backend owners <input name="backend" value="{{.Backend}}" placeholder="@tunde, @zainab"></label>
 <label>Frontend owners <input name="frontend" value="{{.Frontend}}" placeholder="@ada"></label>
 </div>
+{{- with .Behavior}}
+<details class="behaviors"{{if .Open}} open{{end}}>
+<summary>Behaviours</summary>
+<fieldset class="edit-row">
+<legend>Pagination</legend>
+<label>Style <select name="pageStyle">
+<option value=""{{if not .PageStyle}} selected{{end}}>off</option>
+<option value="cursor"{{if eq .PageStyle "cursor"}} selected{{end}}>cursor (?cursor=, nextCursor)</option>
+<option value="page"{{if eq .PageStyle "page"}} selected{{end}}>page number (?page=, ?perPage=)</option>
+</select></label>
+<label>Page size <input name="pageSize" inputmode="numeric" value="{{.PageSize}}" placeholder="20"></label>
+<label>Total items <input name="pageTotal" inputmode="numeric" value="{{.PageTotal}}" placeholder="as many as the body has"></label>
+</fieldset>
+<fieldset class="edit-row">
+<legend>Rate limit</legend>
+<label>Requests <input name="rateLimit" inputmode="numeric" value="{{.RateLimit}}" placeholder="off"></label>
+<label>Per <input name="ratePer" value="{{.RatePer}}" placeholder="1m"></label>
+<label>Counted by <select name="rateBy">
+<option value="client"{{if eq .RateBy "client"}} selected{{end}}>client address</option>
+<option value="token"{{if eq .RateBy "token"}} selected{{end}}>Authorization header</option>
+<option value="all"{{if eq .RateBy "all"}} selected{{end}}>everyone together</option>
+</select></label>
+<label>Answer with <select name="rateState">
+<option value="">built-in 429</option>
+{{- $rs := .RateState}}
+{{- range $.States}}
+<option{{if eq . $rs}} selected{{end}}>{{.}}</option>
+{{- end}}
+</select></label>
+</fieldset>
+<label>Download file name <input name="download" value="{{.Download}}" placeholder="invoice-{{"{{"}}path.id{{"}}"}}.pdf"></label>
+{{- if .TakesUploads}}
+<fieldset class="edit-row">
+<legend>Uploads</legend>
+<label>Largest file <input name="uploadMax" value="{{.UploadMax}}" placeholder="5MB"></label>
+<label>Accepted types <input name="uploadTypes" value="{{.UploadTypes}}" placeholder="image/png, image/jpeg"></label>
+</fieldset>
+{{- end}}
+</details>
+{{- end}}
 <div class="edit-check" hx-post="{{.Base}}routes/{{.Route}}/details/check" hx-trigger="input from:closest form delay:300ms, change from:closest form" hx-include="closest form" hx-target="this" hx-swap="innerHTML" aria-live="polite">
 {{- template "edit-problems" .Problems}}
 </div>

@@ -366,7 +366,9 @@ func TestLoadFS_BodyContentTypes(t *testing.T) {
 		{"a.html", "text/html; charset=utf-8"},
 		{"a.xml", "application/xml"},
 		{"a.JSON", "application/json"},
-		{"a.png", "application/octet-stream"},
+		{"a.png", "image/png"},
+		{"a.pdf", "application/pdf"},
+		{"a.bin", "application/octet-stream"},
 		{"noext", "application/octet-stream"},
 	}
 	for _, tc := range tests {

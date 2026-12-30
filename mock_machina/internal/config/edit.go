@@ -83,6 +83,10 @@ type StateEdit struct {
 	Fault   *string
 	Headers *map[string]string
 	Body    *json.RawMessage
+	// Speed is bytes a second; 0 removes it.
+	Speed *int64
+	// UploadSpeed's zero value removes it.
+	UploadSpeed *model.UploadSpeed
 }
 
 // RouteEdit lists route fields to change; nil leaves a field as it is.
@@ -91,6 +95,12 @@ type RouteEdit struct {
 	Status  *string
 	Owners  *model.Owners
 	Active  *string
+	// Paginate, RateLimit and Upload replace the route's block; a pointer to
+	// nil removes it. Download "" removes it.
+	Paginate  **model.Paginate
+	RateLimit **model.RateLimit
+	Download  *string
+	Upload    **model.Upload
 }
 
 type editTarget struct {
@@ -229,7 +239,7 @@ type keySet struct {
 
 func (t *editTarget) stateSets(st *model.State, e StateEdit) ([]keySet, string, []byte, error) {
 	var sets []keySet
-	for _, field := range []func(*model.State, StateEdit) (*keySet, error){statusSet, latencySet, faultSet, headersSet} {
+	for _, field := range []func(*model.State, StateEdit) (*keySet, error){statusSet, latencySet, faultSet, headersSet, speedSet, uploadSpeedSet} {
 		set, err := field(st, e)
 		if err != nil {
 			return nil, "", nil, err
@@ -377,16 +387,38 @@ func EditRoute(dir, routeID string, e RouteEdit, opts EditOptions) (Edited, erro
 	if err != nil {
 		return Edited{}, err
 	}
+	sets, err := detailSets(t.route, e)
+	if err != nil {
+		return Edited{}, err
+	}
+	sets = append(sets, behaviorSets(e)...)
+	updated := t.data
+	for _, s := range sets {
+		if updated, err = setRouteKey(updated, t.name, s.key, s.val); err != nil {
+			return Edited{}, fmt.Errorf("route %s %w", routeID, err)
+		}
+	}
+	if e.Upload != nil {
+		if updated, err = setRequestKey(updated, t.name, "upload", uploadNode(*e.Upload)); err != nil {
+			return Edited{}, fmt.Errorf("route %s %w", routeID, err)
+		}
+	}
+	return t.finish(updated, "", nil, opts)
+}
+
+// detailSets lists the summary, status, owners and active keys an edit
+// changes.
+func detailSets(r *model.Route, e RouteEdit) ([]keySet, error) {
 	var sets []keySet
 	if e.Summary != nil {
 		if strings.ContainsAny(*e.Summary, "\r\n") {
-			return Edited{}, errors.New("summary must be one line of text")
+			return nil, errors.New("summary must be one line of text")
 		}
 		sets = append(sets, keySet{"summary", optionalString(*e.Summary)})
 	}
 	if e.Status != nil {
 		if *e.Status != "" && !model.Status(*e.Status).Valid() {
-			return Edited{}, fmt.Errorf("status %q isn't one of draft, agreed, implemented, deprecated", *e.Status)
+			return nil, fmt.Errorf("status %q isn't one of draft, agreed, implemented, deprecated", *e.Status)
 		}
 		sets = append(sets, keySet{"status", optionalString(*e.Status)})
 	}
@@ -394,18 +426,12 @@ func EditRoute(dir, routeID string, e RouteEdit, opts EditOptions) (Edited, erro
 		sets = append(sets, keySet{"owners", ownersNode(*e.Owners)})
 	}
 	if e.Active != nil {
-		if _, ok := t.route.States.Get(*e.Active); !ok {
-			return Edited{}, fmt.Errorf("route %s has no state %q", routeID, *e.Active)
+		if _, ok := r.States.Get(*e.Active); !ok {
+			return nil, fmt.Errorf("route %s has no state %q", r.ID, *e.Active)
 		}
 		sets = append(sets, keySet{"active", scalar("!!str", *e.Active)})
 	}
-	updated := t.data
-	for _, s := range sets {
-		if updated, err = setRouteKey(updated, t.name, s.key, s.val); err != nil {
-			return Edited{}, fmt.Errorf("route %s %w", routeID, err)
-		}
-	}
-	return t.finish(updated, "", nil, opts)
+	return sets, nil
 }
 
 func optionalString(s string) *yaml.Node {

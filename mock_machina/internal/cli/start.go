@@ -368,7 +368,7 @@ func (o startOptions) serverOptions(cfg model.Config, report func(server.Request
 		Report: report, Clock: clock.Real{}, DisableCORS: o.noCORS, NoMockHeaders: o.noMockHdrs,
 		Proxy: o.proxyTarget(cfg), Memory: o.memory, Seed: o.source, Locale: cfg.Locale,
 		NoRequestValidation: o.noValidate, Dashboard: model.ControlPrefix + "ui/",
-		Outbound: o.outbound(cfg), RefuseHTML: o.isHosted(),
+		Outbound: o.outbound(cfg), RefuseHTML: o.isHosted(), Client: o.forwarded().Client,
 	}
 }
 
