@@ -147,22 +147,19 @@ func operation(r *model.Route) *omap {
 	if r.Summary != "" {
 		op.set("summary", r.Summary)
 	}
+	var params []any
 	if r.Request != nil {
-		if params := parametersOut(r.Request); len(params) > 0 {
-			op.set("parameters", params)
-		}
-		if r.Request.Body != nil {
-			media := &omap{}
-			media.set("schema", schemaOut(*r.Request.Body))
-			content := &omap{}
-			content.set("application/json", media)
-			body := &omap{}
-			body.set("required", true)
-			body.set("content", content)
-			op.set("requestBody", body)
-		}
+		params = parametersOut(r.Request)
 	}
-	op.set("responses", responsesOut(r))
+	if params = pageParamsOut(r, params); len(params) > 0 {
+		op.set("parameters", params)
+	}
+	if body := requestBodyOut(r.Request); body != nil {
+		op.set("requestBody", body)
+	}
+	responses := responsesOut(r)
+	responseBehaviorsOut(r, responses)
+	op.set("responses", responses)
 	for _, e := range r.Extensions {
 		op.set(e.Key, extensionValue(e.Value))
 	}
@@ -170,6 +167,26 @@ func operation(r *model.Route) *omap {
 		op.set(extension, ext)
 	}
 	return op
+}
+
+func requestBodyOut(req *model.Request) *omap {
+	if req == nil {
+		return nil
+	}
+	var body *omap
+	if req.Body != nil {
+		media := &omap{}
+		media.set("schema", schemaOut(*req.Body))
+		content := &omap{}
+		content.set("application/json", media)
+		body = &omap{}
+		body.set("required", true)
+		body.set("content", content)
+	}
+	if req.Upload != nil {
+		body = uploadBodyOut(req.Upload, body)
+	}
+	return body
 }
 
 func parametersOut(req *model.Request) []any {
@@ -308,14 +325,8 @@ func stateExtras(st *model.State, ext *omap) {
 		}
 		ext.set("latency", lat)
 	}
-	if f := st.Fault; f != nil {
-		fault := &omap{}
-		fault.set("type", string(f.Type))
-		fault.set("rate", json.Number(strconv.FormatFloat(f.Rate, 'f', -1, 64)))
-		if f.After > 0 {
-			fault.set("after", f.After.String())
-		}
-		ext.set("fault", fault)
+	if st.Fault != nil {
+		ext.set("fault", faultOut(st.Fault))
 	}
 	if len(st.Set) > 0 {
 		set := &omap{}
@@ -330,6 +341,20 @@ func stateExtras(st *model.State, ext *omap) {
 	if st.SkipRequestValidation {
 		ext.set("validateRequest", false)
 	}
+	stateBehaviorsOut(st, ext)
+}
+
+func faultOut(f *model.Fault) *omap {
+	fault := &omap{}
+	fault.set("type", string(f.Type))
+	fault.set("rate", json.Number(strconv.FormatFloat(f.Rate, 'f', -1, 64)))
+	if f.After > 0 {
+		fault.set("after", f.After.String())
+	}
+	if f.At > 0 {
+		fault.set("at", json.Number(strconv.FormatFloat(f.At, 'f', -1, 64)))
+	}
+	return fault
 }
 
 func plain(v any) any {
@@ -373,6 +398,7 @@ func routeExtension(r *model.Route) *omap {
 		ext.set("crud", crud)
 		ext.set("route", "CRUD "+r.Path)
 	}
+	behaviorsOut(r, ext)
 	return ext
 }
 
