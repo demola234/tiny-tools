@@ -57,7 +57,9 @@ jobs:
           go-version-file: ${{ matrix.go == 'go.mod' && 'mock_machina/go.mod' || '' }}
           go-version: ${{ matrix.go == 'stable' && 'stable' || '' }}
           cache-dependency-path: mock_machina/go.sum
-      - run: go test -race -shuffle=on -count=1 -cover ./...
+      # -timeout 8m makes a stuck test print every goroutine's stack before
+      # the job's 15-minute limit cancels it, which keeps no log.
+      - run: go test -race -shuffle=on -count=1 -cover -timeout 8m ./...
       # TestBuild skips itself under -race (it builds and unpacks real
       # release archives, too slow with the race detector); run it here.
       - run: go test -count=1 -run '^TestBuild$' ./internal/release/
