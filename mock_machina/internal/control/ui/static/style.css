@@ -311,6 +311,11 @@ pre[data-copy] { position: relative; padding-right: 72px; }
 .edit-form label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
 .edit-form input, .edit-form select, .edit-form textarea { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: 13px var(--mono); }
 .edit-form textarea { resize: vertical; }
+/* Fields fill their column and may shrink with it, so rows never spill out
+   of the dialog on a phone. */
+.edit-form label { min-width: 0; }
+.edit-form input, .edit-form select, .edit-form textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.edit-form fieldset { min-width: 0; }
 .edit-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
 .edit-actions { display: flex; gap: 8px; }
 .problems { margin: 0; padding: 10px 12px 10px 28px; border-radius: 8px; background: var(--sunken); color: var(--bad); font: 12px var(--mono); }
