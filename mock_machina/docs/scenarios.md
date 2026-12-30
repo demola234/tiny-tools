@@ -16,7 +16,7 @@ states:
   cart.checkout: busy
 ```
 
-`states` maps route ids to the state each one answers with. Routes the scenario doesn't name answer as they normally would. `title` and `description` are optional and show up in the dashboard. The [file format](file-format.md#scenarios) has the details, and `scenario.schema.json` gives your editor autocomplete.
+`states` maps route ids to the state each one answers with. Routes the scenario doesn't name answer as they normally would. `network` adds a [network profile](#bad-networks): `network: flaky`. A scenario needs `states`, `network`, or both. `title` and `description` are optional and show up in the dashboard. The [file format](file-format.md#scenarios) has the details, and `scenario.schema.json` gives your editor autocomplete.
 
 `mockmachina lint` and `start` check every route and state, and suggest the closest name when one is mistyped:
 
@@ -49,6 +49,27 @@ curl -X POST localhost:4001/__mockmachina/reset
 ```
 
 **From the dashboard**, open Scenarios and press Apply. The applied scenario is marked there and on the Overview.
+
+## Bad networks
+
+A network profile makes every answer arrive the way it would on a bad connection, without touching any state:
+
+| Profile | What the app sees |
+| --- | --- |
+| `normal` | Answers as the states say |
+| `slow` | Slow 3G: each answer waits 400ms ± 200ms and comes at 50KB/s |
+| `flaky` | Each answer waits up to 1.5s, and 1 connection in 10 is reset |
+| `offline` | Every connection is reset |
+
+Pick one for the whole mock from the dashboard's top bar or with `PUT /__mockmachina/network`, for one request with the `X-Mock-Network: slow` header, or in a scenario with `network:`. Applying a scenario sets its network (normal if it has none), and reset puts the network back to normal. The randomness comes from the [seed](file-format.md#configyaml), so a run repeats exactly. Profiles apply to mocked and proxied answers alike, never to the dashboard or the control API.
+
+```yaml
+# .mockmachina/scenarios/bad-network-day.yaml
+title: A bad network day
+network: flaky
+states:
+  live.tracking: stream_cut
+```
 
 ## Which wins
 

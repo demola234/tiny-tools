@@ -104,7 +104,7 @@ Every other top-level key is a route. Route names use lowercase letters, digits 
 | `download` | no | The file name a 2xx answer is saved as, like `invoice-{{ path.id }}.pdf`. See [downloads](#downloads) |
 | `rules` | no | A list of `{ when, state }`. The first rule that matches the request picks the state; see [rules](#rules) |
 | `mode` | no | `rules` when the route has rules, otherwise `active` |
-| `serve` | no | `proxy` sends the route's requests to the real backend set by `proxy` in `config.yaml` or `--proxy`, unless a request asks for a state with `X-Mock-State` or `?__state=`. Defaults to `mock` |
+| `serve` | no | `proxy` sends the route's requests to the real backend set by `proxy` in `config.yaml` or `--proxy`, unless a request asks for a state with `X-Mock-State` or `?__state=`. `auto` does so once the route's `status` is `implemented`, and mocks it before then. Defaults to `mock`. The dashboard can switch it while the mock runs, without changing the file |
 | `generated` | no | `true` on routes an AI assistant wrote through `mockmachina mcp`. `lint` warns until someone reviews the route and deletes the line |
 | `summary` | no | One line saying what the route returns |
 | `request` | no | Schemas for what the app must send: `params`, `query`, `headers` and `body`. See [contracts](contracts.md). `upload` checks uploaded files; see [uploads](#uploads) |

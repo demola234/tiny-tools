@@ -111,7 +111,7 @@ Three scenarios put several routes into a situation at once:
 | --- | --- |
 | `new-shopper` | Signed in with no orders, so the orders screen shows its empty state |
 | `checkout-fails` | Browsing and the cart work, and checkout is too busy to take the order |
-| `bad-network-day` | Slow product lists, a checkout that drops, and live tracking that cuts out |
+| `bad-network-day` | A slow 3G connection (`network: slow`), slow product lists, a checkout that drops, and live tracking that cuts out |
 
 ```sh
 curl -H 'X-Mock-Scenario: new-shopper' localhost:4001/orders         # {"orders":[],"nextCursor":null}, even without signing in

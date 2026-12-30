@@ -34,6 +34,11 @@ A running mock answers a small HTTP API under `/__mockmachina/` on its own port.
 | `PATCH /__mockmachina/config` | Change `config.yaml`'s proxy, seed or locale |
 | `POST /__mockmachina/import` | Import an OpenAPI, Swagger or Postman spec sent as the body |
 | `GET /__mockmachina/postman.json`, `postman-environment.json` | The routes as a Postman collection and environment |
+| `PUT /__mockmachina/routes/{id}/serve` | Serve an HTTP route from `mock`, `proxy` (the real backend) or `auto` until reset: `{"serve": "proxy"}`. 409 `no_backend` without a backend |
+| `DELETE /__mockmachina/routes/{id}/serve` | Back to the file's `serve` |
+| `GET /__mockmachina/network`, `PUT /__mockmachina/network` | The [network profile](scenarios.md#bad-networks) for every request: `{"network": "slow"}` (`normal`, `slow`, `flaky`, `offline`) |
+| `GET /__mockmachina/routes/{id}/states/{state}/preview` | The state's headers and body with templates filled in from a sample request, `?seed=&locale=`; nothing is served or counted |
+| `GET /__mockmachina/sessions` | Open WebSocket and SSE connections and their last 20 messages, `?route=` for one route |
 
 Route paths under `/__mockmachina/` are reserved; `lint` and `start` report one as a problem.
 
@@ -101,7 +106,7 @@ data: {"time":"2026-10-14T09:12:03.512Z","method":"GET","path":"/users","status"
 
 `duration_ms` is how long the mock took, from receiving the request to finishing the response, including any `latency`. For a WebSocket or SSE stream it's the time to open the stream, and for a webhook it's the time the call to your URL took.
 
-`reason` says why the state was chosen: `header`, `query`, `scenario` (the `X-Mock-Scenario` header), `control` (a pin), `rule` (with `rule`, its number), `sequential`, `random` or `active`. Other fields appear when they apply: `grpc_code`, `problem`, `suggestion`, `fault`, `detail`, `proxied` and `webhook`. HTTP, WebSocket, SSE, GraphQL, gRPC and webhook requests all show up.
+`reason` says why the state was chosen: `header`, `query`, `scenario` (the `X-Mock-Scenario` header), `control` (a pin), `rule` (with `rule`, its number), `sequential`, `random`, `rate limit` or `active`. Other fields appear when they apply: `grpc_code`, `problem`, `suggestion`, `fault`, `detail`, `proxied`, `webhook` and `network` (the profile, when not normal). HTTP, WebSocket, SSE, GraphQL, gRPC and webhook requests all show up.
 
 When a routes file is saved and the project reloads, the stream sends:
 
