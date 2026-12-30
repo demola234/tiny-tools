@@ -181,10 +181,15 @@ func compileRoute(rt *model.Route, set *schema.Set, schemas []*model.Schema) (ro
 	if err != nil {
 		return routeTemplates{}, nil, err
 	}
-	return routeTemplates{states: states, readsBody: readsBody, streams: streams, hooks: hooks}, checks, nil
+	download, err := compileDownload(rt)
+	if err != nil {
+		return routeTemplates{}, nil, err
+	}
+	return routeTemplates{states: states, readsBody: readsBody, streams: streams, hooks: hooks, download: download}, checks, nil
 }
 
 type routeTemplates struct {
+	download  *tmpl.Text
 	states    map[string]*templates
 	readsBody bool
 	streams   map[string]*stream
@@ -229,7 +234,7 @@ func serveRoute(rt *model.Route, opts Options, px *proxy, compiled routeTemplate
 			x.open(req.Context(), w, st, compiled.states[name], compiled.streams[name], &rec)
 			return
 		}
-		x.state, x.hooks = name, compiled.hooks[name]
+		x.state, x.hooks, x.download = name, compiled.hooks[name], compiled.download
 		x.respond(req.Context(), w, st, compiled.states[name], &rec)
 		report(rec)
 	}
@@ -244,6 +249,7 @@ type exchange struct {
 	withBody bool
 	state    string
 	hooks    []hook
+	download *tmpl.Text
 	cached   *match.Facts
 	raw      []byte
 	read     bool
@@ -321,13 +327,17 @@ func (x *exchange) respond(ctx context.Context, w http.ResponseWriter, st *model
 			return
 		}
 	}
+	x.attach(h, rec.Status)
 	if fires(st.Fault, x.opts.Seed, x.rt.ID, x.call) {
 		rec.Fault = st.Fault.Type
-		injectFault(w, x.req, st.Fault, rec.Status, body, x.opts.Clock)
+		injectFault(w, x.req, st, rec.Status, body, x.opts.Clock)
 		return
 	}
+	if st.Speed > 0 {
+		h.Set("Content-Length", strconv.Itoa(len(body)))
+	}
 	w.WriteHeader(rec.Status)
-	_, _ = w.Write(body)
+	trickle(ctx, w, body, st.Speed, x.opts.Clock)
 }
 
 func (x *exchange) assign(set []model.Assignment, t *templates) {

@@ -14,6 +14,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/demola234/tiny-tools/mock_machina/internal/model"
+	"github.com/demola234/tiny-tools/mock_machina/internal/tmpl"
 )
 
 // Behaviors (Phase 10b): paginate, rateLimit and download on a route,
@@ -186,6 +187,10 @@ func (l *loader) download(r *model.Route, v *yaml.Node) {
 	case v.Kind != yaml.ScalarNode || v.Value == "" || strings.ContainsAny(v.Value, "/\\\"\n"):
 		l.add(file, v.Line, "download must be a file name, like invoice-{{path.id}}.pdf")
 	default:
+		if _, err := tmpl.Parse(v.Value); err != nil {
+			l.add(file, v.Line, "download: %v", err)
+			return
+		}
 		r.Download = v.Value
 	}
 }

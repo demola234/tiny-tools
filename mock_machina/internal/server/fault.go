@@ -23,7 +23,8 @@ func fires(f *model.Fault, src seed.Source, route string, call int) bool {
 	return src.Stream(route, "fault", strconv.Itoa(call)).Float64() < f.Rate
 }
 
-func injectFault(w http.ResponseWriter, req *http.Request, f *model.Fault, status int, body []byte, clk clock.Clock) {
+func injectFault(w http.ResponseWriter, req *http.Request, st *model.State, status int, body []byte, clk clock.Clock) {
+	f := st.Fault
 	if clk.Sleep(req.Context(), f.After) != nil {
 		return
 	}
@@ -36,7 +37,7 @@ func injectFault(w http.ResponseWriter, req *http.Request, f *model.Fault, statu
 	case model.FaultTruncated:
 		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
 		w.WriteHeader(status)
-		_, _ = w.Write(body[:len(body)/2])
+		trickle(req.Context(), w, body[:cutAt(len(body), f.At)], st.Speed, clk)
 		_ = http.NewResponseController(w).Flush()
 		hangUp(w, false)
 	}
