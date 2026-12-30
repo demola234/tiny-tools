@@ -18,7 +18,9 @@ type Scenario struct {
 	Title       string
 	Description string
 	States      []ScenarioState
-	Src         Source
+	// Network is the profile the scenario applies; "" leaves it normal.
+	Network Network
+	Src     Source
 }
 
 type ScenarioState struct {

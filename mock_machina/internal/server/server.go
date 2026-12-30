@@ -56,6 +56,8 @@ const (
 	ProblemBadPage         Problem = "page that can't exist"
 	ProblemUploadRefused   Problem = "upload refused"
 	ProblemUploadStalled   Problem = "upload stalled on purpose"
+	ProblemUnknownNetwork  Problem = "unknown network profile"
+	ProblemNetworkDropped  Problem = "dropped by the network profile"
 )
 
 type Request struct {
@@ -74,6 +76,8 @@ type Request struct {
 	Webhook    bool
 	GRPCCode   string
 	Duration   time.Duration
+	// Network is the profile the request went through, when not normal.
+	Network model.Network
 }
 
 type Options struct {
@@ -101,6 +105,7 @@ type Options struct {
 	Client func(*http.Request) string
 
 	scenarios scenarios
+	networks  map[string]model.Network
 	webhooks  *http.Client
 }
 
@@ -127,7 +132,7 @@ func New(p *model.Project, opts Options) (http.Handler, error) {
 	if opts.Memory == nil {
 		opts.Memory = NewMemory()
 	}
-	opts.scenarios = indexScenarios(p.Scenarios)
+	opts.scenarios, opts.networks = indexScenarios(p.Scenarios), scenarioNetworks(p.Scenarios)
 	opts.webhooks = &http.Client{Transport: opts.Outbound.transport()}
 	var px *proxy
 	if opts.Proxy != nil {
@@ -202,12 +207,11 @@ func serveRoute(rt *model.Route, opts Options, px *proxy, compiled routeTemplate
 	withBody := readsBody(rt) || compiled.readsBody
 	return func(w http.ResponseWriter, req *http.Request) {
 		report := opts.reporter()
-		_, inScenario := opts.scenarios.state(req, rt.ID)
-		if px != nil && rt.FromBackend(opts.Memory.ServeOverride(rt.ID)) && !asksForState(req) && !inScenario {
-			px.serve(w, req, rt.ID)
+		net, ok := opts.applyNetwork(w, req, rt, report)
+		if !ok || opts.toBackend(w, req, rt, px, net) {
 			return
 		}
-		x := &exchange{rt: rt, opts: opts, req: req, call: opts.Memory.call(rt.ID), withBody: withBody, report: report}
+		x := &exchange{rt: rt, opts: opts, req: req, call: opts.Memory.call(rt.ID), withBody: withBody, report: report, net: net}
 		name, reason, rule, done := x.choose(w)
 		if done {
 			return
@@ -252,14 +256,31 @@ type exchange struct {
 	state    string
 	hooks    []hook
 	download *tmpl.Text
+	net      networkEffect
 	cached   *match.Facts
 	raw      []byte
 	read     bool
 }
 
+// toBackend sends the request to the real backend when the route is served
+// from it, and the request, a scenario or a pin doesn't ask for a state.
+func (o Options) toBackend(w http.ResponseWriter, req *http.Request, rt *model.Route, px *proxy, net networkEffect) bool {
+	if px == nil || !rt.FromBackend(o.Memory.ServeOverride(rt.ID)) || asksForState(req) {
+		return false
+	}
+	if _, inScenario := o.scenarios.state(req, rt.ID); inScenario {
+		return false
+	}
+	if net.speed > 0 {
+		w = &pacedWriter{ResponseWriter: w, ctx: req.Context(), rate: net.speed, clk: o.Clock}
+	}
+	px.serve(w, req, rt.ID)
+	return true
+}
+
 // record starts the request's entry in the history.
 func (x *exchange) record(state string, reason Reason, rule int) Request {
-	rec := Request{Method: x.req.Method, Path: x.req.URL.Path, Route: x.rt.ID, State: state, Reason: reason, Rule: rule}
+	rec := Request{Method: x.req.Method, Path: x.req.URL.Path, Route: x.rt.ID, State: state, Reason: reason, Rule: rule, Network: x.net.shown()}
 	if x.rt.Method == model.MethodGraphQL {
 		rec.Method, rec.Path = string(model.MethodGraphQL), x.rt.Operation
 	}
@@ -335,11 +356,12 @@ func (x *exchange) respond(ctx context.Context, w http.ResponseWriter, st *model
 		injectFault(w, x.req, st, rec.Status, body, x.opts.Clock)
 		return
 	}
-	if st.Speed > 0 {
+	speed := slowest(st.Speed, x.net.speed)
+	if speed > 0 {
 		h.Set("Content-Length", strconv.Itoa(len(body)))
 	}
 	w.WriteHeader(rec.Status)
-	trickle(ctx, w, body, st.Speed, x.opts.Clock)
+	trickle(ctx, w, body, speed, x.opts.Clock)
 }
 
 func (x *exchange) assign(set []model.Assignment, t *templates) {

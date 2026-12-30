@@ -56,7 +56,7 @@ func NewGRPC(ctx context.Context, p *model.Project, opts Options) (*GRPCHandler,
 	if opts.Memory == nil {
 		opts.Memory = NewMemory()
 	}
-	opts.scenarios = indexScenarios(p.Scenarios)
+	opts.scenarios, opts.networks = indexScenarios(p.Scenarios), scenarioNetworks(p.Scenarios)
 	opts.webhooks = &http.Client{Transport: opts.Outbound.transport()}
 	h := &GRPCHandler{opts: opts, routes: map[string]*grpcRoute{}, registry: new(protoregistry.Files), services: map[string]grpc.ServiceInfo{}}
 	if len(p.Protos) == 0 {

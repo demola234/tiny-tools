@@ -16,6 +16,8 @@ type Memory struct {
 	served      map[servedState]struct{}
 	windows     map[rateKey]*window
 	serves      map[string]model.Serve
+	network     model.Network
+	ticks       map[string]int
 	applied     string
 	maxItems    int
 }
@@ -41,7 +43,7 @@ type servedState struct {
 func NewMemory() *Memory {
 	return &Memory{
 		calls: map[string]int{}, vars: map[string]any{}, collections: map[string]*collection{},
-		pins: map[string]string{}, served: map[servedState]struct{}{}, windows: map[rateKey]*window{}, serves: map[string]model.Serve{},
+		pins: map[string]string{}, served: map[servedState]struct{}{}, windows: map[rateKey]*window{}, serves: map[string]model.Serve{}, ticks: map[string]int{},
 	}
 }
 
@@ -112,6 +114,7 @@ func (m *Memory) Reset() {
 	clear(m.served)
 	clear(m.windows)
 	clear(m.serves)
+	m.network = ""
 	m.applied = ""
 }
 
@@ -129,13 +132,40 @@ func (m *Memory) Served(route, state string) bool {
 }
 
 func (m *Memory) Apply(name string, states []model.ScenarioState) {
+	m.ApplyScenario(&model.Scenario{Name: name, States: states})
+}
+
+// ApplyScenario pins each of the scenario's routes and sets its network, or
+// normal when it names none.
+func (m *Memory) ApplyScenario(s *model.Scenario) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	clear(m.pins)
-	for _, st := range states {
+	for _, st := range s.States {
 		m.pins[st.Route] = st.State
 	}
-	m.applied = name
+	m.applied, m.network = s.Name, s.Network
+}
+
+// SetNetwork sets the profile every request gets unless it asks for one;
+// normal, or "", puts the network back.
+func (m *Memory) SetNetwork(n model.Network) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if n == model.NetworkNormal {
+		n = ""
+	}
+	m.network = n
+}
+
+// Network is the profile requests get, normal when none is set.
+func (m *Memory) Network() model.Network {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.network == "" {
+		return model.NetworkNormal
+	}
+	return m.network
 }
 
 func (m *Memory) Applied() string {
@@ -164,4 +194,12 @@ func (m *Memory) ServeOverride(route string) model.Serve {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.serves[route]
+}
+
+// tick counts calls under key, for seeding, without touching call counts.
+func (m *Memory) tick(key string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.ticks[key]++
+	return m.ticks[key]
 }

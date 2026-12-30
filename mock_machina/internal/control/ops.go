@@ -388,7 +388,7 @@ func (a *API) applyScenario(name string) (scenariosView, *failure) {
 		}
 		return scenariosView{}, &failure{http.StatusNotFound, problem{Error: "unknown_scenario", Scenario: name, Hint: hint(name, names)}}
 	}
-	a.opts.Memory.Apply(s.Name, s.States)
+	a.opts.Memory.ApplyScenario(s)
 	return a.scenariosView(), nil
 }
 

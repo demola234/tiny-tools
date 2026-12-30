@@ -4,7 +4,6 @@
   "title": "MockMachina scenario",
   "description": "A scenario in .mockmachina/scenarios/<name>.yaml: a named situation across many routes. Applying it pins each route to its state; X-Mock-Scenario: <name> applies it to one request.",
   "type": "object",
-  "required": ["states"],
   "additionalProperties": false,
   "properties": {
     "title": {
@@ -23,6 +22,11 @@
       "minProperties": 1,
       "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$" },
       "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "network": {
+      "description": "The network profile the scenario applies: normal, slow (slow 3G), flaky or offline. A scenario needs states, a network, or both.",
+      "enum": ["normal", "slow", "flaky", "offline"]
     }
-  }
+  },
+  "anyOf": [{ "required": ["states"] }, { "required": ["network"] }]
 }
