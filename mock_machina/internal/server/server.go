@@ -256,6 +256,7 @@ type exchange struct {
 	state    string
 	hooks    []hook
 	download *tmpl.Text
+	session  *liveSession
 	net      networkEffect
 	cached   *match.Facts
 	raw      []byte

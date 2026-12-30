@@ -369,6 +369,12 @@ details.behaviors legend { font-size: 12px; color: var(--muted); padding: 0; mar
 .preview-form label { display: inline-flex; align-items: center; gap: 6px; }
 .preview-form input { width: 9ch; }
 
+.session { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+.session summary { cursor: pointer; font-size: 13px; }
+.session-messages { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; }
+.session-messages li { display: flex; gap: 8px; padding: 2px 0; overflow-wrap: anywhere; }
+.session-messages .dir { flex: none; color: var(--muted); width: 5ch; }
+
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */
 @media (prefers-reduced-motion: no-preference) {

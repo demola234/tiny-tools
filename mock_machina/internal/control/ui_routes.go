@@ -96,6 +96,8 @@ type routePane struct {
 	Behaviors string
 	Serve     *serveBox
 	Traffic   []trafficRow
+	Streams   bool
+	Sessions  []sessionView
 	Calls     int
 	Webhooks  []webhookView
 	ID        string
@@ -308,7 +310,7 @@ func (a *API) pane(req *http.Request, r *model.Route) (*routePane, *failure) {
 	p := &routePane{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation, Summary: r.Summary,
 		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, a.opts.Forwarded.Secure(req), a.project.Load(), r),
-		Owners: owners(r), Behaviors: behaviorSummary(r), Serve: a.serveBoxFor(r), Traffic: a.routeTraffic(r.ID), Calls: a.opts.Memory.Calls(r.ID), Serving: serving,
+		Owners: owners(r), Behaviors: behaviorSummary(r), Serve: a.serveBoxFor(r), Traffic: a.routeTraffic(r.ID), Streams: streams(r), Sessions: a.sessionViews(r.ID), Calls: a.opts.Memory.Calls(r.ID), Serving: serving,
 	}
 	shown, f := shownState(r, req.FormValue("state"), cmp.Or(pinned, r.Active))
 	base := uiPrefix + "routes/" + r.ID + "?state="

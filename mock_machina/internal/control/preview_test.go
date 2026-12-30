@@ -68,3 +68,17 @@ func TestRouteTraffic(t *testing.T) {
 func serverRequest(method, path, route, state string) server.Request {
 	return server.Request{Method: method, Path: path, Route: route, State: state, Status: 200}
 }
+
+func TestSessionsSection(t *testing.T) {
+	t.Parallel()
+
+	f := newFixtureWith(t, "", map[string]string{"routes/live.yaml": "room:\n  route: WS /chat/{room}\n  states:\n    open:\n      send: [hello]\n"})
+	rec := f.raw(t, "GET", "/__mockmachina/sessions", "", nil)
+	if rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Errorf("GET sessions = %d %s", rec.Code, rec.Body)
+	}
+	page := f.raw(t, "GET", "/__mockmachina/ui/routes/live.room", "", nil).Body.String()
+	if !strings.Contains(page, "Live sessions") || !strings.Contains(page, `hx-get="/__mockmachina/ui/routes/live.room/sessions" hx-trigger="every 2s"`) || !strings.Contains(page, "No open sessions.") {
+		t.Errorf("stream pane:\n%s", page)
+	}
+}

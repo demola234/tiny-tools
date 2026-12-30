@@ -159,6 +159,10 @@
 {{- end}}
 {{- end}}
 <p class="note">One request can ask for this state without pinning it: <code>X-Mock-State: {{.Shown.Name}}</code> or <code>?__state={{.Shown.Name}}</code>.</p>
+{{- if .Streams}}
+<h3 class="section">Live sessions</h3>
+<div class="sessions" hx-get="{{$.Base}}routes/{{.ID}}/sessions" hx-trigger="every 2s" hx-swap="innerHTML">{{template "sessions" .Sessions}}</div>
+{{- end}}
 <h3 class="section">Traffic for this route</h3>
 <ol class="traffic route-traffic" sse-swap="request" hx-swap="afterbegin" data-route="{{.ID}}" data-cap="{{20}}">{{range .Traffic}}{{template "row" .}}{{end}}</ol>
 <p class="empty traffic-empty">No requests for this route yet.</p>

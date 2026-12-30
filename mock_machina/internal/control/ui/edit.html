@@ -301,3 +301,14 @@
 <p class="meta"><code>{{$k}}: {{$v}}</code></p>
 {{- end}}
 <pre class="body"><code>{{.Body}}</code></pre>{{end}}{{end}}
+
+{{define "sessions"}}{{range .}}<details class="session" open>
+<summary><code>#{{.ID}}</code> {{.Kind}} · <code>{{.State}}</code> · from <code>{{.Client}}</code> · open {{.Since}} · {{.In}} in, {{.Out}} out</summary>
+<ol class="session-messages">
+{{- range .Messages}}
+<li class="{{if .Out}}out{{else}}in{{end}}"><span class="dir">{{if .Out}}→ app{{else}}← app{{end}}</span><code>{{.Text}}</code></li>
+{{- else}}
+<li class="meta">No messages yet.</li>
+{{- end}}
+</ol>
+</details>{{else}}<p class="empty">No open sessions. Connect your app, or try <code>websocat</code> or <code>curl -N</code>; this list updates every 2 seconds.</p>{{end}}{{end}}

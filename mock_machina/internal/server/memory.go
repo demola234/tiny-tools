@@ -18,6 +18,7 @@ type Memory struct {
 	serves      map[string]model.Serve
 	network     model.Network
 	ticks       map[string]int
+	sessions    sessionTable
 	applied     string
 	maxItems    int
 }
