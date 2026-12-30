@@ -2,7 +2,7 @@
 
 All notable changes to MockMachina are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Release tags are `mock_machina/vX.Y.Z`.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-30
 
 The dashboard edits the contract, not only shows it, and the file format gains the behaviours apps need screens for: pages, rate limits, downloads and uploads.
 
