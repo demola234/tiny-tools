@@ -25,10 +25,10 @@ A running mock answers a small HTTP API under `/__mockmachina/` on its own port.
 | `GET /__mockmachina/healthz` | `{"status":"ok","routes":14}`, to anyone, for health checks |
 | `GET /__mockmachina/metrics` | Requests and timings in Prometheus's text format ([hosting](hosting.md#on-a-container-platform)) |
 | `POST /__mockmachina/routes` | Add a route ([editing](#editing-files)) |
-| `PATCH /__mockmachina/routes/{id}` | Change a route's summary, status, owners or active state |
+| `PATCH /__mockmachina/routes/{id}` | Change a route's summary, status, owners, active state, `paginate`, `rateLimit`, `download` or `upload` |
 | `DELETE /__mockmachina/routes/{id}` | Delete a route |
 | `POST /__mockmachina/routes/{id}/states` | Add a state |
-| `PATCH /__mockmachina/routes/{id}/states/{state}` | Change a state's status, latency, jitter, fault, headers or body |
+| `PATCH /__mockmachina/routes/{id}/states/{state}` | Change a state's status, latency, jitter, fault, headers, body, `speed` or `uploadSpeed` |
 | `DELETE /__mockmachina/routes/{id}/states/{state}` | Delete a state |
 | `PUT /__mockmachina/collections/{name}/{id}` | Replace a CRUD item, as `PUT` on its route would |
 | `PATCH /__mockmachina/config` | Change `config.yaml`'s proxy, seed or locale |
@@ -213,6 +213,7 @@ curl -X PATCH localhost:4001/__mockmachina/routes/users.list/states/empty -d '{"
 ```
 
 - **Only the fields you send change.** A field set to `null`, `""` or `0` is removed from the state.
+- **Behaviours** take the [file format's](file-format.md#pages) shapes, with sizes, speeds and windows as text: `{"paginate": {"style": "page", "size": 10}, "rateLimit": {"limit": 60, "per": "1m", "by": "token"}, "upload": {"max": "5MB", "types": ["image/png"]}, "download": "invoice.pdf"}` on a route, `{"speed": "200KB/s", "uploadSpeed": "stall"}` on a state. `null` (or `""`) removes one.
 - **`hash`** is the file's SHA-256 as you last saw it, from the previous answer. Send it back, and an edit made since then is refused with `409` `stale` instead of being overwritten. Leave it out to skip the check.
 - **`?dry_run=1`** checks without writing.
 - **An edit that would break the project** answers `422` `invalid` with `problems`, the lines `lint` would print. Nothing is written.

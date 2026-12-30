@@ -20,10 +20,10 @@ mockmachina tui            # or serve it with the live screen
 ├── scenarios/         new-shopper, checkout-fails, bad-network-day
 └── routes/
     ├── health.yaml    sequential mode
-    ├── session.yaml   request validation, rules, variables, templates
-    ├── products.yaml  body files, query rules, latency, random mode
+    ├── session.yaml   request validation, rules, variables, templates, uploads
+    ├── products.yaml  body files, query rules, latency, random mode, a rate limit
     ├── cart.yaml      CRUD, call-count rules, faults
-    ├── orders.yaml    header rules, generated bodies, stage-by-stage tracking
+    ├── orders.yaml    header rules, generated bodies, tracking, pages, a PDF download
     └── live.yaml      WebSocket chat and server-sent event tracking
 ```
 
@@ -33,12 +33,14 @@ mockmachina tui            # or serve it with the live screen
 | `POST /session` | A request schema (a bad email gets a 400), a rule on the body (the password is `secret`), and `set` to remember who signed in |
 | `GET /me` | A rule on a variable (401 until you sign in) and `fake.*` data from the `en_NG` locale |
 | `DELETE /session` | Clearing variables with `null` |
-| `GET /products` | A body file, a query schema (`?page=two` is a 400), a rule on `query.page`, and a `slow` state with latency and jitter |
+| `POST /me/avatar` | `request.upload`: a PNG or JPEG photo up to 2MB (a GIF gets 415, a bigger photo 413); `slow_upload` reads at 50KB/s and `stalled` drops the upload at 60% |
+| `GET /products` | A body file, a query schema (`?page=two` is a 400), a rule on `query.page`, a `slow` state with latency and jitter, and `rateLimit`: the 31st request in a minute gets the `too_many` state |
 | `GET /products/{id}` | A rule on the path (`p_404`), a templated body, and a cache header |
 | `GET /deals/today` | `mode: random`: a seeded pick each call, including a 404 |
 | `/cart/items` | `CRUD`: list, add, update and remove, starting from `data/cart_items.json` |
 | `POST /checkout` | `call` rules (the first call drops the connection, the second is busy, the third works), a response schema, and a `truncated` fault with a rate |
-| `GET /orders` | A header rule: no `Authorization` header gives a 401 |
+| `GET /orders` | A header rule: no `Authorization` header gives a 401; `paginate` gives 23 orders 5 at a time, with `nextCursor` |
+| `GET /orders/{id}/invoice.pdf` | A PDF body file with `download`, so `curl -OJ` saves `invoice-o_1001.pdf`; `slow_download` sends it at 20KB/s and `cut_off` stops at 70% |
 | `GET /orders/{id}` | `body: generate`, built from the `Order` schema |
 | `GET /orders/{id}/tracking` | `call` rules that move the order on one stage per call |
 | `WS /support/{room}` | WebSocket chat: a welcome on connect, replies to `ping` and to messages (echoing your text), a typing push, a dropped state, and refusals without a token (401) or for room `closed` (404) |
@@ -112,7 +114,7 @@ Three scenarios put several routes into a situation at once:
 | `bad-network-day` | Slow product lists, a checkout that drops, and live tracking that cuts out |
 
 ```sh
-curl -H 'X-Mock-Scenario: new-shopper' localhost:4001/orders         # {"orders":[]}, even without signing in
+curl -H 'X-Mock-Scenario: new-shopper' localhost:4001/orders         # {"orders":[],"nextCursor":null}, even without signing in
 curl -X POST localhost:4001/__mockmachina/scenarios/checkout-fails/apply
 curl -X POST localhost:4001/__mockmachina/reset                    # back to normal
 ```
