@@ -2,6 +2,22 @@
 
 All notable changes to MockMachina are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Release tags are `mock_machina/vX.Y.Z`.
 
+## [Unreleased]
+
+The running mock can be steered from the dashboard: where each route's answers come from, how bad the network is, and what's happening on each route right now.
+
+### Added
+
+- A Serve toggle on each HTTP route (By status, Mock, Real backend) that lasts until you switch back or reset, like a pin, with "Make … the default" to write it to the file. `serve: auto` in the file format sends a route to the real backend once its contract status is `implemented`. `PUT` and `DELETE /__mockmachina/routes/{id}/serve`.
+- Network profiles: Normal, Slow 3G (400ms ± 200ms, 50KB/s), Flaky (up to 1.5s, 1 in 10 connections reset) and Offline. Pick one from the top bar or with `PUT /__mockmachina/network`, for one request with `X-Mock-Network`, or in a scenario with `network:`. Save current states keeps it. They apply to mocked and proxied answers, never to the dashboard or control API. See [bad networks](docs/scenarios.md#bad-networks).
+- A preview of any templated state with its templates filled in, from a seed and a locale, without counting a request; `GET /__mockmachina/routes/{id}/states/{state}/preview`.
+- Traffic for this route on the route pane, updated live.
+- Live WebSocket and SSE sessions on stream routes, with their latest messages; `GET /__mockmachina/sessions`.
+
+### Changed
+
+- A scenario can be network-only, and applying any scenario sets its network (normal when it names none).
+
 ## [0.4.0] - 2026-12-30
 
 The dashboard edits the contract, not only shows it, and the file format gains the behaviours apps need screens for: pages, rate limits, downloads and uploads.

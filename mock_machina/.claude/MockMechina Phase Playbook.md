@@ -30,7 +30,7 @@ The "Phase version" column is the version each phase was planned under. Releases
 | 11 | – | Runtime controls: Serve toggle, network profiles, preview, route traffic, live sessions | Built; Chrome checks done, Safari and Firefox left | 0.5.0 |
 | 12 | – | Recording real responses, with personal data swapped for fakes | Planned below | 0.5.0 |
 
-Releases: 0.1.0 to 0.1.2 (2026-10-09), 0.2.0 (2026-10-15) and 0.3.0 (2026-12-24, tag `mock_machina/v0.3.0`). 0.2.1 was never cut: its work was merged together with the 0.3.0 polish and shipped in 0.3.0. `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
+Releases: 0.1.0 to 0.1.2 (2026-10-09), 0.2.0 (2026-10-15), 0.3.0 (2026-12-24, tag `mock_machina/v0.3.0`) and 0.4.0 (2026-12-30, tag `mock_machina/v0.4.0`: Phases 10a and 10b). 0.2.1 was never cut: its work was merged together with the 0.3.0 polish and shipped in 0.3.0. `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
 
 Scope and ordering came from an implementation plan artifact (`claude.ai/code/artifact/780af24a…`). It could no longer be read on 2026-12-23, so this playbook is now the only source of truth for scope and order.
 
