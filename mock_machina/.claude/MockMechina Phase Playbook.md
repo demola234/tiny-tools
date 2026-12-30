@@ -27,7 +27,7 @@ The "Phase version" column is the version each phase was planned under. Releases
 | 9.5 | – | Hostable runtime | Built; Docker image checked only by the release job | 0.3.0 |
 | 10a | – | Editing in the browser | Built; Chrome checks done, Safari and Firefox left | 0.4.0 |
 | 10b | – | File-format behaviours: pagination, rate limits, file downloads and uploads | Built; Chrome checks done, Safari and Firefox left | 0.4.0 |
-| 11 | – | Runtime controls: Serve toggle, network profiles, preview, route traffic, live sessions | Planned below | 0.5.0 |
+| 11 | – | Runtime controls: Serve toggle, network profiles, preview, route traffic, live sessions | Built; Chrome checks done, Safari and Firefox left | 0.5.0 |
 | 12 | – | Recording real responses, with personal data swapped for fakes | Planned below | 0.5.0 |
 
 Releases: 0.1.0 to 0.1.2 (2026-10-09), 0.2.0 (2026-10-15) and 0.3.0 (2026-12-24, tag `mock_machina/v0.3.0`). 0.2.1 was never cut: its work was merged together with the 0.3.0 polish and shipped in 0.3.0. `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
@@ -2271,7 +2271,7 @@ Let a running mock be steered from the dashboard without touching files: which r
 | 6 | Preview endpoint and panel | No call, variable, webhook or coverage change after previews; same seed gives the same body | Done; `server.PreviewState` fills templates from a sample request (the route's `examples`, or the parameter's name), and `GET /__mockmachina/routes/{id}/states/{state}/preview?seed=&locale=` serves it; the seed defaults to the mock's. On the Response tab, templated states get a "Preview with templates filled in" panel with seed and locale, loaded when opened and on each change |
 | 7 | Traffic for this route | Golden; new requests appear live | Done; the pane lists the route's last 20 requests and takes new ones from the page's live stream. Rows carry `data-route`, and `app.js` drops other routes' rows for a list with `data-route`, so moving between routes needs no new stream. The live check is in the Chrome run (step 9) |
 | 8 | Live sessions: tracking, `GET sessions`, the Sessions section | A WebSocket test sees its messages listed; closing removes the session | Done; `server/sessions.go` keeps open WebSocket and SSE connections in `Memory` (reset leaves them: they're connections, not settings), recording what the mock sends and, for WebSockets, what the app sends, the last 20 messages each cut to 4 KB. `GET /__mockmachina/sessions?route=`. Stream routes get a Live sessions section that refreshes every 2 seconds |
-| 9 | Docs, checklist rows, changelog; Chrome run in light, dark and 390 px | Every new row ticked | Planned |
+| 9 | Docs, checklist rows, changelog; Chrome run in light, dark and 390 px | Every new row ticked | Done, apart from the changelog, which waits until 0.4.0 is cut so the entries land under 0.5.0. Docs in `scenarios.md` (Bad networks), `file-format.md`, `control-api.md` and `dashboard.md`; checklist rows 44–49 pass in headless Chrome against a storefront copy with a real backend (Python's http.server), at 1280 and 390 px, light and dark. The storefront's `bad-network-day` uses `network: slow`. Noted: with a backend set, the desktop top bar wraps to a second line now that it has the Network selector |
 
 ### Tests, exit criteria and risks
 
