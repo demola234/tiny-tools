@@ -18,7 +18,7 @@ There's nothing to install and nothing to configure. The page is part of the `mo
 | --- | --- | --- |
 | Overview | Routes and pins, requests and errors since start or reset, states served, the applied scenario, the newest requests, routes by contract status | Show only errors in the newest requests; each card and status links to its view |
 | Routes | Every route by resource, with the state it's serving; one route's owners and call count, its latest requests as they happen, open WebSocket and SSE sessions with their messages, and for any of its states the response, a preview with templates filled in, the rules that pick it, its webhooks and a curl command that works | Look at any state, pin one, remove a pin, or make the pinned state the file's default; serve the route from the mock or the real backend; edit a state, add a route or a state, edit a route's details, delete a state or a route ([editing](#editing)) |
-| Traffic | Every request as it arrives: time, method, path, state, why that state, status and duration | Filter by errors, real backend or webhooks; pause; clear the view |
+| Traffic | Every request as it arrives: time, method, path, state, why that state, status and duration; with a backend set, the answers it recorded from it | Filter by errors, real backend or webhooks; pause; clear the view; [record real responses](#recording-real-responses) and save them as states |
 | Data | Each CRUD collection, its endpoints and seed file, and its items as a table | Add, edit and delete items; reset data and counters |
 | Scenarios | Each scenario's routes and states, which one is applied, and commands to use it from a test | Apply a scenario; save the current pins as a new scenario |
 | Coverage | States seen, error states seen, states never seen, routes fully covered, and each route's states | Serve a state nobody has seen, or the next one in order; copy a QA checklist of the gaps; reset and start again |
@@ -72,6 +72,25 @@ What you can do, all from the Routes page unless it says otherwise:
 The mock reloads the file you saved, as it does after any edit, and the page follows. In [hosted mode](hosting.md#hosted-mode) none of this is offered: a hosted mock's files come from a deployed commit.
 
 ![The Traffic view: requests with their state, why it was picked, status and duration](images/dashboard-traffic.png)
+
+## Recording real responses
+
+With a real backend set (`proxy` in `config.yaml`, or `--proxy`), Traffic has **Record real responses**. While it's on, every answer that comes from the backend (routes served from it, and paths no route covers) is kept, up to the last 50, until you stop, reset or restart. Nothing is written until you press **Save as state** on one: it becomes a state of the route it matched, or a new route when none did, with id-like path segments turned into parameters (`/orders/o_1001` becomes `/orders/{id}`). Like every edit, it's checked by lint first. For now only answers with a JSON body, or none, can be saved.
+
+**Personal data never reaches memory, let alone your files.** Each answer is scrubbed as it's captured, and the raw values aren't kept anywhere. There's no switch to turn this off.
+
+| Swapped for a fake | Example | Becomes |
+| --- | --- | --- |
+| Email addresses | `amaka@gmail.com` | `user1@example.com` |
+| Phone numbers (9 to 15 digits, with a `+` or separators) | `+234 803 555 0142` | `+1 555 0101` |
+| Card numbers that pass the Luhn check | `4111 1111 1111 1111` | `4242424242424242` |
+| JWTs | `eyJhbGci…` | a fake JWT |
+| Long tokens (32 or more letters and digits) | `sk_live_…` | `tok_fake_1_…` |
+| Any value under a field named like a secret: `password`, `token`, `secret`, `apiKey`, `credential`, `pin`, `cvv`, `ssn`, `otp` | `"accessToken": "abc"` | `"accessToken": "secret_1"` |
+
+`Set-Cookie`, `Cookie`, `Authorization`, `X-Api-Key` and similar headers are dropped. The same value always gets the same fake within one answer, so an id that appears twice still matches. Each recording lists what was swapped, by JSON path, before you save it.
+
+**What it doesn't catch.** Names, street addresses, dates of birth, national ID numbers in formats it doesn't know, free text that describes a person, and personal data inside images or other binary bodies. UUIDs, IP addresses, dates and JSON numbers are left as they are. Read a recording before you commit it, as you would any change.
 
 ## Keyboard
 

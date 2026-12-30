@@ -4,7 +4,7 @@ All notable changes to MockMachina are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
-The running mock can be steered from the dashboard: where each route's answers come from, how bad the network is, and what's happening on each route right now.
+The running mock can be steered from the dashboard: where each route's answers come from, how bad the network is, and what's happening on each route right now. And what the real backend answers can become states, with personal data swapped for fakes first.
 
 ### Added
 
@@ -13,6 +13,7 @@ The running mock can be steered from the dashboard: where each route's answers c
 - A preview of any templated state with its templates filled in, from a seed and a locale, without counting a request; `GET /__mockmachina/routes/{id}/states/{state}/preview`.
 - Traffic for this route on the route pane, updated live.
 - Live WebSocket and SSE sessions on stream routes, with their latest messages; `GET /__mockmachina/sessions`.
+- Recording real responses: with a backend set, Traffic's Record real responses keeps the last 50 answers from it, with emails, phone numbers, card numbers, tokens and secret fields swapped for fakes and credential headers dropped before anything is kept, and Save as state turns one into a state of its route or a new route. `POST`/`DELETE /__mockmachina/recording`, `GET /__mockmachina/recordings`, `POST /__mockmachina/recordings/{n}/save`. See [recording real responses](docs/dashboard.md#recording-real-responses), including what the scrubber doesn't catch.
 
 ### Changed
 
