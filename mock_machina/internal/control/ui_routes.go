@@ -77,6 +77,8 @@ type stateDetail struct {
 	File        string
 	Body        string
 	BodyNote    string
+	// Templated is true when a preview would fill templates in.
+	Templated bool
 }
 
 type webhookView struct {
@@ -206,7 +208,7 @@ func detail(r *model.Route, name string) stateDetail {
 	if !ok {
 		return stateDetail{}
 	}
-	d := stateDetail{Name: name, Status: chipCode(r, st), ContentType: st.Body.ContentType, File: st.Body.File}
+	d := stateDetail{Name: name, Status: chipCode(r, st), ContentType: st.Body.ContentType, File: st.Body.File, Templated: templated(st)}
 	if st.Latency > 0 {
 		d.Latency = st.Latency.String()
 		if st.Jitter > 0 {

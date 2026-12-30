@@ -52,6 +52,7 @@ var endpoints = []string{
 	"DELETE " + prefix + "routes/{id}/serve",
 	"GET " + prefix + "network",
 	"PUT " + prefix + "network",
+	"GET " + prefix + "routes/{id}/states/{state}/preview",
 }
 
 type Options struct {
@@ -67,6 +68,8 @@ type Options struct {
 	Hosted bool
 	// Proxy is the --proxy flag, which wins over config.yaml's proxy.
 	Proxy string
+	// Seed is the mock's seed, the preview's default.
+	Seed uint64
 }
 
 type API struct {
@@ -85,7 +88,7 @@ func New(p *model.Project, opts Options) *API {
 	}
 	a := &API{opts: opts, events: newHub(opts.Clock), mux: http.NewServeMux(), metrics: newMetrics()}
 	a.project.Store(p)
-	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.postItem, a.deleteItem, a.scenarios, a.newScenario, a.apply, a.patchState, a.postRoute, a.postState, a.patchRoute, a.deleteRouteJSON, a.deleteStateJSON, a.putItem, a.patchConfig, a.postImport, a.putServe, a.deleteServe, a.getNetwork, a.putNetwork}
+	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.postItem, a.deleteItem, a.scenarios, a.newScenario, a.apply, a.patchState, a.postRoute, a.postState, a.patchRoute, a.deleteRouteJSON, a.deleteStateJSON, a.putItem, a.patchConfig, a.postImport, a.putServe, a.deleteServe, a.getNetwork, a.putNetwork, a.previewJSON}
 	for i, pattern := range endpoints {
 		a.mux.HandleFunc(pattern, handlers[i])
 	}

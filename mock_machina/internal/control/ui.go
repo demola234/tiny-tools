@@ -92,6 +92,7 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/default", a.defaultFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/serve", a.serveFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"network", a.networkFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/states/{state}/preview", a.previewFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/serve/default", a.serveDefaultFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/states/{state}/edit", a.editStateForm)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}", a.saveStateFromUI)

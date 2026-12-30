@@ -145,6 +145,17 @@
 {{- with .BodyNote}}
 <p class="note">Body: {{.}}</p>
 {{- end}}
+{{- if .Templated}}
+<details class="preview">
+<summary>Preview with templates filled in</summary>
+<form class="preview-form" hx-get="{{$.Base}}routes/{{$.Pane.ID}}/states/{{.Name}}/preview" hx-trigger="toggle from:closest details once, change, input delay:400ms from:find input" hx-target="next .preview-out" hx-swap="innerHTML">
+<label>Seed <input name="seed" inputmode="numeric" placeholder="the mock's"></label>
+<label>Locale <select name="locale"><option value="">the mock's</option><option>en</option><option>en_NG</option></select></label>
+</form>
+<div class="preview-out" aria-live="polite"></div>
+<p class="meta">Same seed, same data, every time. A preview doesn't count a call, set variables, fire webhooks or mark coverage.</p>
+</details>
+{{- end}}
 {{- end}}
 {{- end}}
 <p class="note">One request can ask for this state without pinning it: <code>X-Mock-State: {{.Shown.Name}}</code> or <code>?__state={{.Shown.Name}}</code>.</p>

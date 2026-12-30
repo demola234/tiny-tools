@@ -295,3 +295,9 @@
 </ul>
 {{- if $.Applied}}<p class="notice" role="status">Done. The mock picks the new files up on its next reload; run <code>mockmachina lint</code> to check them.</p>{{end}}
 {{- end}}{{end}}
+
+{{define "preview-out"}}{{with .Error}}<p class="error" role="alert">{{.}}</p>{{else}}<p class="meta">{{.Sample}} · seed {{.Seed}} · {{.Locale}} · status {{.Status}}</p>
+{{- range $k, $v := .Headers}}
+<p class="meta"><code>{{$k}}: {{$v}}</code></p>
+{{- end}}
+<pre class="body"><code>{{.Body}}</code></pre>{{end}}{{end}}

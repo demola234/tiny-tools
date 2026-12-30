@@ -363,6 +363,12 @@ details.behaviors legend { font-size: 12px; color: var(--muted); padding: 0; mar
 .network-pick { display: inline-flex; align-items: center; gap: 6px; }
 .network-pick select { border: 0; background: transparent; color: inherit; font: inherit; padding: 0; }
 
+.preview { margin-top: 12px; }
+.preview summary { cursor: pointer; font-weight: 600; }
+.preview-form { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; font-size: 12px; color: var(--muted); }
+.preview-form label { display: inline-flex; align-items: center; gap: 6px; }
+.preview-form input { width: 9ch; }
+
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */
 @media (prefers-reduced-motion: no-preference) {

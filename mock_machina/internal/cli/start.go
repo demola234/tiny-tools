@@ -221,7 +221,7 @@ func openSession(ctx context.Context, o startOptions, report func(server.Request
 	}
 	o.source = seed.New(cmp.Or(o.seed, proj.Config.Seed, seed.Pick()))
 	token, note := o.controlAccess(proj.Config)
-	ctl := control.New(proj, control.Options{Name: projectName(o.dir), Dir: o.dir, Memory: o.memory, Token: token, Forwarded: o.forwarded(), Hosted: o.isHosted(), Proxy: o.proxy})
+	ctl := control.New(proj, control.Options{Name: projectName(o.dir), Dir: o.dir, Memory: o.memory, Token: token, Forwarded: o.forwarded(), Hosted: o.isHosted(), Proxy: o.proxy, Seed: o.source.Value()})
 	logRequest := report
 	report = func(r server.Request) {
 		logRequest(r)
