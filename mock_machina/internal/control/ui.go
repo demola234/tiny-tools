@@ -91,6 +91,7 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/unpin", a.unpinFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/default", a.defaultFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/serve", a.serveFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"network", a.networkFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/serve/default", a.serveDefaultFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/states/{state}/edit", a.editStateForm)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}", a.saveStateFromUI)
@@ -148,8 +149,11 @@ type page struct {
 	Host   string
 	GRPC   string
 	Proxy  string
-	Nav    []navItem
-	Groups []groupItem
+	// Network is the mock-wide profile, for the top bar's selector.
+	Network  string
+	Networks []networkChoice
+	Nav      []navItem
+	Groups   []groupItem
 }
 
 func (a *API) page(req *http.Request, title string) page {
@@ -160,7 +164,7 @@ func (a *API) page(req *http.Request, title string) page {
 		"", strconv.Itoa(len(p.Routes)), strconv.Itoa(total), strconv.Itoa(len(a.collectionViews())),
 		strconv.Itoa(len(p.Scenarios)), strconv.Itoa(a.coverageView().Percent) + "%",
 	}
-	pg := page{Hosted: a.opts.Hosted, Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
+	pg := page{Hosted: a.opts.Hosted, Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: a.backend(), Network: string(a.opts.Memory.Network()), Networks: networkChoices}
 	for i, v := range views {
 		heading := ""
 		if i == 0 || v.group != views[i-1].group {

@@ -409,12 +409,12 @@ func (a *API) saveScenario(name, title, description string) (savedScenario, *fai
 	for _, id := range slices.Sorted(maps.Keys(pins)) {
 		states = append(states, model.ScenarioState{Route: id, State: pins[id]})
 	}
-	file, err := config.SaveScenario(a.opts.Dir, config.NewScenario{Name: name, Title: title, Description: description, States: states})
+	file, err := config.SaveScenario(a.opts.Dir, config.NewScenario{Name: name, Title: title, Description: description, States: states, Network: a.opts.Memory.Network()})
 	switch {
 	case err == nil:
 		return savedScenario{Name: name, File: file, States: len(states)}, nil
 	case errors.Is(err, config.ErrScenarioEmpty):
-		return savedScenario{}, &failure{http.StatusBadRequest, problem{Error: "no_pins", Detail: "nothing is pinned; pin a state on each route the scenario should cover, then save"}}
+		return savedScenario{}, &failure{http.StatusBadRequest, problem{Error: "no_pins", Detail: "nothing is pinned and the network is normal; pin a state on each route the scenario should cover, or pick a network, then save"}}
 	case errors.Is(err, config.ErrScenarioName):
 		return savedScenario{}, &failure{http.StatusBadRequest, problem{Error: "bad_name", Scenario: name, Detail: "use lowercase letters, digits and dashes, like checkout-fails"}}
 	case errors.Is(err, config.ErrScenarioExists):

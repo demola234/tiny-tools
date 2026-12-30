@@ -360,6 +360,9 @@ details.behaviors legend { font-size: 12px; color: var(--muted); padding: 0; mar
 .seg-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
 .seg .button { padding: 4px 10px; }
 
+.network-pick { display: inline-flex; align-items: center; gap: 6px; }
+.network-pick select { border: 0; background: transparent; color: inherit; font: inherit; padding: 0; }
+
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */
 @media (prefers-reduced-motion: no-preference) {

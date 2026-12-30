@@ -49,3 +49,32 @@ func (a *API) putNetwork(w http.ResponseWriter, req *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, a.networkView())
 }
+
+type networkChoice struct{ Value, Label string }
+
+var networkChoices = []networkChoice{
+	{string(model.NetworkNormal), "Normal"},
+	{string(model.NetworkSlow), "Slow 3G"},
+	{string(model.NetworkFlaky), "Flaky"},
+	{string(model.NetworkOffline), "Offline"},
+}
+
+var networkNotes = map[model.Network]string{
+	model.NetworkNormal:  "Network back to normal.",
+	model.NetworkSlow:    "Slow 3G: every request waits 400ms ± 200ms and comes at 50KB/s, until you switch back or reset.",
+	model.NetworkFlaky:   "Flaky: requests wait up to 1.5s and 1 in 10 is dropped, until you switch back or reset.",
+	model.NetworkOffline: "Offline: every request is dropped, until you switch back or reset. The dashboard still works.",
+}
+
+// networkFromUI sets the profile from the top bar's selector and says what
+// it does; the page stays as it is.
+func (a *API) networkFromUI(w http.ResponseWriter, req *http.Request) {
+	n := model.Network(req.FormValue("network"))
+	if f := a.setNetwork(n); f != nil {
+		toast(w, failureText(f))
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	toast(w, networkNotes[n])
+	w.WriteHeader(http.StatusNoContent)
+}

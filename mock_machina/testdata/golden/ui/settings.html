@@ -59,6 +59,12 @@
 </details>
 <button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><span class="search-label">Search or jump to…</span><kbd>⌘K</kbd></button>
 <span class="pill"><code>127.0.0.1:4001</code> · gRPC <code>127.0.0.1:4002</code></span>
+<label class="pill network-pick">Network <select name="network" hx-post="/__mockmachina/ui/network" hx-trigger="change" hx-swap="none" aria-label="Network profile">
+<option value="normal" selected>Normal</option>
+<option value="slow">Slow 3G</option>
+<option value="flaky">Flaky</option>
+<option value="offline">Offline</option>
+</select></label>
 <span class="pill connection" id="connection" role="status">connecting</span>
 </header>
 <main id="view">
@@ -72,6 +78,7 @@
 <dt>Address</dt><dd><code>http://127.0.0.1:4001</code> <span class="meta">default</span></dd>
 <dt>Seed</dt><dd><code>42</code> <span class="meta">--seed</span></dd>
 <dt>Control token</dt><dd><code>from MOCKMACHINA_CONTROL_TOKEN</code></dd>
+<dt>Network profile</dt><dd><code>Normal</code> <span class="meta">the top bar, a scenario or PUT /__mockmachina/network; reset puts back normal</span></dd>
 <dt>gRPC</dt><dd><code>127.0.0.1:4002</code></dd>
 </dl>
 </section>
