@@ -33,6 +33,7 @@ func newProxy(target *url.URL, opts Options) *proxy {
 					}
 				}
 			}
+			opts.record(res)
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, req *http.Request, err error) {
@@ -51,7 +52,7 @@ func newProxy(target *url.URL, opts Options) *proxy {
 func (p *proxy) serve(w http.ResponseWriter, req *http.Request, route string) {
 	report := p.reporter()
 	sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
-	p.reverse.ServeHTTP(sw, req)
+	p.reverse.ServeHTTP(sw, withRoute(req, route))
 	report(Request{
 		Method: req.Method, Path: req.URL.RequestURI(), Status: sw.status,
 		Route: route, Problem: sw.problem, Proxied: true,

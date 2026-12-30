@@ -19,6 +19,7 @@ type Memory struct {
 	network     model.Network
 	ticks       map[string]int
 	sessions    sessionTable
+	recorder    recorder
 	applied     string
 	maxItems    int
 }
@@ -116,6 +117,7 @@ func (m *Memory) Reset() {
 	clear(m.windows)
 	clear(m.serves)
 	m.network = ""
+	m.resetRecorder()
 	m.applied = ""
 }
 

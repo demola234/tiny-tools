@@ -54,6 +54,9 @@ var endpoints = []string{
 	"PUT " + prefix + "network",
 	"GET " + prefix + "routes/{id}/states/{state}/preview",
 	"GET " + prefix + "sessions",
+	"POST " + prefix + "recording",
+	"DELETE " + prefix + "recording",
+	"GET " + prefix + "recordings",
 }
 
 type Options struct {
@@ -89,7 +92,7 @@ func New(p *model.Project, opts Options) *API {
 	}
 	a := &API{opts: opts, events: newHub(opts.Clock), mux: http.NewServeMux(), metrics: newMetrics()}
 	a.project.Store(p)
-	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.postItem, a.deleteItem, a.scenarios, a.newScenario, a.apply, a.patchState, a.postRoute, a.postState, a.patchRoute, a.deleteRouteJSON, a.deleteStateJSON, a.putItem, a.patchConfig, a.postImport, a.putServe, a.deleteServe, a.getNetwork, a.putNetwork, a.previewJSON, a.sessions}
+	handlers := []http.HandlerFunc{a.routes, a.route, a.pin, a.unpin, a.reset, a.stream, a.requests, a.coverage, a.nextUnseen, a.collections, a.collection, a.postItem, a.deleteItem, a.scenarios, a.newScenario, a.apply, a.patchState, a.postRoute, a.postState, a.patchRoute, a.deleteRouteJSON, a.deleteStateJSON, a.putItem, a.patchConfig, a.postImport, a.putServe, a.deleteServe, a.getNetwork, a.putNetwork, a.previewJSON, a.sessions, a.startRecording, a.stopRecording, a.recordings}
 	for i, pattern := range endpoints {
 		a.mux.HandleFunc(pattern, handlers[i])
 	}
