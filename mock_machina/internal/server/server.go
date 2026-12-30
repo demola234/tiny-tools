@@ -203,7 +203,7 @@ func serveRoute(rt *model.Route, opts Options, px *proxy, compiled routeTemplate
 	return func(w http.ResponseWriter, req *http.Request) {
 		report := opts.reporter()
 		_, inScenario := opts.scenarios.state(req, rt.ID)
-		if px != nil && rt.Serve == model.ServeProxy && !asksForState(req) && !inScenario {
+		if px != nil && rt.FromBackend(opts.Memory.ServeOverride(rt.ID)) && !asksForState(req) && !inScenario {
 			px.serve(w, req, rt.ID)
 			return
 		}

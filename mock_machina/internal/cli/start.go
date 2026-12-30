@@ -221,7 +221,7 @@ func openSession(ctx context.Context, o startOptions, report func(server.Request
 	}
 	o.source = seed.New(cmp.Or(o.seed, proj.Config.Seed, seed.Pick()))
 	token, note := o.controlAccess(proj.Config)
-	ctl := control.New(proj, control.Options{Name: projectName(o.dir), Dir: o.dir, Memory: o.memory, Token: token, Forwarded: o.forwarded(), Hosted: o.isHosted()})
+	ctl := control.New(proj, control.Options{Name: projectName(o.dir), Dir: o.dir, Memory: o.memory, Token: token, Forwarded: o.forwarded(), Hosted: o.isHosted(), Proxy: o.proxy})
 	logRequest := report
 	report = func(r server.Request) {
 		logRequest(r)
@@ -298,8 +298,8 @@ func (o startOptions) notes(proj *model.Project) []string {
 		return notes
 	}
 	for _, r := range proj.Routes {
-		if r.Serve == model.ServeProxy {
-			notes = append(notes, "warning: "+r.ID+" has serve: proxy, but there's no proxy target (--proxy, or proxy in config.yaml), so it's mocked")
+		if r.FromBackend("") {
+			notes = append(notes, "warning: "+r.ID+" has serve: "+string(r.Serve)+", but there's no proxy target (--proxy, or proxy in config.yaml), so it's mocked")
 		}
 	}
 	return notes

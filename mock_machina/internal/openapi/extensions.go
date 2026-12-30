@@ -3,6 +3,7 @@ package openapi
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -64,8 +65,8 @@ func applyRoute(r *model.Route, ext *omap) {
 	if m := ext.str("mode"); m != "" {
 		r.Mode = model.Mode(m)
 	}
-	if ext.str("serve") == string(model.ServeProxy) {
-		r.Serve = model.ServeProxy
+	if s := model.Serve(ext.str("serve")); slices.Contains(model.ServeModes(), s) {
+		r.Serve = s
 	}
 	if c := ext.obj("crud"); c != nil {
 		r.CRUD = &model.CRUD{Collection: c.str("collection"), IDField: orDefault(c.str("idField"), "id")}

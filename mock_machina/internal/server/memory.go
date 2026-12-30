@@ -15,6 +15,7 @@ type Memory struct {
 	pins        map[string]string
 	served      map[servedState]struct{}
 	windows     map[rateKey]*window
+	serves      map[string]model.Serve
 	applied     string
 	maxItems    int
 }
@@ -40,7 +41,7 @@ type servedState struct {
 func NewMemory() *Memory {
 	return &Memory{
 		calls: map[string]int{}, vars: map[string]any{}, collections: map[string]*collection{},
-		pins: map[string]string{}, served: map[servedState]struct{}{}, windows: map[rateKey]*window{},
+		pins: map[string]string{}, served: map[servedState]struct{}{}, windows: map[rateKey]*window{}, serves: map[string]model.Serve{},
 	}
 }
 
@@ -110,6 +111,7 @@ func (m *Memory) Reset() {
 	clear(m.pins)
 	clear(m.served)
 	clear(m.windows)
+	clear(m.serves)
 	m.applied = ""
 }
 
@@ -140,4 +142,26 @@ func (m *Memory) Applied() string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.applied
+}
+
+// SetServe makes the running mock serve a route from mode until it's cleared,
+// reset or restarted; the route's file doesn't change.
+func (m *Memory) SetServe(route string, mode model.Serve) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.serves[route] = mode
+}
+
+// ClearServe puts a route back to its file's serve.
+func (m *Memory) ClearServe(route string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.serves, route)
+}
+
+// ServeOverride is the mode set for a route at runtime, "" when none.
+func (m *Memory) ServeOverride(route string) model.Serve {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.serves[route]
 }

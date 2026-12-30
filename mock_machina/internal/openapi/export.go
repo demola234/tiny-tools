@@ -388,7 +388,7 @@ func routeExtension(r *model.Route) *omap {
 	if len(r.Rules) > 0 {
 		ext.set("rules", rulesOut(r.Rules))
 	}
-	if r.Serve == model.ServeProxy {
+	if r.Serve != "" && r.Serve != model.ServeMock {
 		ext.set("serve", string(r.Serve))
 	}
 	if r.CRUD != nil {

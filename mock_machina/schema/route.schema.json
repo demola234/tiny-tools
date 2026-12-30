@@ -162,8 +162,8 @@
           "pattern": "^[^/\\\\\"]+$"
         },
         "serve": {
-          "description": "proxy sends this route's requests to the real backend (config.yaml proxy or --proxy), unless a request asks for a state. Defaults to mock.",
-          "enum": ["mock", "proxy"]
+          "description": "proxy sends this route's requests to the real backend (config.yaml proxy or --proxy), unless a request asks for a state. auto does so once the route's status is implemented. Defaults to mock.",
+          "enum": ["mock", "proxy", "auto"]
         },
         "generated": {
           "description": "Set by AI assistants on routes they write. lint warns until a person reviews the route and deletes this line.",

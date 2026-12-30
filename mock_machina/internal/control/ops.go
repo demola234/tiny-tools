@@ -30,6 +30,7 @@ type routeView struct {
 	Pinned    string      `json:"pinned,omitempty"`
 	Calls     int         `json:"calls,omitempty"`
 	Owners    *ownersView `json:"owners,omitempty"`
+	Serve     *serveView  `json:"serve,omitempty"`
 }
 
 type ownersView struct {
@@ -49,8 +50,18 @@ func (a *API) view(r *model.Route) routeView {
 	return routeView{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation,
 		Mode: string(r.Mode), Active: r.Active, States: r.States.Names(), Pinned: pinned,
-		Calls: a.opts.Memory.Calls(r.ID), Owners: owners(r),
+		Calls: a.opts.Memory.Calls(r.ID), Owners: owners(r), Serve: a.serveFor(r),
 	}
+}
+
+// serveFor is where an HTTP route's answers come from, nil for routes that
+// can't use the real backend.
+func (a *API) serveFor(r *model.Route) *serveView {
+	if !servable(r) {
+		return nil
+	}
+	v := a.serveOf(r)
+	return &v
 }
 
 func (a *API) routeViews() []routeView {
