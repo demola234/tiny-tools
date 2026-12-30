@@ -312,3 +312,53 @@
 {{- end}}
 </ol>
 </details>{{else}}<p class="empty">No open sessions. Connect your app, or try <code>websocat</code> or <code>curl -N</code>; this list updates every 2 seconds.</p>{{end}}{{end}}
+
+{{define "recordings"}}{{if .Backend}}<section class="panel recordings"{{if .On}} hx-get="{{.Base}}recordings" hx-trigger="every 2s, recordingsChanged from:body" hx-target="#recordings" hx-swap="innerHTML"{{else}} hx-get="{{.Base}}recordings" hx-trigger="recordingsChanged from:body" hx-target="#recordings" hx-swap="innerHTML"{{end}}>
+<div class="split-heading">
+<h2 class="section">{{if .On}}<span class="rec-dot" aria-hidden="true"></span>Recording from{{else}}Real responses from{{end}} <code>{{.Backend}}</code></h2>
+<form hx-post="{{.Base}}recording" hx-target="#recordings" hx-swap="innerHTML"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}"><button type="submit" class="button{{if not .On}} primary{{end}}">{{if .On}}{{icon "x"}}Stop recording{{else}}{{icon "circle-dot"}}Record real responses{{end}}</button></form>
+</div>
+<p class="meta">Answers from the real backend, kept until reset. Emails, phone numbers, card numbers, tokens and secret fields are swapped for fakes before anything is kept, and credential headers are dropped.</p>
+{{- with .Recordings}}
+<ol class="recordings-list">
+{{- range .}}
+<li class="recording">
+<span class="method m-{{.Method}}">{{.Method}}</span><code class="path">{{.Path}}</code><span class="status">{{.Status}}</span>
+<span class="meta">{{if .Route}}{{.Route}}{{else}}no route{{end}} · {{.Size}} bytes{{if .TooBig}} · over 1 MB, not kept{{end}}</span>
+{{- with .Swaps}}
+<details class="swaps"><summary>{{len .}} swapped</summary><ul>{{range .}}<li><code>{{.Where}}</code> · {{.Kind}}</li>{{end}}</ul></details>
+{{- else}}
+<span class="meta">nothing to swap</span>
+{{- end}}
+{{- if .Saved}}
+<span class="ok-note">{{icon "check"}}saved as {{.Saved}}</span>
+{{- else if not $.Hosted}}
+<button type="button" class="button" hx-get="{{$.Base}}recordings/{{.N}}/save" hx-target="#editor-body" hx-swap="innerHTML">Save as state</button>
+{{- end}}
+</li>
+{{- end}}
+</ol>
+{{- else}}
+<p class="empty">{{if .On}}Waiting for requests that go to the real backend: routes served from it, and paths no route covers.{{else}}Nothing recorded yet.{{end}}</p>
+{{- end}}
+</section>{{end}}{{end}}
+
+{{define "save-recording"}}<div class="editor-head">
+<h2>Save <span class="method m-{{.Method}}">{{.Method}}</span> <code>{{.Path}}</code></h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">{{if .Route}}Added as a state of <code>{{.Route}}</code>.{{else}}No route matched, so this adds the route <code>{{.Method}} {{.NewPath}}</code>.{{end}} Checked by lint before it's written.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+{{- with .Swaps}}
+<p class="meta">Swapped for fakes before it was kept:</p>
+<ul class="swaps-list">{{range .}}<li><code>{{.Where}}</code> · {{.Kind}}</li>{{end}}</ul>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}recordings/{{.N}}/save" hx-target="#editor-body" hx-swap="innerHTML">
+<label>State name <input name="name" value="{{.Name}}" required></label>
+<div class="edit-actions">
+<button type="submit" class="button primary">{{icon "check"}}Save</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>{{end}}

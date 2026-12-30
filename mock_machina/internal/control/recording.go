@@ -217,3 +217,98 @@ func routePathFor(path string) string {
 	}
 	return strings.Join(parts, "/")
 }
+
+// recordingsPanel is the Traffic page's recordings section.
+type recordingsPanel struct {
+	Base       string
+	On         bool
+	Backend    string
+	Hosted     bool
+	Recordings []recordingView
+}
+
+func (a *API) recordingsPanel() recordingsPanel {
+	v := a.recordingsView()
+	return recordingsPanel{Base: uiPrefix, On: v.Recording, Backend: v.Backend, Hosted: a.opts.Hosted, Recordings: v.Recordings}
+}
+
+func (a *API) recordingFromUI(w http.ResponseWriter, req *http.Request) {
+	on := req.FormValue("on") == "1"
+	if f := a.setRecording(on); f != nil {
+		toast(w, failureText(f))
+	} else if on {
+		toast(w, "Recording answers from "+a.backend()+". Personal data is swapped for fakes before anything is kept.")
+	} else {
+		toast(w, "Stopped recording.")
+	}
+	renderFragment(w, "recordings", a.recordingsPanel())
+}
+
+func (a *API) recordingsFromUI(w http.ResponseWriter, _ *http.Request) {
+	renderFragment(w, "recordings", a.recordingsPanel())
+}
+
+type saveRecordingForm struct {
+	Base    string
+	N       int
+	Method  string
+	Path    string
+	Route   string
+	NewPath string
+	Name    string
+	Swaps   []swapView
+	Error   string
+}
+
+func (a *API) saveRecordingForm(n int) (saveRecordingForm, *failure) {
+	rec, ok := a.opts.Memory.RecordingN(n)
+	if !ok {
+		return saveRecordingForm{}, &failure{http.StatusNotFound, problem{Error: "unknown_recording", Detail: "there's no recording " + strconv.Itoa(n)}}
+	}
+	f := saveRecordingForm{Base: uiPrefix, N: n, Method: rec.Method, Path: rec.Path, Route: rec.Route}
+	var route *model.Route
+	if rec.Route != "" {
+		route, _ = a.lookupRoute(rec.Route)
+	}
+	if route == nil {
+		path, _, _ := strings.Cut(rec.Path, "?")
+		f.Route, f.NewPath = "", routePathFor(path)
+	}
+	f.Name = suggestName(route, rec.Status)
+	for _, s := range rec.Swaps {
+		f.Swaps = append(f.Swaps, swapView{Kind: s.Kind, Where: s.Where})
+	}
+	return f, nil
+}
+
+func (a *API) saveRecordingDialog(w http.ResponseWriter, req *http.Request) {
+	n, _ := strconv.Atoi(req.PathValue("n"))
+	if f := a.writable(); f != nil {
+		renderFragment(w, "edit-error", failureText(f))
+		return
+	}
+	form, f := a.saveRecordingForm(n)
+	if f != nil {
+		renderFragment(w, "edit-error", failureText(f))
+		return
+	}
+	renderFragment(w, "save-recording", form)
+}
+
+func (a *API) saveRecordingFromUI(w http.ResponseWriter, req *http.Request) {
+	n, _ := strconv.Atoi(req.PathValue("n"))
+	saved, f := a.saveRecording(n, req.FormValue("name"))
+	if f != nil {
+		form, missing := a.saveRecordingForm(n)
+		if missing != nil {
+			renderFragment(w, "edit-error", failureText(f))
+			return
+		}
+		form.Name, form.Error = req.FormValue("name"), failureText(f)
+		renderFragment(w, "save-recording", form)
+		return
+	}
+	data, _ := json.Marshal(map[string]any{"toast": "Saved as " + saved.Route + " " + saved.State + " in " + saved.File + ".", "editorDone": true, "recordingsChanged": true})
+	w.Header().Set("HX-Trigger", string(data))
+	w.WriteHeader(http.StatusNoContent)
+}

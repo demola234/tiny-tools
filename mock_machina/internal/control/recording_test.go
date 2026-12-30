@@ -109,3 +109,37 @@ func recordingFixture(t *testing.T) (fixture, http.Handler) {
 	}
 	return f, mock
 }
+
+func TestRecording_TrafficPanel(t *testing.T) {
+	t.Parallel()
+
+	f, mock := recordingFixture(t)
+	hx := map[string]string{"HX-Request": "true", "Content-Type": "application/x-www-form-urlencoded"}
+	page := f.raw(t, "GET", "/__mockmachina/ui/traffic", "", nil).Body.String()
+	if !strings.Contains(page, "Record real responses") || !strings.Contains(page, "Nothing recorded yet.") {
+		t.Fatalf("traffic page:\n%s", page)
+	}
+	rec := f.raw(t, "POST", "/__mockmachina/ui/recording", "on=1", hx)
+	if !strings.Contains(rec.Body.String(), "Stop recording") || !strings.Contains(rec.Header().Get("HX-Trigger"), "Personal data is swapped") {
+		t.Fatalf("start = %s %q", rec.Body, rec.Header().Get("HX-Trigger"))
+	}
+	mock.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), "GET", "/users", nil))
+	panel := f.raw(t, "GET", "/__mockmachina/ui/recordings", "", nil).Body.String()
+	if !strings.Contains(panel, "1 swapped") || !strings.Contains(panel, `hx-get="/__mockmachina/ui/recordings/1/save"`) {
+		t.Fatalf("panel:\n%s", panel)
+	}
+	dialog := f.raw(t, "GET", "/__mockmachina/ui/recordings/1/save", "", nil).Body.String()
+	if !strings.Contains(dialog, `value="recorded"`) || !strings.Contains(dialog, "state of <code>users.list</code>") {
+		t.Fatalf("dialog:\n%s", dialog)
+	}
+	saved := f.raw(t, "POST", "/__mockmachina/ui/recordings/1/save", "name=from_backend", hx)
+	if saved.Code != 204 || !strings.Contains(saved.Header().Get("HX-Trigger"), "Saved as users.list from_backend") {
+		t.Errorf("save = %d %q %s", saved.Code, saved.Header().Get("HX-Trigger"), saved.Body)
+	}
+	if panel := f.raw(t, "GET", "/__mockmachina/ui/recordings", "", nil).Body.String(); !strings.Contains(panel, "saved as from_backend") {
+		t.Errorf("panel after saving:\n%s", panel)
+	}
+	if page := newFixture(t, "").raw(t, "GET", "/__mockmachina/ui/traffic", "", nil).Body.String(); strings.Contains(page, "Record real responses") {
+		t.Error("the recordings panel shows without a backend")
+	}
+}

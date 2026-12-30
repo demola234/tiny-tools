@@ -379,6 +379,15 @@ details.behaviors legend { font-size: 12px; color: var(--muted); padding: 0; mar
 .session-messages li { display: flex; gap: 8px; padding: 2px 0; overflow-wrap: anywhere; }
 .session-messages .dir { flex: none; color: var(--muted); width: 5ch; }
 
+.recordings { margin-bottom: 16px; }
+.recordings .split-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.recordings-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.recording { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.recording .path { overflow-wrap: anywhere; }
+.swaps summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.swaps ul, .swaps-list { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
+.rec-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--bad); vertical-align: middle; }
+
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */
 @media (prefers-reduced-motion: no-preference) {
