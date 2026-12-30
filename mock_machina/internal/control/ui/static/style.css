@@ -354,6 +354,12 @@ details.behaviors summary { cursor: pointer; font-weight: 600; }
 details.behaviors fieldset { border: 0; padding: 0; margin: 8px 0 0; }
 details.behaviors legend { font-size: 12px; color: var(--muted); padding: 0; margin-bottom: 4px; }
 
+.serve-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; }
+.serve-row .meta { flex-basis: 100%; margin: 0; }
+.seg { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.seg-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.seg .button { padding: 4px 10px; }
+
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */
 @media (prefers-reduced-motion: no-preference) {

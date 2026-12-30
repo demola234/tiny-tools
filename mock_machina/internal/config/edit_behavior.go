@@ -155,6 +155,13 @@ func behaviorSets(e RouteEdit) []keySet {
 	if e.Download != nil {
 		sets = append(sets, keySet{"download", optionalString(*e.Download)})
 	}
+	if e.Serve != nil {
+		v := *e.Serve
+		if v == string(model.ServeMock) {
+			v = ""
+		}
+		sets = append(sets, keySet{"serve", optionalString(v)})
+	}
 	return sets
 }
 

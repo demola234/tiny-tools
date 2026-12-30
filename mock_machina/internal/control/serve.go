@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 
+	"github.com/demola234/tiny-tools/mock_machina/internal/config"
 	"github.com/demola234/tiny-tools/mock_machina/internal/model"
 )
 
@@ -83,4 +84,56 @@ func (a *API) deleteServe(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, v)
+}
+
+// serveBox is the Serve toggle on a route's pane.
+type serveBox struct {
+	Route    string
+	Mode     string // the mode in effect: the override, or the file's
+	File     string
+	Override string
+	// HasBackend is false when there's no real backend to send requests to.
+	HasBackend bool
+	Note       string
+}
+
+func (a *API) serveBoxFor(r *model.Route) *serveBox {
+	if !servable(r) {
+		return nil
+	}
+	v := a.serveOf(r)
+	b := &serveBox{Route: r.ID, Mode: cmp.Or(v.Override, v.Serve), File: v.Serve, Override: v.Override, HasBackend: a.backend() != ""}
+	switch {
+	case !b.HasBackend:
+		b.Note = "Mocked. To send requests to a real backend, set proxy in config.yaml or start with --proxy."
+	case v.Backend:
+		b.Note = "Requests go to " + a.backend() + ", unless one asks for a state."
+	default:
+		b.Note = "Mocked."
+	}
+	if b.Mode == string(model.ServeAuto) {
+		b.Note += " By status sends implemented routes to the real backend."
+	}
+	return b
+}
+
+func (a *API) serveFromUI(w http.ResponseWriter, req *http.Request) {
+	_, f := a.setServe(req.PathValue("id"), model.Serve(req.FormValue("serve")))
+	a.showRoute(w, req, f)
+}
+
+// serveDefaultFromUI writes the runtime serve to the route's file.
+func (a *API) serveDefaultFromUI(w http.ResponseWriter, req *http.Request) {
+	id := req.PathValue("id")
+	mode := string(a.opts.Memory.ServeOverride(id))
+	if mode == "" {
+		a.showRoute(w, req, &failure{http.StatusBadRequest, problem{Error: "bad_request", Detail: "there's no runtime serve to save"}})
+		return
+	}
+	if _, f := a.editRoute(id, config.RouteEdit{Serve: &mode}, "", false); f != nil {
+		a.showRoute(w, req, f)
+		return
+	}
+	a.opts.Memory.ClearServe(id)
+	a.showRoute(w, req, nil)
 }

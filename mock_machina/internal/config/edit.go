@@ -101,6 +101,8 @@ type RouteEdit struct {
 	RateLimit **model.RateLimit
 	Download  *string
 	Upload    **model.Upload
+	// Serve is mock, proxy or auto; mock, the default, removes the key.
+	Serve *string
 }
 
 type editTarget struct {

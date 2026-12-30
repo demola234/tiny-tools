@@ -2264,8 +2264,8 @@ Let a running mock be steered from the dashboard without touching files: which r
 | # | Task | Done when | Status |
 | --- | --- | --- | --- |
 | 1 | This section and the status table | Decisions accepted | Done |
-| 2 | `serve: auto` and the runtime Serve override (`Memory`, `PUT`/`DELETE /__mockmachina/routes/{id}/serve`), honoured by the server | Table tests: each mode, auto by status, a state header still mocks, reset clears | Planned |
-| 3 | Serve toggle on the route pane, Make default | One-key diff on Make default; disabled without a backend | Planned |
+| 2 | `serve: auto` and the runtime Serve override (`Memory`, `PUT`/`DELETE /__mockmachina/routes/{id}/serve`), honoured by the server | Table tests: each mode, auto by status, a state header still mocks, reset clears | Done; `Route.FromBackend(override)` decides; proxy and auto are refused with 409 `no_backend` when there's none (the `--proxy` flag, else `config.yaml`'s `proxy`). The routes JSON gains `serve` for HTTP routes. Also fixed a flaky WebSocket test that gave up after 20 messages while timer pushes queued |
+| 3 | Serve toggle on the route pane, Make default | One-key diff on Make default; disabled without a backend | Done; By status, Mock and Real backend under the owners line, a note saying where requests go, and, while overridden, "Back to the file's …" and "Make … the default" (`RouteEdit.Serve`; `mock` removes the key) |
 | 4 | Network profiles in the server, `X-Mock-Network`, `PUT /__mockmachina/network`, scenarios' `network:` | Seeded tests for each profile; the control API and dashboard unaffected | Planned |
 | 5 | Network selector in the top bar; Save current states saves it; Settings shows it | Selecting Slow 3G slows the next request; a saved scenario carries it | Planned |
 | 6 | Preview endpoint and panel | No call, variable, webhook or coverage change after previews; same seed gives the same body | Planned |
