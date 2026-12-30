@@ -61,7 +61,7 @@ A network profile makes every answer arrive the way it would on a bad connection
 | `flaky` | Each answer waits up to 1.5s, and 1 connection in 10 is reset |
 | `offline` | Every connection is reset |
 
-Pick one for the whole mock from the dashboard's top bar or with `PUT /__mockmachina/network`, for one request with the `X-Mock-Network: slow` header, or in a scenario with `network:`. Applying a scenario sets its network (normal if it has none), and reset puts the network back to normal. The randomness comes from the [seed](file-format.md#configyaml), so a run repeats exactly. Profiles apply to mocked and proxied answers alike, never to the dashboard or the control API.
+Pick one for the whole mock from the dashboard's top bar or with `PUT /__mockmachina/network`, for one request with the `X-Mock-Network: slow` header, or in a scenario with `network:`. Applying a scenario sets its network (normal if it has none), and reset puts the network back to normal. The randomness comes from the [seed](file-format.md#configyaml), so a run repeats exactly. Profiles apply to mocked and proxied answers alike, and to gRPC calls (`x-mock-network` metadata picks one; a dropped call answers `UNAVAILABLE`), never to the dashboard or the control API.
 
 ```yaml
 # .mockmachina/scenarios/bad-network-day.yaml

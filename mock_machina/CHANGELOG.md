@@ -9,7 +9,7 @@ The running mock can be steered from the dashboard: where each route's answers c
 ### Added
 
 - A Serve toggle on each HTTP route (By status, Mock, Real backend) that lasts until you switch back or reset, like a pin, with "Make … the default" to write it to the file. `serve: auto` in the file format sends a route to the real backend once its contract status is `implemented`. `PUT` and `DELETE /__mockmachina/routes/{id}/serve`.
-- Network profiles: Normal, Slow 3G (400ms ± 200ms, 50KB/s), Flaky (up to 1.5s, 1 in 10 connections reset) and Offline. Pick one from the top bar or with `PUT /__mockmachina/network`, for one request with `X-Mock-Network`, or in a scenario with `network:`. Save current states keeps it. They apply to mocked and proxied answers, never to the dashboard or control API. See [bad networks](docs/scenarios.md#bad-networks).
+- Network profiles: Normal, Slow 3G (400ms ± 200ms, 50KB/s), Flaky (up to 1.5s, 1 in 10 connections reset) and Offline. Pick one from the top bar or with `PUT /__mockmachina/network`, for one request with `X-Mock-Network`, or in a scenario with `network:`. Save current states keeps it. They apply to mocked and proxied answers and gRPC calls (a dropped call answers `UNAVAILABLE`), never to the dashboard or control API. See [bad networks](docs/scenarios.md#bad-networks).
 - A preview of any templated state with its templates filled in, from a seed and a locale, without counting a request; `GET /__mockmachina/routes/{id}/states/{state}/preview`.
 - Traffic for this route on the route pane, updated live.
 - Live WebSocket and SSE sessions on stream routes, with their latest messages; `GET /__mockmachina/sessions`.
