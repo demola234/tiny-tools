@@ -424,12 +424,19 @@ func replaceIn(t *testing.T, path, old, replacement string) {
 	writeFile(t, path, strings.Replace(string(data), old, replacement, 1))
 }
 
+// writeFile writes the whole file in one step: it's written elsewhere, then
+// renamed into place. A running mock polls every 10ms in these tests, so a
+// plain write can be seen half done and fail a reload the test didn't expect.
 func writeFile(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	tmp := filepath.Join(t.TempDir(), filepath.Base(path))
+	if err := os.WriteFile(tmp, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
 		t.Fatal(err)
 	}
 }
