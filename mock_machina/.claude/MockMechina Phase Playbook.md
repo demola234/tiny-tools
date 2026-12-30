@@ -27,6 +27,8 @@ The "Phase version" column is the version each phase was planned under. Releases
 | 9.5 | – | Hostable runtime | Built; Docker image checked only by the release job | 0.3.0 |
 | 10a | – | Editing in the browser | Built; Chrome checks done, Safari and Firefox left | 0.4.0 |
 | 10b | – | File-format behaviours: pagination, rate limits, file downloads and uploads | Built; Chrome checks done, Safari and Firefox left | 0.4.0 |
+| 11 | – | Runtime controls: Serve toggle, network profiles, preview, route traffic, live sessions | Planned below | 0.5.0 |
+| 12 | – | Recording real responses, with personal data swapped for fakes | Planned below | 0.5.0 |
 
 Releases: 0.1.0 to 0.1.2 (2026-10-09), 0.2.0 (2026-10-15) and 0.3.0 (2026-12-24, tag `mock_machina/v0.3.0`). 0.2.1 was never cut: its work was merged together with the 0.3.0 polish and shipped in 0.3.0. `CHANGELOG.md` keeps new work under `[Unreleased]`. Renaming that heading to `[x.y.z] - <date>` on `main` makes the release workflow tag it.
 
@@ -2227,3 +2229,93 @@ Give the file format the behaviours the mockup's routes pane offers and real app
 - **Exit:** each behaviour is reachable from YAML alone and from the dashboard; `curl` shows the documented headers; lint catches every bad value; existing projects load and answer byte for byte as before.
 - **Risk: slow writes tie up the server.** Speeds and stalls run on the request's context and the mock's clock; a client that goes away ends them, and tests use the fake clock instead of sleeping.
 - **Risk: paging changes existing answers.** It only applies to routes that say `paginate:`; golden tests guard the rest.
+
+## Phase 11: runtime controls
+
+### Goal and scope
+
+Let a running mock be steered from the dashboard without touching files: which routes go to the real backend, how bad the network is, and what's happening on each route right now. Decisions accepted on 2026-12-30. Ships in 0.5.0 with Phase 12.
+
+**In scope**
+
+- A Serve toggle per HTTP route (By status, Mock, Real backend), in memory, and `serve: auto` in the file format.
+- Network profiles (Normal, Slow 3G, Flaky, Offline), from a top-bar selector, `X-Mock-Network` per request, and `network:` in scenarios.
+- A rendered preview of any state, with a seed and a locale, that has no side effects.
+- "Traffic for this route" on the route pane.
+- A live view of open WebSocket and SSE sessions.
+
+**Out of scope**
+
+- Try it for WebSocket and gRPC (connect, send, call): later.
+- A controllable clock: dropped with the simulators.
+
+### Decisions
+
+| # | Question | Decision | Why |
+| --- | --- | --- | --- |
+| P11-1 | Serve toggle | In memory, like pins: it lasts until you switch back, reset or restart, and files don't change. "Make default" writes `serve:` through the 10a editor. `serve: auto` joins the file format: routes whose contract status is `implemented` go to the real backend, others are mocked. With no backend set (`proxy`), the toggle is disabled with a note. A request asking for a state (`X-Mock-State`, `?__state=`) or a scenario still gets the mock, as `serve: proxy` already does | Same model as pins, so `git status` stays clean; `auto` is the mockup's default and follows the contract |
+| P11-2 | Network profiles | Normal: as the states say. Slow 3G: adds 400ms ± 200ms and sends at 50KB/s. Flaky: adds 0–1.5s and resets 1 in 10 connections. Offline: resets every connection. Seeded, so runs repeat. They apply to mock and proxied answers, never to the dashboard or control API. The selector sets the mock-wide profile in memory (reset puts back Normal); `X-Mock-Network: slow` picks one for a request; a scenario's `network:` applies with it, and "Save current states" saves it | Covers the mockup's three plus offline; per-request headers let a test pick one without touching shared state |
+| P11-3 | Preview | `GET /__mockmachina/routes/{id}/states/{state}/preview?seed=&locale=` renders the state's headers and body with templates filled from a sample request (the route's `examples`, a sample body from the request schema). It doesn't count a call, set variables, fire webhooks or mark coverage | The mockup's "same seed, same data" panel, safe to open any number of times |
+| P11-4 | Route traffic | The route pane lists that route's latest requests from the history and follows new ones over the existing live stream, filtered by route | No new storage; the same rows as Traffic |
+| P11-5 | Live sessions | The server keeps open WebSocket and SSE sessions (route, state, opened, client, messages in and out, the last 20 messages) in memory; `GET /__mockmachina/sessions`, and a Sessions section on stream routes that updates live | What the app's socket is doing, while it does it |
+
+### Build order
+
+| # | Task | Done when | Status |
+| --- | --- | --- | --- |
+| 1 | This section and the status table | Decisions accepted | Done |
+| 2 | `serve: auto` and the runtime Serve override (`Memory`, `PUT`/`DELETE /__mockmachina/routes/{id}/serve`), honoured by the server | Table tests: each mode, auto by status, a state header still mocks, reset clears | Planned |
+| 3 | Serve toggle on the route pane, Make default | One-key diff on Make default; disabled without a backend | Planned |
+| 4 | Network profiles in the server, `X-Mock-Network`, `PUT /__mockmachina/network`, scenarios' `network:` | Seeded tests for each profile; the control API and dashboard unaffected | Planned |
+| 5 | Network selector in the top bar; Save current states saves it; Settings shows it | Selecting Slow 3G slows the next request; a saved scenario carries it | Planned |
+| 6 | Preview endpoint and panel | No call, variable, webhook or coverage change after previews; same seed gives the same body | Planned |
+| 7 | Traffic for this route | Golden; new requests appear live | Planned |
+| 8 | Live sessions: tracking, `GET sessions`, the Sessions section | A WebSocket test sees its messages listed; closing removes the session | Planned |
+| 9 | Docs, checklist rows, changelog; Chrome run in light, dark and 390 px | Every new row ticked | Planned |
+
+### Tests, exit criteria and risks
+
+- **Exit:** every control works from the dashboard and the control API, changes nothing on disk unless asked (Make default), and reset puts everything back.
+- **Risk: profiles hurting the dashboard.** They apply in the route handler only; the control API and dashboard are served before it.
+- **Risk: sessions growing without bound.** Closed sessions are dropped; each keeps at most 20 messages, each cut to 4 KB.
+
+## Phase 12: recording real responses
+
+### Goal and scope
+
+Turn what the real backend actually answers into states, so a contract fills itself from reality instead of guesswork, without ever writing anyone's personal data into the repository. Decisions accepted on 2026-12-30. Ships in 0.5.0.
+
+**In scope**
+
+- "Record real responses" on Traffic, and `POST`/`DELETE /__mockmachina/recording`.
+- Recordings of proxied answers, with personal data swapped for fakes as they're captured.
+- "Save as state" (or New route when no route matches), through the add-state and add-route writers.
+
+**Out of scope**
+
+- Recording straight to files, and a `start --record` flag: later, if wanted.
+- Recording WebSocket, SSE and gRPC traffic.
+
+### Decisions
+
+| # | Question | Decision | Why |
+| --- | --- | --- | --- |
+| P12-1 | How recordings become states | While recording, the last 50 proxied answers are kept in memory (status, headers, body up to 1 MB, the matching route if any). Each has "Save as state", which adds a state through `AddStateWith` (lint-checked, a big body to a body file), or New route when none matched. Nothing is written without a click | Reviewed, deliberate additions; the files stay the source of truth |
+| P12-2 | Personal data | Always swapped as an answer is captured, with no switch to turn it off: emails, phone numbers, card numbers (by Luhn), JWTs, long tokens, and the values of fields named like `password`, `token`, `secret`, `apiKey` become seeded fakes; `Set-Cookie`, `Authorization` and similar headers are dropped. Each recording lists what was swapped. Raw values are never kept, not even in memory | A recording can be committed safely; there's no way to leak by forgetting a setting |
+| P12-3 | State names | Suggested from the status (`recorded`, `recorded_404`), editable in the dialog; taken names are refused by the writer | Readable defaults, no surprises |
+
+### Build order
+
+| # | Task | Done when | Status |
+| --- | --- | --- | --- |
+| 1 | This section | Decisions accepted | Done |
+| 2 | `internal/scrub`: swap personal data in JSON and text bodies and headers, reporting each swap | Table tests for every kind, nested and in arrays; same seed, same fakes; nothing else changes | Planned |
+| 3 | Recorder: capture proxied answers while on, scrubbed, in a ring of 50; `POST`/`DELETE recording`, `GET recordings` | Raw values never stored; the ring drops the oldest | Planned |
+| 4 | Save as state and New route from a recording (`POST /__mockmachina/recordings/{n}/save`) | The state lints clean and serves the recorded answer | Planned |
+| 5 | Traffic: Record button, recordings panel with what was swapped, the Save dialog | Golden; a save writes a one-state diff | Planned |
+| 6 | Docs, checklist rows, changelog; Chrome run | Every new row ticked | Planned |
+
+### Tests, exit criteria and risks
+
+- **Exit:** recording a real backend and saving its answers gives lint-clean states with no personal data in them.
+- **Risk: a kind of personal data the scrubber misses.** The swap list is shown before every save, the patterns are tested against a corpus of realistic payloads, and the docs say plainly what is and isn't caught.
