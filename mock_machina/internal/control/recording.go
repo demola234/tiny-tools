@@ -1,11 +1,16 @@
 package control
 
 import (
+	"encoding/json"
 	"net/http"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/demola234/tiny-tools/mock_machina/internal/config"
+	"github.com/demola234/tiny-tools/mock_machina/internal/model"
 	"github.com/demola234/tiny-tools/mock_machina/internal/server"
 )
 
@@ -88,4 +93,127 @@ func (a *API) stopRecording(w http.ResponseWriter, _ *http.Request) {
 
 func (a *API) recordings(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, a.recordingsView())
+}
+
+// keptHeaders are the recorded headers a saved state keeps: the ones that
+// describe the answer, not the connection or the backend's software.
+var keptHeaders = []string{"Cache-Control", "Content-Language", "Etag", "Last-Modified", "Location", "Retry-After", "Vary", "Www-Authenticate", "Link", "X-Total-Count"}
+
+// suggestName picks a free state name for a recording: recorded, or
+// recorded_404 for other statuses, numbered when taken.
+func suggestName(r *model.Route, status int) string {
+	base := "recorded"
+	if status < 200 || status >= 300 {
+		base += "_" + strconv.Itoa(status)
+	}
+	if r == nil {
+		return base
+	}
+	name := base
+	for n := 2; ; n++ {
+		if _, taken := r.States.Get(name); !taken {
+			return name
+		}
+		name = base + "_" + strconv.Itoa(n)
+	}
+}
+
+// stateFrom makes the state a recording is saved as.
+func stateFrom(rec server.Recording, route *model.Route, name string) config.NewState {
+	st := config.NewState{Name: cmpOr(strings.TrimSpace(name), suggestName(route, rec.Status)), Body: json.RawMessage(rec.Body), Headers: map[string]string{}}
+	if rec.Status != http.StatusOK {
+		st.Status = rec.Status
+	}
+	for _, h := range keptHeaders {
+		if v := rec.Header.Get(h); v != "" {
+			st.Headers[h] = v
+		}
+	}
+	return st
+}
+
+type savedRecording struct {
+	Route   string `json:"route"`
+	State   string `json:"state"`
+	File    string `json:"file"`
+	NewFile bool   `json:"new_file,omitempty"`
+}
+
+// saveRecording adds recording n as a state on its route, or as a new route
+// when none matched (P12-1).
+func (a *API) saveRecording(n int, name string) (savedRecording, *failure) {
+	if f := a.writable(); f != nil {
+		return savedRecording{}, f
+	}
+	rec, ok := a.opts.Memory.RecordingN(n)
+	if !ok {
+		return savedRecording{}, &failure{http.StatusNotFound, problem{Error: "unknown_recording", Detail: "there's no recording " + strconv.Itoa(n) + "; it may have been reset or pushed out by newer ones"}}
+	}
+	if rec.TooBig || (len(rec.Body) > 0 && !json.Valid(rec.Body)) {
+		return savedRecording{}, &failure{http.StatusUnprocessableEntity, problem{Error: "not_json", Detail: "only answers with a JSON body (or none) can be saved as states for now"}}
+	}
+	var route *model.Route
+	if rec.Route != "" {
+		if r, f := a.lookupRoute(rec.Route); f == nil {
+			route = r
+		}
+	}
+	st := stateFrom(rec, route, name)
+	if route != nil {
+		added, err := config.AddStateWith(a.opts.Dir, route.ID, st, false)
+		if f := editFailure(err); f != nil {
+			return savedRecording{}, f
+		}
+		a.opts.Memory.MarkSaved(n, st.Name)
+		return savedRecording{Route: route.ID, State: st.Name, File: added.File}, nil
+	}
+	path, _, _ := strings.Cut(rec.Path, "?")
+	added, err := config.AddRoute(a.opts.Dir, rec.Method, routePathFor(path), config.AddOptions{States: []config.NewState{st}})
+	if f := editFailure(err); f != nil {
+		return savedRecording{}, f
+	}
+	a.opts.Memory.MarkSaved(n, st.Name)
+	return savedRecording{Route: added.ID, State: st.Name, File: added.File, NewFile: added.CreatedFile}, nil
+}
+
+func (a *API) postSaveRecording(w http.ResponseWriter, req *http.Request) {
+	n, err := strconv.Atoi(req.PathValue("n"))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, problem{Error: "bad_request", Detail: "the recording number goes in the path, like /recordings/3/save"})
+		return
+	}
+	var body struct {
+		Name string `json:"name"`
+	}
+	_ = json.NewDecoder(req.Body).Decode(&body)
+	saved, f := a.saveRecording(n, body.Name)
+	if f != nil {
+		f.writeJSON(w)
+		return
+	}
+	writeJSON(w, http.StatusCreated, saved)
+}
+
+// versionSegment is an API version like v2, which stays as it is.
+var versionSegment = regexp.MustCompile(`^v[0-9]+$`)
+
+var idSegment = regexp.MustCompile(`^(?:[0-9]+|[0-9a-fA-F-]{32,36}|[A-Za-z]{1,6}_[A-Za-z0-9]+|[A-Za-z0-9]*[0-9][A-Za-z0-9]*)$`)
+
+// routePathFor turns a recorded path into a route's path: segments that
+// look like ids (numbers, UUIDs, o_1001, abc123) become parameters, so
+// /orders/o_1001 is saved as /orders/{id}.
+func routePathFor(path string) string {
+	parts := strings.Split(path, "/")
+	n := 0
+	for i, p := range parts {
+		if p == "" || versionSegment.MatchString(p) || !idSegment.MatchString(p) {
+			continue
+		}
+		n++
+		parts[i] = "{id}"
+		if n > 1 {
+			parts[i] = "{id" + strconv.Itoa(n) + "}"
+		}
+	}
+	return strings.Join(parts, "/")
 }
