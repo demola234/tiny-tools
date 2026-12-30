@@ -342,6 +342,13 @@ pre[data-copy] { position: relative; padding-right: 72px; }
 .toast { position: fixed; right: 16px; bottom: 16px; z-index: 20; max-width: min(420px, calc(100vw - 32px)); margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgb(0 0 0 / 0.15); }
 .toast[hidden] { display: none; }
 
+.behaviors-line { display: flex; align-items: center; gap: 6px; }
+.behaviors-line svg { width: 14px; height: 14px; flex: none; }
+details.behaviors { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+details.behaviors summary { cursor: pointer; font-weight: 600; }
+details.behaviors fieldset { border: 0; padding: 0; margin: 8px 0 0; }
+details.behaviors legend { font-size: 12px; color: var(--muted); padding: 0; margin-bottom: 4px; }
+
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */
 @media (prefers-reduced-motion: no-preference) {

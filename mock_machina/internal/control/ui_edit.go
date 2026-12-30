@@ -43,6 +43,9 @@ type stateForm struct {
 	Body         string
 	BodyEditable bool
 	BodyNote     string
+	Speed        string
+	UploadSpeed  string
+	TakesUploads bool
 	Problems     []string
 	Error        string
 }
@@ -74,6 +77,7 @@ func (a *API) stateForm(r *model.Route, name string) (stateForm, *failure) {
 		f.Fault = string(st.Fault.Type)
 	}
 	f.Body, f.BodyEditable, f.BodyNote = editableBody(st)
+	f.Speed, f.UploadSpeed, f.TakesUploads = speedText(st.Speed), uploadSpeedText(st.UploadSpeed), takesUploads(r.Method)
 	return f, nil
 }
 
@@ -156,6 +160,9 @@ func stateEditFromForm(req *http.Request, st *model.State) (config.StateEdit, er
 	}
 	if !maps.Equal(headers, st.Headers) && (len(headers) > 0 || len(st.Headers) > 0) {
 		e.Headers = &headers
+	}
+	if err := formSpeeds(req, st, &e); err != nil {
+		return e, err
 	}
 	if _, editable, _ := editableBody(st); editable && req.Form.Has("body") {
 		if body := json.RawMessage(strings.TrimSpace(req.FormValue("body"))); !sameJSON(body, st.Body.Data) {
@@ -319,6 +326,7 @@ func (a *API) stateFromUI(w http.ResponseWriter, req *http.Request, dryRun bool)
 func keepTyped(f *stateForm, req *http.Request) {
 	f.Hash = req.FormValue("hash")
 	f.Status, f.Latency, f.Jitter, f.Fault = req.FormValue("status"), req.FormValue("latency"), req.FormValue("jitter"), req.FormValue("fault")
+	f.Speed, f.UploadSpeed = req.FormValue("speed"), req.FormValue("uploadSpeed")
 	f.Headers = req.FormValue("headers")
 	if req.Form.Has("body") {
 		f.Body = req.FormValue("body")
@@ -346,6 +354,10 @@ type stateEditRequest struct {
 	Fault   *string            `json:"fault"`
 	Headers *map[string]string `json:"headers"`
 	Body    json.RawMessage    `json:"body"`
+	// Speed and UploadSpeed are like 200KB/s; "" removes them, and
+	// UploadSpeed can be stall.
+	Speed       *string `json:"speed"`
+	UploadSpeed *string `json:"uploadSpeed"`
 }
 
 func (r stateEditRequest) edit() (config.StateEdit, error) {
@@ -371,7 +383,7 @@ func (r stateEditRequest) edit() (config.StateEdit, error) {
 		}
 		e.Body = &body
 	}
-	return e, nil
+	return e, speedEdit(&e, r.Speed, r.UploadSpeed)
 }
 
 func (a *API) patchState(w http.ResponseWriter, req *http.Request) {
