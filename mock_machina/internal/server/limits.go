@@ -78,6 +78,11 @@ func readBody(w http.ResponseWriter, req *http.Request, limit int64) bool {
 		tooLarge(w, limit)
 		return false
 	}
+	if req.ContentLength >= 0 {
+		// The length is known and within the limit, so the route reads the
+		// body itself, at the pace its state sets (uploadSpeed).
+		return true
+	}
 	data, err := io.ReadAll(io.LimitReader(req.Body, limit+1))
 	if err != nil {
 		writeLimitProblem(w, http.StatusBadRequest, "bad_body", "couldn't read the request body: "+err.Error())

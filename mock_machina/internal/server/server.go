@@ -54,6 +54,8 @@ const (
 	ProblemUnknownScenario Problem = "unknown scenario"
 	ProblemHTMLRefused     Problem = "HTML refused in hosted mode"
 	ProblemBadPage         Problem = "page that can't exist"
+	ProblemUploadRefused   Problem = "upload refused"
+	ProblemUploadStalled   Problem = "upload stalled on purpose"
 )
 
 type Request struct {
@@ -221,7 +223,7 @@ func serveRoute(rt *model.Route, opts Options, px *proxy, compiled routeTemplate
 			report(rec)
 			return
 		}
-		if x.rejected(w, checks, st, &rec) {
+		if !x.receive(req.Context(), w, st, &rec) || x.rejected(w, checks, st, &rec) {
 			report(rec)
 			return
 		}
