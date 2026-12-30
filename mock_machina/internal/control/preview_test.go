@@ -3,6 +3,8 @@ package control_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/demola234/tiny-tools/mock_machina/internal/server"
 )
 
 const templatedYAML = `get:
@@ -44,4 +46,25 @@ func TestPreview(t *testing.T) {
 	if !strings.Contains(frag, "GET /users/u_7 · seed 7") || !strings.Contains(frag, "u_7") {
 		t.Errorf("fragment:\n%s", frag)
 	}
+}
+
+func TestRouteTraffic(t *testing.T) {
+	t.Parallel()
+
+	f := newFixtureWith(t, "", map[string]string{"routes/users.yaml": templatedYAML + "list:\n  route: GET /users\n  states:\n    ok: {}\n"})
+	f.api.Publish(serverRequest("GET", "/users/u_1", "users.get", "ok"))
+	f.api.Publish(serverRequest("GET", "/users", "users.list", "ok"))
+	page := f.raw(t, "GET", "/__mockmachina/ui/routes/users.get", "", nil).Body.String()
+	i := strings.Index(page, `data-route="users.get" data-cap="20">`)
+	if i < 0 {
+		t.Fatalf("no traffic list:\n%s", page)
+	}
+	list := page[i : strings.Index(page[i:], "</ol>")+i]
+	if !strings.Contains(list, `<code class="path">/users/u_1</code>`) || strings.Contains(list, `<code class="path">/users</code>`) {
+		t.Errorf("route traffic:\n%s", list)
+	}
+}
+
+func serverRequest(method, path, route, state string) server.Request {
+	return server.Request{Method: method, Path: path, Route: route, State: state, Status: 200}
 }

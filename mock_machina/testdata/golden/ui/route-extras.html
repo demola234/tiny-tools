@@ -118,6 +118,9 @@
 </ul>
 <p class="note">Sent after the mock answers. Each attempt shows up in Traffic under Webhooks.</p>
 <p class="note">One request can ask for this state without pinning it: <code>X-Mock-State: full</code> or <code>?__state=full</code>.</p>
+<h3 class="section">Traffic for this route</h3>
+<ol class="traffic route-traffic" sse-swap="request" hx-swap="afterbegin" data-route="users.list" data-cap="20"></ol>
+<p class="empty traffic-empty">No requests for this route yet.</p>
 <h3 class="section">Try it</h3>
 <pre class="try" data-copy><code>curl http://127.0.0.1:4001/users</code></pre>
 </section>

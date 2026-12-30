@@ -131,6 +131,9 @@
 </dl>
 <pre class="body"><code>{&#34;id&#34;:&#34;u_1&#34;}</code></pre>
 <p class="note">One request can ask for this state without pinning it: <code>X-Mock-State: found</code> or <code>?__state=found</code>.</p>
+<h3 class="section">Traffic for this route</h3>
+<ol class="traffic route-traffic" sse-swap="request" hx-swap="afterbegin" data-route="users.get" data-cap="20"></ol>
+<p class="empty traffic-empty">No requests for this route yet.</p>
 <h3 class="section">Try it</h3>
 <pre class="try" data-copy><code>curl http://127.0.0.1:4001/users/{id}</code></pre>
 </section>
