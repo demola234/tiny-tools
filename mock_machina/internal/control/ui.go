@@ -34,6 +34,14 @@ var funcs = template.FuncMap{
 		}
 		return template.HTML(`<svg class="icon" aria-hidden="true"><use href="#i-` + name + `"></use></svg>`) //nolint:gosec // the name is checked above and comes from our templates
 	},
+	// hostOf is a URL's host and port, for short labels; anything else is
+	// returned as it is.
+	"hostOf": func(raw string) string {
+		if u, err := url.Parse(raw); err == nil && u.Host != "" {
+			return u.Host
+		}
+		return raw
+	},
 }
 
 var iconName = regexp.MustCompile(`^[a-z0-9-]+$`)

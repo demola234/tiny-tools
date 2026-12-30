@@ -60,7 +60,7 @@
 </details>
 {{- end}}
 <button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K">{{icon "search"}}<span class="search-label">Search or jump to…</span><kbd>⌘K</kbd></button>
-<span class="pill"><code>{{.Host}}</code>{{with .GRPC}} · gRPC <code>{{.}}</code>{{end}}</span>
+<span class="pill host-pill"><code>{{.Host}}</code>{{with .GRPC}} · gRPC <code>{{.}}</code>{{end}}</span>
 <label class="pill network-pick">Network <select name="network" hx-post="{{.Base}}network" hx-trigger="change" hx-swap="none" aria-label="Network profile">
 {{- $n := .Network}}
 {{- range .Networks}}
@@ -68,7 +68,7 @@
 {{- end}}
 </select></label>
 {{- with .Proxy}}
-<span class="pill">Real backend <code>{{.}}</code></span>
+<span class="pill" title="Real backend: {{.}}">Backend <code>{{hostOf .}}</code></span>
 {{- end}}
 {{- if .Hosted}}
 <span class="pill" title="Files come from a deployed commit; the dashboard doesn't change them">hosted</span>

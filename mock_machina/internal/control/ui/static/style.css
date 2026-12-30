@@ -253,8 +253,12 @@ button.cover:hover, button.cover:focus-visible { border-color: var(--accent); co
   .coverage .chips { grid-column: 1 / -1; }
 }
 
-.search { display: inline-flex; align-items: center; gap: 8px; min-width: 240px; padding: 3px 6px 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); font: inherit; cursor: pointer; }
+.search { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 140px; min-width: 140px; max-width: 240px; padding: 3px 6px 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); font: inherit; cursor: pointer; }
 .search:hover { color: var(--fg); }
+.search-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The address is in the browser's address bar too, so it goes first when
+   the top bar runs out of room. */
+@media (max-width: 1200px) { .topbar .host-pill { display: none; } }
 kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--sunken); font: 11px var(--mono); }
 .palette { width: min(560px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg); }
 .palette::backdrop { background: rgb(0 0 0 / 0.45); }
