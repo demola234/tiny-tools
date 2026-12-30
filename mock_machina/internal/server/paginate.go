@@ -54,7 +54,7 @@ func decodeObject(data []byte) (object, bool) {
 		if dec.Decode(&val) != nil {
 			return nil, false
 		}
-		obj = append(obj, field{key, val})
+		obj = append(obj, field{key, compact(val)})
 	}
 	return obj, true
 }
@@ -107,6 +107,16 @@ func encodeArray(items []json.RawMessage) []byte {
 	return b.Bytes()
 }
 
+// compact drops the spacing a body file's JSON was written with, so a page
+// reads the same whether its items came from the file or were copied.
+func compact(raw json.RawMessage) json.RawMessage {
+	var b bytes.Buffer
+	if json.Compact(&b, raw) != nil {
+		return raw
+	}
+	return b.Bytes()
+}
+
 func isArray(raw json.RawMessage) bool {
 	trimmed := bytes.TrimLeft(raw, " \t\r\n")
 	return len(trimmed) > 0 && trimmed[0] == '['
@@ -148,6 +158,9 @@ func decodeList(data []byte) ([]json.RawMessage, object, string, bool) {
 	var list []json.RawMessage
 	if json.Unmarshal(data, &list) != nil {
 		return nil, nil, "", false
+	}
+	for i := range list {
+		list[i] = compact(list[i])
 	}
 	return list, nil, "", true
 }

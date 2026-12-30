@@ -3,7 +3,8 @@ owners: { backend: [ademola], frontend: [ada] }
 
 list:
   route: GET /products
-  summary: The catalog, a page at a time
+  summary: The catalog, a page at a time; 30 requests a minute
+  rateLimit: { limit: 30, per: 1m, state: too_many }
   request:
     query: { page: { type: integer, minimum: 1 } }
   responses:
@@ -23,6 +24,9 @@ list:
     server_error:
       status: 500
       body: { error: something went wrong }
+    too_many:
+      status: 429
+      body: { error: slow down; try again in a minute }
 
 get:
   route: GET /products/{id}

@@ -3,7 +3,8 @@ owners: { backend: [ademola], frontend: [ada] }
 
 list:
   route: GET /orders
-  summary: Your orders; needs an Authorization header
+  summary: Your orders, 5 a page; needs an Authorization header
+  paginate: { style: cursor, size: 5, total: 23 }
   responses:
     200: OrderList
     default: Error
@@ -67,3 +68,24 @@ track:
     not_found:
       status: 404
       body: { error: order not found }
+
+invoice:
+  route: GET /orders/{id}/invoice.pdf
+  summary: The order's invoice as a PDF; o_404 has none
+  examples: { id: o_1001 }
+  download: invoice-{{ path.id }}.pdf
+  rules:
+    - when: { path.id: o_404 }
+      state: not_found
+  states:
+    ready:
+      body: invoice.pdf
+    slow_download:
+      body: invoice.pdf
+      speed: 20KB/s
+    cut_off:
+      body: invoice.pdf
+      fault: { type: truncated, at: 70% }
+    not_found:
+      status: 404
+      body: { error: no invoice for this order yet }
