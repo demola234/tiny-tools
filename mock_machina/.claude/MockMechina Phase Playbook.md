@@ -2309,7 +2309,7 @@ Turn what the real backend actually answers into states, so a contract fills its
 | # | Task | Done when | Status |
 | --- | --- | --- | --- |
 | 1 | This section | Decisions accepted | Done |
-| 2 | `internal/scrub`: swap personal data in JSON and text bodies and headers, reporting each swap | Table tests for every kind, nested and in arrays; same seed, same fakes; nothing else changes | Planned |
+| 2 | `internal/scrub`: swap personal data in JSON and text bodies and headers, reporting each swap | Table tests for every kind, nested and in arrays; same seed, same fakes; nothing else changes | Done; no seed needed: fakes are numbered in the order values are found, and the same value always gets the same fake within a recording (`user1@example.com`, `+1 555 0101`, the test card `4242424242424242`, a fake JWT, `tok_fake_…`, `secret_N`). JSON keeps its key order; swaps report the JSON path. Cards need the Luhn check; UUIDs, IP addresses, dates and JSON numbers are left alone. Credential headers are dropped |
 | 3 | Recorder: capture proxied answers while on, scrubbed, in a ring of 50; `POST`/`DELETE recording`, `GET recordings` | Raw values never stored; the ring drops the oldest | Planned |
 | 4 | Save as state and New route from a recording (`POST /__mockmachina/recordings/{n}/save`) | The state lints clean and serves the recorded answer | Planned |
 | 5 | Traffic: Record button, recordings panel with what was swapped, the Save dialog | Golden; a save writes a one-state diff | Planned |

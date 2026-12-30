@@ -26,6 +26,7 @@ var allowed = map[string][]string{
 	},
 	"internal/control":  {"internal/clock", "internal/config", "internal/docs", "internal/importer", "internal/model", "internal/openapi", "internal/schema", "internal/server", "internal/suggest"},
 	"internal/importer": {"internal/config", "internal/openapi"},
+	"internal/scrub":    {},
 	"internal/diff":     {"internal/model"},
 	"internal/gitfs":    {},
 	"internal/live":     {"internal/diff", "internal/model"},
