@@ -119,6 +119,11 @@
   document.addEventListener("htmx:sseOpen", function () { connection = "live"; showConnection(); });
   document.addEventListener("htmx:sseError", function () { connection = "disconnected"; showConnection(); });
   document.addEventListener("htmx:afterSwap", function (event) {
+    var editor = byId("editor");
+    if (event.target.id === "editor-body" && editor && !editor.open && event.target.childElementCount) {
+      document.querySelectorAll("dialog[open]").forEach(function (d) { d.close(); });
+      editor.showModal();
+    }
     showConnection();
     showPause();
     if (event.target.id === "palette-results") selectLink(paletteLinks(), 0);
@@ -185,8 +190,39 @@
     while (cap > 0 && list.children.length > cap) list.lastElementChild.remove();
   });
 
+  // A page the browser keeps in its back/forward cache would keep its live
+  // stream open, and browsers allow six connections per host: a few pages
+  // later every request queues. Close the stream on the way out, and reload
+  // a page brought back from the cache so it's current and live again.
+  window.addEventListener("pagehide", function () {
+    var data = document.body && document.body["htmx-internal-data"];
+    var source = data && data.sseEventSource;
+    if (source) source.close();
+  });
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) location.reload();
+  });
+
+  var toastTimer = 0;
+  document.addEventListener("toast", function (event) {
+    var el = byId("toast");
+    if (!el) return;
+    el.textContent = event.detail && event.detail.value ? event.detail.value : String(event.detail || "");
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 6000);
+  });
+
+  document.addEventListener("editorDone", function () {
+    var editor = byId("editor");
+    if (editor) editor.close();
+  });
+
   document.addEventListener("click", function (event) {
     var target = event.target;
+    if (target.closest("[data-close-editor]")) byId("editor").close();
+    var menu = target.closest(".new-menu");
+    document.querySelectorAll(".new-menu[open]").forEach(function (m) { if (m !== menu || target.closest(".new-menu-items")) m.open = false; });
     if (target.closest("#nav-drawer a")) {
       byId("nav-drawer").close();
     }

@@ -1,0 +1,250 @@
+{{define "edit-error"}}<div class="editor-head"><h2>Can't edit this</h2><form method="dialog"><button class="icon-button" aria-label="Close">{{icon "x"}}</button></form></div>
+<p class="error" role="alert">{{.}}</p>{{end}}
+
+{{define "edit-problems"}}{{with .}}<ul class="problems" role="alert">
+{{- range .}}
+<li>{{.}}</li>
+{{- end}}
+</ul>{{else}}<p class="meta ok-note">{{icon "check"}}Looks good. Nothing is saved until you press Save.</p>{{end}}{{end}}
+
+{{define "edit-state"}}<div class="editor-head">
+<h2><span class="method m-{{.Method}}">{{.Method}}</span> <code>{{.Path}}</code> · {{.State}}</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Saved to <code>{{.File}}</code>, one key at a time, so the rest of the file doesn't change. Only fields you change are written.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}routes/{{.Route}}/states/{{.State}}" hx-target="#editor-body" hx-swap="innerHTML">
+<input type="hidden" name="hash" value="{{.Hash}}">
+<div class="edit-row">
+<label>Status <input name="status" inputmode="numeric" value="{{.Status}}" placeholder="200"></label>
+<label>Latency <input name="latency" value="{{.Latency}}" placeholder="300ms"></label>
+<label>Jitter <input name="jitter" value="{{.Jitter}}" placeholder="50ms"></label>
+<label>Fault <select name="fault">
+{{- $fault := .Fault}}
+{{- range .Faults}}
+<option value="{{.}}"{{if eq . $fault}} selected{{end}}>{{if .}}{{.}}{{else}}none{{end}}</option>
+{{- end}}
+</select></label>
+</div>
+<label>Headers, one per line <textarea name="headers" rows="3" spellcheck="false" placeholder="Cache-Control: no-store">{{.Headers}}</textarea></label>
+{{- if .BodyEditable}}
+<label>Body (JSON){{with .BodyNote}} <span class="meta">{{.}}</span>{{end}} <textarea name="body" rows="10" spellcheck="false">{{.Body}}</textarea></label>
+{{- else}}
+<p class="note">Body: {{.BodyNote}}.</p>
+{{- end}}
+<div class="edit-check" hx-post="{{.Base}}routes/{{.Route}}/states/{{.State}}/check" hx-trigger="input from:closest form delay:300ms" hx-include="closest form" hx-target="this" hx-swap="innerHTML" aria-live="polite">
+{{- template "edit-problems" .Problems}}
+</div>
+<div class="edit-actions">
+<button type="submit" class="button primary">{{icon "check"}}Save</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>{{end}}
+
+{{define "state-fields"}}<div class="edit-row">
+<label>Status <input name="status" inputmode="numeric" value="{{.Status}}" placeholder="200"></label>
+<label>Latency <input name="latency" value="{{.Latency}}" placeholder="300ms"></label>
+<label>Jitter <input name="jitter" value="{{.Jitter}}" placeholder="50ms"></label>
+<label>Fault <select name="fault">
+{{- $fault := .Fault}}
+{{- range .Faults}}
+<option value="{{.}}"{{if eq . $fault}} selected{{end}}>{{if .}}{{.}}{{else}}none{{end}}</option>
+{{- end}}
+</select></label>
+</div>
+<label>Headers, one per line <textarea name="headers" rows="2" spellcheck="false" placeholder="Cache-Control: no-store">{{.Headers}}</textarea></label>
+<label>Body (JSON) <textarea name="body" rows="6" spellcheck="false" placeholder="{&#34;id&#34;: 1}">{{.Body}}</textarea></label>{{end}}
+
+{{define "new-actions"}}<div class="edit-check" hx-post="{{.Base}}new/{{.Kind}}/check" hx-trigger="input from:closest form delay:300ms, change from:closest form" hx-include="closest form" hx-target="this" hx-swap="innerHTML" aria-live="polite">
+{{- template "edit-problems" .Problems}}
+</div>
+<div class="edit-actions">
+<button type="submit" class="button primary">{{icon "plus"}}Create</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>{{end}}
+
+{{define "new-route"}}<div class="editor-head">
+<h2>New route</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Added to <code>routes/&lt;resource&gt;.yaml</code>, like <code>mockmachina add</code>, and linted before it's written.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}new/route" hx-target="#editor-body" hx-swap="innerHTML">
+<div class="edit-row">
+<label>Method <select name="method">
+{{- $method := .Method}}
+{{- range .Methods}}
+<option{{if eq . $method}} selected{{end}}>{{.}}</option>
+{{- end}}
+</select></label>
+<label class="wide">Path <input name="path" value="{{.Path}}" placeholder="/users/{id}" required></label>
+</div>
+<div class="edit-row">
+<label>Name <input name="name" value="{{.Name}}" placeholder="from the path"></label>
+<label class="wide">Summary <input name="summary" value="{{.Summary}}" placeholder="What it does, one line"></label>
+</div>
+<label>First state <input name="state" value="{{.State}}" required pattern="[a-z][a-z0-9_]*"></label>
+{{- template "state-fields" .}}
+{{- template "new-actions" .}}
+</form>{{end}}
+
+{{define "new-state"}}<div class="editor-head">
+<h2>New state</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Added after the route's last state, and linted before it's written.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}new/state" hx-target="#editor-body" hx-swap="innerHTML">
+<div class="edit-row">
+<label class="wide">Route <select name="route" required>
+<option value="">Pick a route</option>
+{{- range .Routes}}
+<option value="{{.ID}}"{{if .Selected}} selected{{end}}>{{.Label}} · {{.ID}}</option>
+{{- end}}
+</select></label>
+<label>Name <input name="state" value="{{.State}}" required pattern="[a-z][a-z0-9_]*"></label>
+</div>
+{{- template "state-fields" .}}
+{{- template "new-actions" .}}
+</form>{{end}}
+
+{{define "route-details"}}<div class="editor-head">
+<h2><span class="method m-{{.Method}}">{{.Method}}</span> <code>{{.Path}}</code> · details</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Saved to <code>{{.File}}</code>, one key at a time.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}routes/{{.Route}}/details" hx-target="#editor-body" hx-swap="innerHTML">
+<input type="hidden" name="hash" value="{{.Hash}}">
+<label>Summary <input name="summary" value="{{.Summary}}" placeholder="What it does, one line"></label>
+<div class="edit-row">
+<label>Contract status <select name="status">
+<option value=""{{if not .Status}} selected{{end}}>none (counts as draft)</option>
+{{- $status := .Status}}
+{{- range .Statuses}}
+<option{{if eq . $status}} selected{{end}}>{{.}}</option>
+{{- end}}
+</select></label>
+<label>Active state <select name="active">
+{{- $active := .Active}}
+{{- range .States}}
+<option{{if eq . $active}} selected{{end}}>{{.}}</option>
+{{- end}}
+</select></label>
+</div>
+{{- if .RulesSet}}
+<p class="note">This route picks its state by its mode, so the active state is only the fallback.</p>
+{{- end}}
+<div class="edit-row">
+<label>Backend owners <input name="backend" value="{{.Backend}}" placeholder="@tunde, @zainab"></label>
+<label>Frontend owners <input name="frontend" value="{{.Frontend}}" placeholder="@ada"></label>
+</div>
+<div class="edit-check" hx-post="{{.Base}}routes/{{.Route}}/details/check" hx-trigger="input from:closest form delay:300ms, change from:closest form" hx-include="closest form" hx-target="this" hx-swap="innerHTML" aria-live="polite">
+{{- template "edit-problems" .Problems}}
+</div>
+<div class="edit-actions">
+<button type="submit" class="button primary">{{icon "check"}}Save</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>
+<details class="danger-zone">
+<summary>Delete this route</summary>
+<form class="edit-form" hx-post="{{.Base}}routes/{{.Route}}/delete" hx-target="#editor-body" hx-swap="innerHTML">
+<input type="hidden" name="hash" value="{{.Hash}}">
+<p class="meta">Removes <code>{{.Route}}</code> and its states from <code>{{.File}}</code>. Body files stay; your files are in git.</p>
+<button type="submit" class="button danger">{{icon "trash-2"}}Delete {{.Route}}</button>
+</form>
+</details>{{end}}
+
+{{define "delete-state"}}<div class="editor-head">
+<h2>Delete {{.State}}?</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close">{{icon "x"}}</button></form>
+</div>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+{{- if .Last}}
+<p class="note">{{.State}} is the only state of {{.Route}}, and a route needs one. Delete the route instead, from its details.</p>
+{{- else}}
+<form class="edit-form" hx-post="{{.Base}}routes/{{.Route}}/states/{{.State}}/delete" hx-target="#editor-body" hx-swap="innerHTML">
+<input type="hidden" name="hash" value="{{.Hash}}">
+<p class="meta">Removes {{.State}} from <code>{{.File}}</code>, with the comment lines just above it.</p>
+{{- if .IsActive}}
+<label>{{.State}} is the active state. Which one takes over? <select name="active" required>
+{{- range .Others}}
+<option>{{.}}</option>
+{{- end}}
+</select></label>
+{{- end}}
+<div class="edit-actions">
+<button type="submit" class="button danger">{{icon "trash-2"}}Delete {{.State}}</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>
+{{- end}}{{end}}
+
+{{define "edit-item"}}<div class="editor-head">
+<h2>{{.Collection}} · <code>{{.ID}}</code></h2>
+<form method="dialog"><button class="icon-button" aria-label="Close without saving">{{icon "x"}}</button></form>
+</div>
+<p class="meta">Replaces the item in memory, as <code>PUT</code> on the collection's route would. <code>{{.IDField}}</code> stays <code>{{.ID}}</code>, and <code>data/</code> doesn't change; reset puts the seed back.</p>
+{{- with .Error}}
+<p class="error" role="alert">{{.}}</p>
+{{- end}}
+<form class="edit-form" hx-post="{{.Base}}data/{{.Collection}}/{{.ID}}" hx-target="#editor-body" hx-swap="innerHTML">
+<label>Item (JSON) <textarea name="item" rows="12" spellcheck="false">{{.Body}}</textarea></label>
+<div class="edit-actions">
+<button type="submit" class="button primary">{{icon "check"}}Save</button>
+<button type="button" class="button" data-close-editor>Cancel</button>
+</div>
+</form>{{end}}
+
+{{define "import-export"}}<div class="editor-head">
+<h2>Import and export</h2>
+<form method="dialog"><button class="icon-button" aria-label="Close">{{icon "x"}}</button></form>
+</div>
+<section class="ie-section">
+<h3 class="section">Export</h3>
+<p class="meta">The routes as they are now, built from your files.</p>
+<p class="ie-links"><a class="button" href="/__mockmachina/openapi.yaml" download>{{icon "arrow-up-right"}}OpenAPI 3.1</a> <a class="button" href="/__mockmachina/postman.json" download>{{icon "arrow-up-right"}}Postman collection</a> <a class="button" href="/__mockmachina/postman-environment.json" download>{{icon "arrow-up-right"}}Postman environment</a></p>
+</section>
+<section class="ie-section">
+<h3 class="section">Import</h3>
+{{- if .Hosted}}
+<p class="note">This mock is hosted, so its files come from a deployed commit. Import in the repository with <code>mockmachina import</code>.</p>
+{{- else}}
+<p class="meta">An OpenAPI, Swagger or Postman file, read as <code>mockmachina import</code> reads it: new routes are added, routes the spec changes are updated, states you wrote stay. Preview first; nothing is written until you press Import.</p>
+<form class="edit-form" hx-post="{{.Base}}import" hx-encoding="multipart/form-data" hx-target="#import-report" hx-swap="innerHTML">
+<input type="file" name="spec" accept=".yaml,.yml,.json" required>
+<div class="edit-actions">
+<button type="submit" class="button">{{icon "search"}}Preview</button>
+<button type="submit" class="button primary" name="apply" value="1">{{icon "plus"}}Import</button>
+</div>
+</form>
+<div id="import-report" aria-live="polite"></div>
+{{- end}}
+</section>{{end}}
+
+{{define "import-report"}}{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{- with .Report}}
+<p class="meta">{{if $.Applied}}Imported{{else}}Would import{{end}} {{.Format}} <strong>{{.Title}}</strong> from <code>{{$.Name}}</code>: {{.Routes}} routes, {{.States}} states ({{.FromExamples}} from examples, {{.Generated}} generated from schemas), {{.Schemas}} schemas.</p>
+<ul class="import-report">
+{{- range .Renamed}}<li>{{.}}</li>{{end}}
+{{- range .Added}}<li>add <code>{{.}}</code></li>{{end}}
+{{- range .Updated}}<li>update <code>{{.}}</code></li>{{end}}
+{{- range .NewStates}}<li>add state <code>{{.}}</code></li>{{end}}
+{{- with .NotInSpec}}<li>not in the spec, kept: {{range $i, $id := .}}{{if $i}}, {{end}}<code>{{$id}}</code>{{end}}</li>{{end}}
+{{- if .UpToDate}}<li>already up to date</li>{{end}}
+{{- range .Files}}<li>{{if $.Applied}}wrote{{else}}would write{{end}} <code>{{.}}</code></li>{{end}}
+{{- range .Notes}}<li class="meta">note: {{.}}</li>{{end}}
+</ul>
+{{- if $.Applied}}<p class="notice" role="status">Done. The mock picks the new files up on its next reload; run <code>mockmachina lint</code> to check them.</p>{{end}}
+{{- end}}{{end}}

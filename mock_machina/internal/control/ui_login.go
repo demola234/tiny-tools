@@ -34,7 +34,7 @@ func signedInPage(r *http.Request) bool {
 		return true
 	}
 	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-		(p == prefix+"docs" || strings.HasPrefix(p, prefix+"docs/") || p == prefix+"openapi.yaml")
+		(p == prefix+"docs" || strings.HasPrefix(p, prefix+"docs/") || p == prefix+"openapi.yaml" || p == prefix+"postman.json" || p == prefix+"postman-environment.json")
 }
 
 func (a *API) sessionCookie(r *http.Request) bool {

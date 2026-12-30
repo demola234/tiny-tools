@@ -1,0 +1,24 @@
+# Users, as the app sees them.
+list:
+  route: GET /users
+  summary: List every user
+  active: empty
+  status: agreed
+  owners: {backend: ['@tunde'], frontend: ['@ada']}
+  states:
+    # Two users.
+    full:
+      status: 200
+      body: [{ id: 1 }, { id: 2 }]
+
+    empty: { status: 204 }
+    slow:
+      latency: 2s
+      fault: { type: reset, rate: 0.5, after: 100ms }
+    draft:
+      generated: true
+      status: 418
+    big:
+      body: list.big.json
+
+ping: { route: GET /ping, states: { ok: {} } }

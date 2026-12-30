@@ -39,7 +39,7 @@ var funcs = template.FuncMap{
 var iconName = regexp.MustCompile(`^[a-z0-9-]+$`)
 
 func parsePages(names ...string) map[string]*template.Template {
-	layout := template.Must(template.New("").Funcs(funcs).ParseFS(uiFiles, "ui/layout.html", "ui/rows.html", "ui/icons.html"))
+	layout := template.Must(template.New("").Funcs(funcs).ParseFS(uiFiles, "ui/layout.html", "ui/rows.html", "ui/icons.html", "ui/edit.html"))
 	out := make(map[string]*template.Template, len(names))
 	for _, name := range names {
 		out[name] = template.Must(template.Must(layout.Clone()).ParseFS(uiFiles, "ui/"+name+".html"))
@@ -71,6 +71,8 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("GET "+uiPrefix+"data/{name}", a.dataView)
 	a.mux.HandleFunc("POST "+uiPrefix+"data/{name}/{id}/delete", a.deleteFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"data/{name}/add", a.addFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"data/{name}/{id}/edit", a.editItemForm)
+	a.mux.HandleFunc("POST "+uiPrefix+"data/{name}/{id}", a.saveItemFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"reset", a.resetFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"scenarios", a.scenariosPage)
 	a.mux.HandleFunc("GET "+uiPrefix+"coverage", a.coveragePage)
@@ -78,6 +80,7 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("POST "+uiPrefix+"coverage/next", a.coverageNextFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"palette", a.palette)
 	a.mux.HandleFunc("GET "+uiPrefix+"settings", a.settingsView)
+	a.mux.HandleFunc("POST "+uiPrefix+"settings", a.saveConfigFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"login", a.login)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios/{name}/apply", a.applyFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"scenarios", a.saveScenarioFromUI)
@@ -87,6 +90,23 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/pin", a.pinFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/unpin", a.unpinFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/default", a.defaultFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/states/{state}/edit", a.editStateForm)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}", a.saveStateFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}/check", a.checkStateFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/details", a.detailsDialog)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/details", a.saveDetails)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/details/check", a.checkDetails)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/delete", a.deleteRouteFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/states/{state}/delete", a.deleteStateDialog)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}/delete", a.deleteStateFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"import", a.importDialog)
+	a.mux.HandleFunc("POST "+uiPrefix+"import", a.importFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"new/route", a.newRouteForm)
+	a.mux.HandleFunc("POST "+uiPrefix+"new/route", a.saveNewRoute)
+	a.mux.HandleFunc("POST "+uiPrefix+"new/route/check", a.checkNewRoute)
+	a.mux.HandleFunc("GET "+uiPrefix+"new/state", a.newStateForm)
+	a.mux.HandleFunc("POST "+uiPrefix+"new/state", a.saveNewState)
+	a.mux.HandleFunc("POST "+uiPrefix+"new/state/check", a.checkNewState)
 }
 
 func guardUI(w http.ResponseWriter, req *http.Request) bool {

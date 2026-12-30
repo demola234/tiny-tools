@@ -1,0 +1,25 @@
+# Users, as the app sees them.
+list:
+  route: GET /users
+  summary: List users
+  active: full   # the happy path
+  states:
+    # Two users.
+    full:
+      status: 201
+      body: [{ id: 1 }, { id: 2 }]
+      latency: {base: 120ms, jitter: 30ms}
+      headers: {Cache-Control: no-store}
+
+    empty:
+      status: 204
+      latency: 1s
+    slow:
+      fault: {type: timeout, rate: 0.5, after: 100ms}
+    draft:
+      status: 410
+      body: {error: gone}
+    big:
+      body: list.big.json
+
+ping: { route: GET /ping, states: { ok: {} } }

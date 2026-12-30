@@ -308,6 +308,24 @@ func (a *API) addItem(name string, body []byte) (json.RawMessage, *failure) {
 	}
 }
 
+// updateItem replaces an item, as PUT on the collection's CRUD route does.
+// Memory only, never data/.
+func (a *API) updateItem(name, id string, body []byte) (json.RawMessage, *failure) {
+	c, f := a.lookupCollection(name)
+	if f != nil {
+		return nil, f
+	}
+	item, err := a.opts.Memory.UpdateItem(c.cfg, id, body)
+	switch {
+	case err == nil:
+		return item, nil
+	case errors.Is(err, server.ErrUnknownItem):
+		return nil, &failure{http.StatusNotFound, problem{Error: "unknown_item", Collection: c.cfg.Collection, ID: id}}
+	default:
+		return nil, &failure{http.StatusBadRequest, problem{Error: "invalid_body", Collection: c.cfg.Collection, Detail: "send one JSON object, like {\"sku\": \"TEE\"}"}}
+	}
+}
+
 func (a *API) removeItem(name, id string) *failure {
 	c, f := a.lookupCollection(name)
 	if f != nil {

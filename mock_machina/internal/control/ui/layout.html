@@ -39,6 +39,7 @@
 <ul class="side-tools">
 <li><button type="button" data-dialog="palette" aria-keyshortcuts="/"><span class="with-icon">{{icon "search"}}Search</span><kbd>/</kbd></button></li>
 <li><button type="button" data-dialog="shortcuts" aria-keyshortcuts="?"><span class="with-icon">{{icon "keyboard"}}Shortcuts</span><kbd>?</kbd></button></li>
+<li><button type="button" hx-get="{{.Base}}import" hx-target="#editor-body" hx-swap="innerHTML"><span class="with-icon">{{icon "book-open"}}Import / Export</span></button></li>
 <li><a href="{{.Base}}settings"{{if eq .Title "Settings"}} aria-current="page"{{end}}><span class="with-icon">{{icon "settings"}}Settings</span></a></li>
 <li><a href="{{.Docs}}" target="_blank" rel="noopener"><span class="with-icon">{{icon "book-open"}}API docs</span>{{icon "arrow-up-right"}}</a></li>
 </ul>
@@ -48,6 +49,16 @@
 <header class="topbar">
 <button type="button" class="icon-button nav-open" id="nav-open" aria-label="Open navigation" aria-controls="nav-drawer" aria-haspopup="dialog">{{icon "menu"}}</button>
 <span class="crumb"><span class="crumb-project">{{.Name}}</span><span class="crumb-sep" aria-hidden="true">/</span>{{.Title}}</span>
+{{- if not .Hosted}}
+<details class="new-menu">
+<summary class="button primary">{{icon "plus"}}New</summary>
+<div class="new-menu-items" role="menu">
+<button type="button" role="menuitem" hx-get="{{.Base}}new/route" hx-target="#editor-body" hx-swap="innerHTML">{{icon "list"}}New route</button>
+<button type="button" role="menuitem" hx-get="{{.Base}}new/state" hx-target="#editor-body" hx-swap="innerHTML">{{icon "layers"}}New state</button>
+<button type="button" role="menuitem" hx-get="{{.Base}}import" hx-target="#editor-body" hx-swap="innerHTML">{{icon "book-open"}}Import a spec</button>
+</div>
+</details>
+{{- end}}
 <button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K">{{icon "search"}}<span class="search-label">Search or jump to…</span><kbd>⌘K</kbd></button>
 <span class="pill"><code>{{.Host}}</code>{{with .GRPC}} · gRPC <code>{{.}}</code>{{end}}</span>
 {{- with .Proxy}}
@@ -63,6 +74,10 @@
 </main>
 </div>
 </div>
+<p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+<dialog id="editor" class="editor" aria-label="Edit">
+<div id="editor-body"></div>
+</dialog>
 <dialog id="nav-drawer" class="drawer" aria-label="Navigation">
 <form method="dialog" class="drawer-head"><button class="icon-button" aria-label="Close navigation">{{icon "x"}}</button></form>
 <div id="nav-drawer-body"></div>

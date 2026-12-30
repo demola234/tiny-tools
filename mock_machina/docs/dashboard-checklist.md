@@ -42,5 +42,14 @@ Open `http://localhost:4001/__mockmachina/ui/` and work through the list in each
 | 27 | At phone width: no sideways scrolling on any view; the menu opens the drawer with focus inside, Esc and a link close it, and a route's details come before the list | ✓ | | |
 | 28 | With reduce motion set in the system, rows, dialogs and buttons don't animate | ✓ | | |
 | 29 | From another device, signed in: the API docs and `/__mockmachina/openapi.yaml` open |  | | |
+| 30 | Edit a state: status and latency save, the file's diff is only those lines, and the next `curl` gets the change | | | |
+| 31 | The edit dialog checks as you type: a bad latency shows an error, a good one says "Looks good"; a save with an error writes nothing | | | |
+| 32 | Changing the file in your editor while the dialog is open makes Save say "changed on disk since you opened it" | | | |
+| 33 | New route and New state (from the New menu and from the pane) write lint-clean files the mock serves | | | |
+| 34 | Edit details changes the summary, status and owners; deleting a state asks for a successor when it's active; deleting a route removes it, and its file when it was the last one | | | |
+| 35 | Data: Edit on a row changes the item for `curl localhost:4001/cart/items`, keeping its id | | | |
+| 36 | Settings: saving the proxy changes one line of `config.yaml`, and requests that match no route go to the new backend | | | |
+| 37 | Import / Export: Preview lists what a spec would add and writes nothing; Import writes it; the three Export links download | | | |
+| 38 | With `--hosted`, none of the editing buttons, the New menu or the config form appear | | | |
 
 The ✓ marks in the Chrome column are from headless Chrome driven over the DevTools protocol on 2026-12-23, in light and dark at 1280 pixels and with rows 27 and 28 at 390 pixels, except row 18, which is from 2026-10-15. Row 16 needs a person: the run covered the palette, shortcuts, dialogs, chips and the drawer by keyboard, not every row. Safari and Firefox haven't been run.

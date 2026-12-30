@@ -14,7 +14,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/demola234/tiny-tools/mock_machina/internal/config"
-	"github.com/demola234/tiny-tools/mock_machina/internal/openapi"
+	"github.com/demola234/tiny-tools/mock_machina/internal/importer"
 	"github.com/demola234/tiny-tools/mock_machina/internal/tui"
 )
 
@@ -67,41 +67,41 @@ func runImport(out io.Writer, file, dir string, dryRun bool) error {
 	if err != nil {
 		return fmt.Errorf("can't read %s: %w", file, err)
 	}
-	res, err := openapi.Import(data)
-	if err != nil {
-		return fmt.Errorf("%s %w", filepath.Base(file), err)
-	}
-	examples, generated := 0, 0
-	states := 0
-	for _, r := range res.Routes {
-		for _, ns := range r.States {
-			states++
-			switch {
-			case ns.State.Body.Generate:
-				generated++
-			case len(ns.State.Body.Data) > 0:
-				examples++
-			}
-		}
-	}
-	label := res.Version
-	if !strings.HasPrefix(label, "Swagger") && !strings.HasPrefix(label, "Postman") {
-		label = "OpenAPI " + label
+	rep, err := importer.Import(dir, data, file, dryRun)
+	if err != nil && rep.Format == "" {
+		return err
 	}
 	_, _ = fmt.Fprintf(out, "read %s %q: %s, %s (%d from examples, %d generated from schemas), %s\n",
-		label, res.Title, plural(len(res.Routes), "route"), plural(states, "state"), examples, generated, plural(len(res.Schemas), "schema"))
+		rep.Format, rep.Title, plural(rep.Routes, "route"), plural(rep.States, "state"), rep.FromExamples, rep.Generated, plural(rep.Schemas, "schema"))
+	if err != nil {
+		return err
+	}
+	for _, l := range rep.Renamed {
+		_, _ = fmt.Fprintln(out, l)
+	}
+	for _, id := range rep.Added {
+		_, _ = fmt.Fprintf(out, "added %s\n", id)
+	}
+	for _, id := range rep.Updated {
+		_, _ = fmt.Fprintf(out, "updated %s\n", id)
+	}
+	for _, id := range rep.NewStates {
+		_, _ = fmt.Fprintf(out, "added state %s\n", id)
+	}
+	if len(rep.NotInSpec) > 0 {
+		_, _ = fmt.Fprintf(out, "not in the spec, kept: %s\n", strings.Join(rep.NotInSpec, ", "))
+	}
+	if rep.UpToDate() {
+		_, _ = fmt.Fprintln(out, "already up to date")
+	}
 	verb := "wrote"
 	if dryRun {
 		verb = "would write"
 	}
-	files, err := writeImport(out, dir, file, res, dryRun)
-	if err != nil {
-		return err
-	}
-	for _, f := range files {
+	for _, f := range rep.Files {
 		_, _ = fmt.Fprintf(out, "%s %s\n", verb, f)
 	}
-	for _, n := range res.Notes {
+	for _, n := range rep.Notes {
 		_, _ = fmt.Fprintf(out, "note: %s\n", n)
 	}
 	if !dryRun {
@@ -117,39 +117,7 @@ func plural(n int, noun string) string {
 	return fmt.Sprintf("%d %ss", n, noun)
 }
 
-func writeImport(out io.Writer, dir, file string, res *openapi.Result, dryRun bool) ([]string, error) {
-	if _, err := os.Stat(filepath.Join(dir, "routes")); err != nil {
-		if dryRun {
-			return config.ContractFiles(res.Routes, res.Schemas)
-		}
-		return config.WriteContract(dir, res.Routes, res.Schemas)
-	}
-	renameClashes(out, dir, file, res)
-	rep, err := config.MergeContract(dir, res.Routes, res.Schemas, dryRun)
-	if err != nil {
-		return nil, err
-	}
-	for _, id := range rep.Added {
-		_, _ = fmt.Fprintf(out, "added %s\n", id)
-	}
-	for _, id := range rep.Updated {
-		_, _ = fmt.Fprintf(out, "updated %s\n", id)
-	}
-	for _, id := range rep.NewStates {
-		_, _ = fmt.Fprintf(out, "added state %s\n", id)
-	}
-	if len(rep.NotInSpec) > 0 {
-		_, _ = fmt.Fprintf(out, "not in the spec, kept: %s\n", strings.Join(rep.NotInSpec, ", "))
-	}
-	if len(rep.Files) == 0 {
-		_, _ = fmt.Fprintln(out, "already up to date")
-	}
-	return rep.Files, nil
-}
-
 var (
-	notWord   = regexp.MustCompile(`[^A-Za-z0-9]+`)
-	versionly = regexp.MustCompile(`^(v?\d.*)$`)
 	specStart = regexp.MustCompile(`(?m)^\s*(openapi|swagger)\s*:|"(openapi|swagger)"\s*:|schema\.getpostman\.com`)
 	skipDirs  = []string{"node_modules", "vendor", "build", "dist", "Pods", config.DirName}
 )
@@ -160,20 +128,7 @@ const (
 	specMaxBytes    = 20 << 20
 )
 
-func schemaPrefix(file string) string {
-	base := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
-	var b strings.Builder
-	for _, w := range notWord.Split(base, -1) {
-		if w == "" || versionly.MatchString(w) {
-			continue
-		}
-		b.WriteString(strings.ToUpper(w[:1]) + w[1:])
-	}
-	if b.Len() == 0 {
-		return "Imported"
-	}
-	return b.String()
-}
+func schemaPrefix(file string) string { return importer.SchemaPrefix(file) }
 
 func findSpecs(root string) []string {
 	var found []string
@@ -213,36 +168,6 @@ func isSpec(path string, d fs.DirEntry) bool {
 	head := make([]byte, specPeekBytes)
 	n, _ := io.ReadFull(f, head)
 	return specStart.Match(head[:n])
-}
-
-func renameClashes(out io.Writer, dir, file string, res *openapi.Result) {
-	proj, _, err := config.Load(dir)
-	if err != nil {
-		return
-	}
-	owner := map[string]string{}
-	for _, s := range proj.Schemas {
-		owner[s.Name] = s.Src.File
-	}
-	imported := map[string]bool{}
-	for _, s := range res.Schemas {
-		imported[s.Name] = true
-	}
-	prefix := schemaPrefix(file)
-	to := map[string]string{}
-	for _, s := range res.Schemas {
-		taken, ok := owner[s.Name]
-		if !ok || taken == s.Src.File {
-			continue
-		}
-		name := prefix + s.Name
-		for n := 2; (owner[name] != "" && owner[name] != s.Src.File) || imported[name]; n++ {
-			name = fmt.Sprintf("%s%s%d", prefix, s.Name, n)
-		}
-		to[s.Name] = name
-		_, _ = fmt.Fprintf(out, "renamed schema %s → %s (%s already has %s)\n", s.Name, name, taken, s.Name)
-	}
-	res.RenameSchemas(to)
 }
 
 func specsHere() []string {

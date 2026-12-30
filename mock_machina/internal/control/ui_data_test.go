@@ -123,3 +123,31 @@ func TestCollections_Post(t *testing.T) {
 		t.Errorf("unknown collection = %d %v", code, got)
 	}
 }
+
+func TestUIData_EditItem(t *testing.T) {
+	t.Parallel()
+
+	f := dataFixture(t)
+	body := f.raw(t, "GET", "/__mockmachina/ui/data/cart/c_1/edit", "", nil).Body.String()
+	if !strings.Contains(body, "&#34;sku&#34;: &#34;TEE&#34;") || !strings.Contains(body, `hx-post="/__mockmachina/ui/data/cart/c_1"`) {
+		t.Fatalf("item form:\n%s", body)
+	}
+	rec := f.raw(t, "POST", "/__mockmachina/ui/data/cart/c_1", "item="+url.QueryEscape(`{"id":"changed","sku":"HAT","qty":3}`), htmx)
+	if rec.Header().Get("HX-Redirect") != "/__mockmachina/ui/data/cart" {
+		t.Fatalf("save item:\n%s", rec.Body)
+	}
+	rec = httptest.NewRecorder()
+	f.mock.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), "GET", "/cart/c_1", nil))
+	if got := rec.Body.String(); !strings.Contains(got, `"id":"c_1"`) || !strings.Contains(got, `"sku":"HAT"`) || strings.Contains(got, "TEE") {
+		t.Errorf("GET /cart/c_1 after edit = %s; want HAT with its own id", got)
+	}
+	if body := f.raw(t, "POST", "/__mockmachina/ui/data/cart/c_1", "item="+url.QueryEscape(`[1]`), htmx).Body.String(); !strings.Contains(body, "send one JSON object") {
+		t.Errorf("bad JSON:\n%s", body)
+	}
+	if code, got := f.call(t, "PUT", "/__mockmachina/collections/cart/c_1", `{"sku":"SOCK"}`, nil); code != 200 || got["sku"] != "SOCK" || got["id"] != "c_1" {
+		t.Errorf("PUT item = %d %v", code, got)
+	}
+	if code, got := f.call(t, "PUT", "/__mockmachina/collections/cart/nope", `{"sku":"SOCK"}`, nil); code != 404 || got["error"] != "unknown_item" {
+		t.Errorf("PUT unknown item = %d %v", code, got)
+	}
+}

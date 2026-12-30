@@ -1,0 +1,15 @@
+# Users, as the app sees them.
+list:
+  route: GET /users
+  summary: List users
+  active: empty
+  states:
+
+    empty: { status: 204 }
+    slow:
+      latency: 2s
+      fault: { type: reset, rate: 0.5, after: 100ms }
+    big:
+      body: list.big.json
+
+ping: { route: GET /ping, states: { ok: {} } }

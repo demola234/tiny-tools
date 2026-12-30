@@ -13,6 +13,8 @@ import (
 // Swagger UI's own script, but under the control API's access rules.
 func (a *API) mountDocs() {
 	a.mux.HandleFunc("GET "+prefix+"healthz", a.healthz)
+	a.mux.HandleFunc("GET "+prefix+"postman.json", a.postman(false))
+	a.mux.HandleFunc("GET "+prefix+"postman-environment.json", a.postman(true))
 	a.mux.HandleFunc("GET "+prefix+"metrics", func(w http.ResponseWriter, _ *http.Request) {
 		a.metrics.write(w, len(a.project.Load().Routes))
 	})

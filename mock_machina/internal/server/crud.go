@@ -245,10 +245,15 @@ func (x *exchange) update(c *collection, i int) crudResult {
 	if bad != nil {
 		return *bad
 	}
-	idField := x.rt.CRUD.IDField
+	return itemResult(http.StatusOK, c.replace(x.rt.CRUD.IDField, i, body, x.req.Method == http.MethodPatch))
+}
+
+// replace puts body in place of item i: whole, as PUT does, or merged into
+// it, as PATCH does. The id stays the item's own. The caller holds c.mu.
+func (c *collection) replace(idField string, i int, body *item, patch bool) *item {
 	current := c.items[i]
 	next := body
-	if x.req.Method == http.MethodPatch {
+	if patch {
 		next = &item{keys: slices.Clone(current.keys), values: maps.Clone(current.values)}
 		for _, k := range body.keys {
 			if k != idField {
@@ -261,7 +266,7 @@ func (x *exchange) update(c *collection, i int) crudResult {
 	}
 	next.values[idField] = current.values[idField]
 	c.items[i] = next
-	return itemResult(http.StatusOK, next)
+	return next
 }
 
 func itemResult(status int, it *item) crudResult {
@@ -306,6 +311,29 @@ func (m *Memory) AddItem(cfg *model.CRUD, body []byte) (json.RawMessage, error) 
 	}
 	var b bytes.Buffer
 	it.encode(&b)
+	return b.Bytes(), nil
+}
+
+// ErrUnknownItem is returned by UpdateItem for an id the collection doesn't
+// have.
+var ErrUnknownItem = errors.New("no item with that id")
+
+// UpdateItem replaces an item, as PUT on its CRUD route does: the id stays
+// the item's own. It changes memory only, never the seed file.
+func (m *Memory) UpdateItem(cfg *model.CRUD, id string, body []byte) (json.RawMessage, error) {
+	it, err := decodeItem(body)
+	if err != nil {
+		return nil, err
+	}
+	c := m.collection(cfg.Collection, cfg.Data, cfg.IDField)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	i := c.find(cfg.IDField, id)
+	if i < 0 {
+		return nil, ErrUnknownItem
+	}
+	var b bytes.Buffer
+	c.replace(cfg.IDField, i, it, false).encode(&b)
 	return b.Bytes(), nil
 }
 
