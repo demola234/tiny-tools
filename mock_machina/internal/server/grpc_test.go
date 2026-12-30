@@ -213,3 +213,26 @@ func TestGRPC_UnknownMethod(t *testing.T) {
 }
 
 var _ = model.MethodGRPC
+
+func TestGRPC_NetworkProfiles(t *testing.T) {
+	t.Parallel()
+
+	f := grpcServer(t)
+	call := func(profile string) (server.Request, error) {
+		ctx := metadata.AppendToOutgoingContext(t.Context(), "x-mock-network", profile)
+		_, err := f.getOrder(ctx, t, "o_1")
+		return <-f.got, err
+	}
+	r, err := call("offline")
+	if st, _ := status.FromError(err); st.Code() != codes.Unavailable || r.Problem != server.ProblemNetworkDropped || r.GRPCCode != "UNAVAILABLE" {
+		t.Errorf("offline = %v, report %+v", err, r)
+	}
+	r, err = call("3g")
+	if st, _ := status.FromError(err); st.Code() != codes.InvalidArgument || r.Problem != server.ProblemUnknownNetwork {
+		t.Errorf("unknown profile = %v, report %+v", err, r)
+	}
+	r, err = call("slow")
+	if err != nil || r.Network != model.NetworkSlow || r.GRPCCode != "OK" {
+		t.Errorf("slow = %v, report %+v", err, r)
+	}
+}
