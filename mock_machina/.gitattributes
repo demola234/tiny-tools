@@ -1,5 +1,0 @@
-* text=auto eol=lf
-*.go text eol=lf
-*.json text eol=lf
-testdata/** text eol=lf
-testdata/**/crlf-* text eol=crlf
