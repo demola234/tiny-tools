@@ -62,5 +62,9 @@ Open `http://localhost:4001/__mockmachina/ui/` and work through the list in each
 | 47 | Preview: a templated state's panel fills in the body; changing the seed changes the data; the call count doesn't move | | | |
 | 48 | Traffic for this route lists only that route's requests, and new ones appear without a reload | | | |
 | 49 | Live sessions: connecting to a WebSocket route lists the session and its messages within 2 seconds; closing it removes the session | | | |
+| 50 | With a backend set, Record real responses shows Stop recording and a toast; without one, the panel isn't there | | | |
+| 51 | A request to a proxied route appears in the panel within 2 seconds, with its route and what was swapped; the email in the backend's answer isn't in the recording | | | |
+| 52 | Save as state writes one new state with the scrubbed body (one-state git diff) that `lint` accepts, and the next request with that state gets it | | | |
+| 53 | A recording of a path no route covers saves as a new route with `{id}` in its path | | | |
 
 The ✓ marks in the Chrome column are from headless Chrome driven over the DevTools protocol on 2026-12-23, in light and dark at 1280 pixels and with rows 27 and 28 at 390 pixels, except row 18, which is from 2026-10-15. Row 16 needs a person: the run covered the palette, shortcuts, dialogs, chips and the drawer by keyboard, not every row. Safari and Firefox haven't been run.

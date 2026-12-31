@@ -13,5 +13,6 @@
 </nav>
 </div>
 </div>
+<div id="recordings">{{template "recordings" .Recordings}}</div>
 <ol id="traffic" class="traffic" sse-swap="request" hx-swap="afterbegin" data-cap="500">{{range .Rows}}{{template "row" .}}{{end}}</ol>
 <p class="empty traffic-empty">No requests yet. Point your app at the mock, or try <code>curl {{.Host}}</code>.</p>{{end}}

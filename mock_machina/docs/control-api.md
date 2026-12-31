@@ -39,6 +39,9 @@ A running mock answers a small HTTP API under `/__mockmachina/` on its own port.
 | `GET /__mockmachina/network`, `PUT /__mockmachina/network` | The [network profile](scenarios.md#bad-networks) for every request: `{"network": "slow"}` (`normal`, `slow`, `flaky`, `offline`) |
 | `GET /__mockmachina/routes/{id}/states/{state}/preview` | The state's headers and body with templates filled in from a sample request, `?seed=&locale=`; nothing is served or counted |
 | `GET /__mockmachina/sessions` | Open WebSocket and SSE connections and their last 20 messages, `?route=` for one route |
+| `POST /__mockmachina/recording`, `DELETE /__mockmachina/recording` | Start or stop [recording real responses](dashboard.md#recording-real-responses); 409 `no_backend` without a backend |
+| `GET /__mockmachina/recordings` | What's been recorded, newest first, already scrubbed, with `swaps` saying what was replaced |
+| `POST /__mockmachina/recordings/{n}/save` | Save recording `n` as a state of its route, or as a new route: `{"name": "recorded"}` (optional) |
 
 Route paths under `/__mockmachina/` are reserved; `lint` and `start` report one as a problem.
 

@@ -77,13 +77,14 @@ type filterTab struct {
 
 type trafficPage struct {
 	page
-	Filters []filterTab
-	Rows    []trafficRow
+	Filters    []filterTab
+	Rows       []trafficRow
+	Recordings recordingsPanel
 }
 
 func (a *API) trafficView(w http.ResponseWriter, req *http.Request) {
 	filter := req.FormValue("filter")
-	tp := trafficPage{page: a.page(req, "Traffic")}
+	tp := trafficPage{page: a.page(req, "Traffic"), Recordings: a.recordingsPanel()}
 	if filter != "" {
 		tp.Events += "?filter=" + filter
 	}
