@@ -253,8 +253,12 @@ button.cover:hover, button.cover:focus-visible { border-color: var(--accent); co
   .coverage .chips { grid-column: 1 / -1; }
 }
 
-.search { display: inline-flex; align-items: center; gap: 8px; min-width: 240px; padding: 3px 6px 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); font: inherit; cursor: pointer; }
+.search { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 140px; min-width: 140px; max-width: 240px; padding: 3px 6px 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); font: inherit; cursor: pointer; }
 .search:hover { color: var(--fg); }
+.search-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The address is in the browser's address bar too, so it goes first when
+   the top bar runs out of room. */
+@media (max-width: 1200px) { .topbar .host-pill { display: none; } }
 kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--sunken); font: 11px var(--mono); }
 .palette { width: min(560px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg); }
 .palette::backdrop { background: rgb(0 0 0 / 0.45); }
@@ -353,6 +357,27 @@ details.behaviors { border: 1px solid var(--line); border-radius: 8px; padding: 
 details.behaviors summary { cursor: pointer; font-weight: 600; }
 details.behaviors fieldset { border: 0; padding: 0; margin: 8px 0 0; }
 details.behaviors legend { font-size: 12px; color: var(--muted); padding: 0; margin-bottom: 4px; }
+
+.serve-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; }
+.serve-row .meta { flex-basis: 100%; margin: 0; }
+.seg { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.seg-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.seg .button { padding: 4px 10px; }
+
+.network-pick { display: inline-flex; align-items: center; gap: 6px; }
+.network-pick select { border: 0; background: transparent; color: inherit; font: inherit; padding: 0; }
+
+.preview { margin-top: 12px; }
+.preview summary { cursor: pointer; font-weight: 600; }
+.preview-form { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; font-size: 12px; color: var(--muted); }
+.preview-form label { display: inline-flex; align-items: center; gap: 6px; }
+.preview-form input { width: 9ch; }
+
+.session { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+.session summary { cursor: pointer; font-size: 13px; }
+.session-messages { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; }
+.session-messages li { display: flex; gap: 8px; padding: 2px 0; overflow-wrap: anywhere; }
+.session-messages .dir { flex: none; color: var(--muted); width: 5ch; }
 
 /* Motion. Everything that moves lives in this block, so people who ask for
    less motion get none; motion_test.go checks nothing escapes it (PL-2). */

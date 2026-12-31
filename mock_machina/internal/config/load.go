@@ -264,13 +264,13 @@ func (l *loader) metadata(f map[string]*yaml.Node, r *model.Route) {
 	}
 }
 
-var serveModes = []string{string(model.ServeMock), string(model.ServeProxy)}
+var serveModes = []string{string(model.ServeMock), string(model.ServeProxy), string(model.ServeAuto)}
 
 func (l *loader) serve(file string, v *yaml.Node) model.Serve {
 	if slices.Contains(serveModes, v.Value) {
 		return model.Serve(v.Value)
 	}
-	l.add(file, v.Line, "serve %q isn't valid (%s)", v.Value, closeMatchOr(v.Value, serveModes, "expected mock or proxy"))
+	l.add(file, v.Line, "serve %q isn't valid (%s)", v.Value, closeMatchOr(v.Value, serveModes, "expected mock, proxy or auto"))
 	return model.ServeMock
 }
 

@@ -177,7 +177,17 @@
     } catch (e) {}
   });
 
+  // A route's own traffic list takes only that route's rows from the stream.
+  var routeOf = /data-route="([^"]*)"/;
   document.addEventListener("htmx:sseBeforeMessage", function (event) {
+    var only = event.target.dataset && event.target.dataset.route;
+    if (only) {
+      var m = routeOf.exec((event.detail && event.detail.data) || "");
+      if (!m || m[1] !== only) {
+        event.preventDefault();
+        return;
+      }
+    }
     if (paused && event.target.id === "traffic") {
       event.preventDefault();
       missed++;

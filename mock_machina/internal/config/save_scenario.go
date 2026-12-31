@@ -24,6 +24,8 @@ type NewScenario struct {
 	Title       string
 	Description string
 	States      []model.ScenarioState
+	// Network is saved when it isn't normal.
+	Network model.Network
 }
 
 // SaveScenario writes scenarios/<name>.yaml under dir and returns its path
@@ -34,7 +36,10 @@ func SaveScenario(dir string, s NewScenario) (string, error) {
 	if !resourceName.MatchString(s.Name) {
 		return "", fmt.Errorf("%w: %q", ErrScenarioName, s.Name)
 	}
-	if len(s.States) == 0 {
+	if s.Network == model.NetworkNormal {
+		s.Network = ""
+	}
+	if len(s.States) == 0 && s.Network == "" {
 		return "", ErrScenarioEmpty
 	}
 	for _, field := range []string{s.Title, s.Description} {
@@ -83,11 +88,16 @@ func renderScenario(s NewScenario) ([]byte, error) {
 	if s.Description != "" {
 		root.Content = append(root.Content, str("description"), str(s.Description))
 	}
-	states := &yaml.Node{Kind: yaml.MappingNode}
-	for _, st := range s.States {
-		states.Content = append(states.Content, str(st.Route), str(st.State))
+	if len(s.States) > 0 {
+		states := &yaml.Node{Kind: yaml.MappingNode}
+		for _, st := range s.States {
+			states.Content = append(states.Content, str(st.Route), str(st.State))
+		}
+		root.Content = append(root.Content, str("states"), states)
 	}
-	root.Content = append(root.Content, str("states"), states)
+	if s.Network != "" {
+		root.Content = append(root.Content, str("network"), str(string(s.Network)))
+	}
 
 	var b bytes.Buffer
 	b.WriteString(schemaLine("scenario"))

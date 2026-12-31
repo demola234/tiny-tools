@@ -17,7 +17,7 @@ const (
 	scenarioExample = "states: { users.list: empty }"
 )
 
-var scenarioFields = []string{"title", "description", "states"}
+var scenarioFields = []string{"title", "description", "states", "network"}
 
 func (l *loader) scenarios(p *model.Project) []*model.Scenario {
 	entries, err := fs.ReadDir(l.fsys, scenariosDir)
@@ -68,7 +68,11 @@ func (l *loader) scenario(p *model.Project, file, name string) *model.Scenario {
 	if v := f["description"]; v != nil {
 		s.Description = l.oneLine(file, "description", v)
 	}
+	if v := f["network"]; v != nil {
+		s.Network = l.network(file, v)
+	}
 	switch v := f["states"]; {
+	case v == nil && s.Network != "":
 	case v == nil:
 		l.add(file, root.Line, "a scenario needs %q, like %s", "states", scenarioExample)
 	case v.Kind != yaml.MappingNode || len(v.Content) == 0:
@@ -110,4 +114,17 @@ func (l *loader) scenarioStates(p *model.Project, file string, v *yaml.Node) []m
 		out = append(out, model.ScenarioState{Route: id, State: val.Value})
 	}
 	return out
+}
+
+func (l *loader) network(file string, v *yaml.Node) model.Network {
+	n := model.Network(v.Value)
+	if n.Valid() {
+		return n
+	}
+	names := make([]string, 0, len(model.Networks()))
+	for _, x := range model.Networks() {
+		names = append(names, string(x))
+	}
+	l.add(file, v.Line, "network %q isn't valid (%s)", v.Value, closeMatchOr(v.Value, names, "networks: "+strings.Join(names, ", ")))
+	return ""
 }

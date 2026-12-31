@@ -25,6 +25,7 @@ type event struct {
 	Fault      string    `json:"fault,omitempty"`
 	Detail     string    `json:"detail,omitempty"`
 	Proxied    bool      `json:"proxied,omitempty"`
+	Network    string    `json:"network,omitempty"`
 	Webhook    bool      `json:"webhook,omitempty"`
 	DurationMS int64     `json:"duration_ms"`
 }
@@ -74,7 +75,7 @@ func (h *hub) publish(r server.Request) {
 		Time: h.clock.Now(), Method: r.Method, Path: r.Path, Status: r.Status, GRPCCode: r.GRPCCode,
 		Route: r.Route, State: r.State, Reason: string(r.Reason), Rule: r.Rule, Problem: string(r.Problem),
 		Suggestion: r.Suggestion, Fault: string(r.Fault), Detail: r.Detail, Proxied: r.Proxied, Webhook: r.Webhook,
-		DurationMS: r.Duration.Milliseconds(),
+		DurationMS: r.Duration.Milliseconds(), Network: string(r.Network),
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()

@@ -3,6 +3,7 @@ package control
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -52,7 +53,7 @@ func (a *API) configForm() configForm {
 }
 
 func (a *API) settingsView(w http.ResponseWriter, req *http.Request) {
-	render(w, "settings", http.StatusOK, settingsPage{page: a.page(req, "Settings"), Settings: a.settings, Config: a.configForm()})
+	render(w, "settings", http.StatusOK, settingsPage{page: a.page(req, "Settings"), Settings: a.settingsNow(), Config: a.configForm()})
 }
 
 // configEditFromForm sends only the fields that changed.
@@ -87,7 +88,7 @@ func (a *API) setConfig(e config.ConfigEdit, hash string, dryRun bool) (config.E
 }
 
 func (a *API) saveConfigFromUI(w http.ResponseWriter, req *http.Request) {
-	sp := settingsPage{page: a.page(req, "Settings"), Settings: a.settings, Config: a.configForm()}
+	sp := settingsPage{page: a.page(req, "Settings"), Settings: a.settingsNow(), Config: a.configForm()}
 	form := &sp.Config
 	form.Hash, form.Proxy, form.Seed, form.Locale = req.FormValue("hash"), req.FormValue("proxy"), req.FormValue("seed"), req.FormValue("locale")
 	e, err := configEditFromForm(req, a.project.Load().Config)
@@ -127,4 +128,21 @@ func (a *API) patchConfig(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, editedView{File: ed.File, Hash: ed.Hash})
+}
+
+// settingsNow is the settings start reported, plus what can change while
+// the mock runs.
+func (a *API) settingsNow() []Setting {
+	if len(a.settings) == 0 {
+		return nil
+	}
+	out := slices.Clone(a.settings)
+	n := a.opts.Memory.Network()
+	from := "the top bar, a scenario or PUT /__mockmachina/network; reset puts back normal"
+	for _, c := range networkChoices {
+		if c.Value == string(n) {
+			out = append(out, Setting{Name: "Network profile", Value: c.Label, From: from})
+		}
+	}
+	return out
 }

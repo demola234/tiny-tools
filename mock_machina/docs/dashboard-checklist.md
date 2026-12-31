@@ -56,5 +56,11 @@ Open `http://localhost:4001/__mockmachina/ui/` and work through the list in each
 | 41 | The route pane's behaviours line reads right for the storefront's `orders.list`, `products.list`, `orders.invoice` and `session.avatar` | | | |
 | 42 | Edit a state: a download speed of 20KB/s writes `speed: 20KB/s`, and `curl` of the invoice takes about 0.4 s | | | |
 | 43 | Upload checks appear only on POST, PUT, PATCH and CRUD routes; the avatar route refuses a GIF with 415 | | | |
+| 44 | Serve: with a backend set, Real backend sends the next request there (Traffic tags it "real backend"); Make default writes one `serve:` line; reset puts the file's setting back. Without one, only Mock is enabled | | | |
+| 45 | Network: Slow 3G from the top bar makes the next request take over 200ms and shows a toast; Offline drops requests while the dashboard keeps working; reset puts back Normal | | | |
+| 46 | Save current states with Flaky selected writes `network: flaky` into the scenario; applying it later selects Flaky | | | |
+| 47 | Preview: a templated state's panel fills in the body; changing the seed changes the data; the call count doesn't move | | | |
+| 48 | Traffic for this route lists only that route's requests, and new ones appear without a reload | | | |
+| 49 | Live sessions: connecting to a WebSocket route lists the session and its messages within 2 seconds; closing it removes the session | | | |
 
 The ✓ marks in the Chrome column are from headless Chrome driven over the DevTools protocol on 2026-12-23, in light and dark at 1280 pixels and with rows 27 and 28 at 390 pixels, except row 18, which is from 2026-10-15. Row 16 needs a person: the run covered the palette, shortcuts, dialogs, chips and the drawer by keyboard, not every row. Safari and Firefox haven't been run.

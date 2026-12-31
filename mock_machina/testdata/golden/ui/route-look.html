@@ -59,7 +59,13 @@
 </div>
 </details>
 <button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><span class="search-label">Search or jump to…</span><kbd>⌘K</kbd></button>
-<span class="pill"><code>127.0.0.1:4001</code></span>
+<span class="pill host-pill"><code>127.0.0.1:4001</code></span>
+<label class="pill network-pick">Network <select name="network" hx-post="/__mockmachina/ui/network" hx-trigger="change" hx-swap="none" aria-label="Network profile">
+<option value="normal" selected>Normal</option>
+<option value="slow">Slow 3G</option>
+<option value="flaky">Flaky</option>
+<option value="offline">Offline</option>
+</select></label>
 <span class="pill connection" id="connection" role="status">connecting</span>
 </header>
 <main id="view">
@@ -95,6 +101,15 @@
 <button type="button" class="button details-button" hx-get="/__mockmachina/ui/routes/users.get/details" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>Edit details</button>
 </header>
 <p class="meta"><code>users.get</code> · no calls since start or reset</p>
+<div class="serve-row">
+<form class="seg" role="group" aria-label="Serve users.get from" hx-post="/__mockmachina/ui/routes/users.get/serve" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter">
+<span class="seg-label">Serve</span>
+<button type="submit" class="button" name="serve" value="auto" aria-pressed="false" disabled>By status</button>
+<button type="submit" class="button" name="serve" value="mock" aria-pressed="true">Mock</button>
+<button type="submit" class="button" name="serve" value="proxy" aria-pressed="false" disabled>Real backend</button>
+</form>
+<p class="meta">Mocked. To send requests to a real backend, set proxy in config.yaml or start with --proxy.</p>
+</div>
 <h3 class="section split-heading">States<button type="button" class="link-button" hx-get="/__mockmachina/ui/new/state?route=users.get" hx-target="#editor-body" hx-swap="innerHTML"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>New state</button></h3>
 <nav class="chips" aria-label="States of users.get">
 <a href="/__mockmachina/ui/routes/users.get?state=found" hx-get="/__mockmachina/ui/routes/users.get?state=found" hx-target="#routes" hx-select="#routes" hx-swap="outerHTML" hx-include="#route-filter" hx-push-url="true" class="chip">found <span class="code">200</span></a>
@@ -112,6 +127,9 @@
 <dt>Status</dt><dd><code>404</code></dd>
 </dl>
 <p class="note">One request can ask for this state without pinning it: <code>X-Mock-State: missing</code> or <code>?__state=missing</code>.</p>
+<h3 class="section">Traffic for this route</h3>
+<ol class="traffic route-traffic" sse-swap="request" hx-swap="afterbegin" data-route="users.get" data-cap="20"></ol>
+<p class="empty traffic-empty">No requests for this route yet.</p>
 <h3 class="section">Try it</h3>
 <pre class="try" data-copy><code>curl http://127.0.0.1:4001/users/{id}</code></pre>
 </section>

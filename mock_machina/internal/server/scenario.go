@@ -78,3 +78,14 @@ func checkScenario(next http.Handler, opts Options) http.Handler {
 		report(Request{Method: req.Method, Path: req.URL.Path, Status: http.StatusBadRequest, Problem: ProblemUnknownScenario})
 	})
 }
+
+// scenarioNetworks maps each scenario that names a network to it.
+func scenarioNetworks(list []*model.Scenario) map[string]model.Network {
+	out := map[string]model.Network{}
+	for _, s := range list {
+		if s.Network != "" {
+			out[s.Name] = s.Network
+		}
+	}
+	return out
+}

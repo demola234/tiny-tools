@@ -17,7 +17,7 @@ There's nothing to install and nothing to configure. The page is part of the `mo
 | View | What it shows | What you can change |
 | --- | --- | --- |
 | Overview | Routes and pins, requests and errors since start or reset, states served, the applied scenario, the newest requests, routes by contract status | Show only errors in the newest requests; each card and status links to its view |
-| Routes | Every route by resource, with the state it's serving; one route's owners and call count, and for any of its states the response, the rules that pick it, its webhooks and a curl command that works | Look at any state, pin one, remove a pin, or make the pinned state the file's default; edit a state, add a route or a state, edit a route's details, delete a state or a route ([editing](#editing)) |
+| Routes | Every route by resource, with the state it's serving; one route's owners and call count, its latest requests as they happen, open WebSocket and SSE sessions with their messages, and for any of its states the response, a preview with templates filled in, the rules that pick it, its webhooks and a curl command that works | Look at any state, pin one, remove a pin, or make the pinned state the file's default; serve the route from the mock or the real backend; edit a state, add a route or a state, edit a route's details, delete a state or a route ([editing](#editing)) |
 | Traffic | Every request as it arrives: time, method, path, state, why that state, status and duration | Filter by errors, real backend or webhooks; pause; clear the view |
 | Data | Each CRUD collection, its endpoints and seed file, and its items as a table | Add, edit and delete items; reset data and counters |
 | Scenarios | Each scenario's routes and states, which one is applied, and commands to use it from a test | Apply a scenario; save the current pins as a new scenario |
@@ -25,7 +25,7 @@ There's nothing to install and nothing to configure. The page is part of the `mo
 | API docs | Swagger UI for the current routes, at `/__mockmachina/docs/`, and the OpenAPI file at `/__mockmachina/openapi.yaml` | Nothing; both follow your files as they change |
 | Settings | What the mock runs with (address, real backend, seed, locale, headers, validation, how the control token is set) and where each value came from | The dashboard's theme, and `config.yaml`'s proxy, seed and locale. Host and ports stay in the file, since moving needs a restart; the token's value is never shown |
 
-The top bar's **New** menu adds a route or a state, or opens **Import / Export**: preview and import an OpenAPI, Swagger or Postman file as `mockmachina import` would, or download the routes as OpenAPI or a Postman collection and environment.
+The top bar's **Network** selector makes every answer arrive [as on a slow, flaky or missing connection](scenarios.md#bad-networks), until you switch back or reset; **Save current states** keeps it in the scenario. Its **New** menu adds a route or a state, or opens **Import / Export**: preview and import an OpenAPI, Swagger or Postman file as `mockmachina import` would, or download the routes as OpenAPI or a Postman collection and environment.
 
 Rules, webhooks, streams, gRPC settings and schemas aren't editable here yet; they stay in your editor.
 
@@ -39,6 +39,10 @@ Rules, webhooks, streams, gRPC settings and schemas aren't editable here yet; th
 **Working through coverage.** Click a grey state on Coverage to pin it, then open that screen in your app; it turns green after the next request reaches it. "Serve next unseen" does the same for the first gap, taking routes in id order and then states in file order. "Copy QA checklist" gives the gaps as a Markdown list for an issue or a pull request.
 
 **Adding items.** "Add an item" on Data takes the JSON your app would POST, and follows the same rules: a missing id is filled in, and a duplicate id is refused. It changes memory only, never `data/`.
+
+**Serve.** HTTP routes have **By status**, **Mock** and **Real backend** under their owners. The choice lasts until you switch back, reset or stop the mock, like a pin; **Make … the default** writes `serve:` to the file. By status sends routes whose contract is `implemented` to the real backend. Without a backend (`proxy` in `config.yaml`, or `--proxy`) only Mock is offered.
+
+**Preview.** A state with `{{ }}` templates has **Preview with templates filled in** on its Response tab: the body as a request would get it, from a seed and a locale you can change. The same seed always gives the same data, and a preview doesn't count as a request.
 
 **Reset** removes every pin and the applied scenario, and clears call counts, variables, CRUD collections, the request history and coverage. The page reloads with everything back to how the mock started.
 

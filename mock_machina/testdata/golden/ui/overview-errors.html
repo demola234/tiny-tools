@@ -58,7 +58,13 @@
 </div>
 </details>
 <button type="button" class="search" id="palette-open" aria-keyshortcuts="Meta+K Control+K"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><span class="search-label">Search or jump to…</span><kbd>⌘K</kbd></button>
-<span class="pill"><code>127.0.0.1:4001</code></span>
+<span class="pill host-pill"><code>127.0.0.1:4001</code></span>
+<label class="pill network-pick">Network <select name="network" hx-post="/__mockmachina/ui/network" hx-trigger="change" hx-swap="none" aria-label="Network profile">
+<option value="normal" selected>Normal</option>
+<option value="slow">Slow 3G</option>
+<option value="flaky">Flaky</option>
+<option value="offline">Offline</option>
+</select></label>
 <span class="pill connection" id="connection" role="status">connecting</span>
 </header>
 <main id="view">
@@ -81,7 +87,7 @@
 <a href="/__mockmachina/ui/?filter=errors" aria-current="page" class="current">Errors</a>
 </nav>
 </div>
-<ol class="traffic compact" sse-swap="request" hx-swap="afterbegin" data-cap="8"><li class="row failed"><time>09:12:03</time><span class="method m-POST">POST</span><code class="path">https://hooks.example/paid</code><span class="why"><a href="/__mockmachina/ui/routes/users.list">full</a> <span class="tag">webhook</span></span><span class="status">500</span><span class="ms">0 ms</span></li><li class="row failed"><time>09:12:03</time><span class="method m-GET">GET</span><code class="path">/nope</code><span class="why"> <span class="tag">no route (closest: GET /users)</span></span><span class="status">404</span><span class="ms">0 ms</span></li></ol>
+<ol class="traffic compact" sse-swap="request" hx-swap="afterbegin" data-cap="8"><li class="row failed" data-route="users.list"><time>09:12:03</time><span class="method m-POST">POST</span><code class="path">https://hooks.example/paid</code><span class="why"><a href="/__mockmachina/ui/routes/users.list">full</a> <span class="tag">webhook</span></span><span class="status">500</span><span class="ms">0 ms</span></li><li class="row failed"><time>09:12:03</time><span class="method m-GET">GET</span><code class="path">/nope</code><span class="why"> <span class="tag">no route (closest: GET /users)</span></span><span class="status">404</span><span class="ms">0 ms</span></li></ol>
 <p class="empty traffic-empty">No requests yet. Point your app at <code>127.0.0.1:4001</code>.</p>
 <p class="more"><a href="/__mockmachina/ui/traffic">All traffic →</a></p>
 </section>

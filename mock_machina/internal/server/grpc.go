@@ -56,7 +56,7 @@ func NewGRPC(ctx context.Context, p *model.Project, opts Options) (*GRPCHandler,
 	if opts.Memory == nil {
 		opts.Memory = NewMemory()
 	}
-	opts.scenarios = indexScenarios(p.Scenarios)
+	opts.scenarios, opts.networks = indexScenarios(p.Scenarios), scenarioNetworks(p.Scenarios)
 	opts.webhooks = &http.Client{Transport: opts.Outbound.transport()}
 	h := &GRPCHandler{opts: opts, routes: map[string]*grpcRoute{}, registry: new(protoregistry.Files), services: map[string]grpc.ServiceInfo{}}
 	if len(p.Protos) == 0 {
@@ -180,12 +180,37 @@ func (h *GRPCHandler) serve(stream grpc.ServerStream, gr *grpcRoute, name string
 		report(Request{Method: string(model.MethodGRPC), Path: name, Route: gr.rt.ID, GRPCCode: "INVALID_ARGUMENT", Problem: ProblemUnknownScenario})
 		return status.Error(codes.InvalidArgument, h.opts.scenarios.unknownMessage(scenario))
 	}
+	net, err := h.grpcNetwork(ctx, req, gr, name, report)
+	if err != nil {
+		return err
+	}
 	x := &exchange{rt: gr.rt, opts: h.opts, req: req, call: h.opts.Memory.call(gr.rt.ID), withBody: true, report: report}
 	state, reason, rule := pickState(gr.rt, req, h.opts, x.call, x.facts)
-	rec := Request{Method: string(model.MethodGRPC), Path: name, Route: gr.rt.ID, State: state, Reason: reason, Rule: rule}
+	rec := Request{Method: string(model.MethodGRPC), Path: name, Route: gr.rt.ID, State: state, Reason: reason, Rule: rule, Network: net.shown()}
 	err = x.answerGRPC(ctx, stream, gr, state, &rec)
 	report(rec)
 	return err
+}
+
+// grpcNetwork applies the call's network profile (x-mock-network metadata,
+// the scenario's, or the mock-wide one). A dropped call answers UNAVAILABLE,
+// as a client sees when its connection goes; there's no speed cap.
+func (h *GRPCHandler) grpcNetwork(ctx context.Context, req *http.Request, gr *grpcRoute, name string, report func(Request)) (networkEffect, error) {
+	n, bad := h.opts.networkFor(req)
+	if bad != "" {
+		report(Request{Method: string(model.MethodGRPC), Path: name, Route: gr.rt.ID, GRPCCode: "INVALID_ARGUMENT", Problem: ProblemUnknownNetwork})
+		return networkEffect{}, status.Errorf(codes.InvalidArgument, "unknown network profile %q (normal, slow, flaky or offline)", bad)
+	}
+	e := h.opts.effect(n, gr.rt.ID)
+	if h.opts.Clock.Sleep(ctx, e.delay) != nil {
+		report(Request{Method: string(model.MethodGRPC), Path: name, Route: gr.rt.ID, GRPCCode: "CANCELLED", Problem: ProblemClientLeft, Network: e.shown()})
+		return networkEffect{}, status.FromContextError(ctx.Err()).Err()
+	}
+	if e.reset {
+		report(Request{Method: string(model.MethodGRPC), Path: name, Route: gr.rt.ID, GRPCCode: "UNAVAILABLE", Problem: ProblemNetworkDropped, Network: e.shown()})
+		return networkEffect{}, status.Error(codes.Unavailable, "dropped by the network profile")
+	}
+	return e, nil
 }
 
 func (x *exchange) answerGRPC(ctx context.Context, stream grpc.ServerStream, gr *grpcRoute, name string, rec *Request) error {

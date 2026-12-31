@@ -77,6 +77,8 @@ type stateDetail struct {
 	File        string
 	Body        string
 	BodyNote    string
+	// Templated is true when a preview would fill templates in.
+	Templated bool
 }
 
 type webhookView struct {
@@ -92,6 +94,10 @@ type routePane struct {
 	Tabs      []paneTab
 	Owners    *ownersView
 	Behaviors string
+	Serve     *serveBox
+	Traffic   []trafficRow
+	Streams   bool
+	Sessions  []sessionView
 	Calls     int
 	Webhooks  []webhookView
 	ID        string
@@ -205,7 +211,7 @@ func detail(r *model.Route, name string) stateDetail {
 	if !ok {
 		return stateDetail{}
 	}
-	d := stateDetail{Name: name, Status: chipCode(r, st), ContentType: st.Body.ContentType, File: st.Body.File}
+	d := stateDetail{Name: name, Status: chipCode(r, st), ContentType: st.Body.ContentType, File: st.Body.File, Templated: templated(st)}
 	if st.Latency > 0 {
 		d.Latency = st.Latency.String()
 		if st.Jitter > 0 {
@@ -304,7 +310,7 @@ func (a *API) pane(req *http.Request, r *model.Route) (*routePane, *failure) {
 	p := &routePane{
 		ID: r.ID, Method: string(r.Method), Path: r.Path, Operation: r.Operation, Summary: r.Summary,
 		Lifecycle: string(r.Status), Mode: string(r.Mode), Active: r.Active, Pinned: pinned, Try: tryIt(req, a.opts.Forwarded.Secure(req), a.project.Load(), r),
-		Owners: owners(r), Behaviors: behaviorSummary(r), Calls: a.opts.Memory.Calls(r.ID), Serving: serving,
+		Owners: owners(r), Behaviors: behaviorSummary(r), Serve: a.serveBoxFor(r), Traffic: a.routeTraffic(r.ID), Streams: streams(r), Sessions: a.sessionViews(r.ID), Calls: a.opts.Memory.Calls(r.ID), Serving: serving,
 	}
 	shown, f := shownState(r, req.FormValue("state"), cmp.Or(pinned, r.Active))
 	base := uiPrefix + "routes/" + r.ID + "?state="

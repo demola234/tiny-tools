@@ -72,7 +72,30 @@ type Serve string
 const (
 	ServeMock  Serve = "mock"
 	ServeProxy Serve = "proxy"
+	// ServeAuto sends a route to the real backend once its contract status
+	// is implemented, and mocks it before that.
+	ServeAuto Serve = "auto"
 )
+
+// ServeModes lists the values serve can take.
+func ServeModes() []Serve { return []Serve{ServeMock, ServeProxy, ServeAuto} }
+
+// FromBackend reports whether the route goes to the real backend under mode:
+// override when it's set, or the route's own serve.
+func (r *Route) FromBackend(override Serve) bool {
+	mode := r.Serve
+	if override != "" {
+		mode = override
+	}
+	switch mode {
+	case ServeProxy:
+		return true
+	case ServeAuto:
+		return r.Status.Effective() == StatusImplemented
+	case ServeMock:
+	}
+	return false
+}
 
 type CRUD struct {
 	Collection string

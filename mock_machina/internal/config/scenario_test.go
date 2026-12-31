@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -108,4 +109,19 @@ func problemStrings(probs config.Problems) []string {
 		got[i] = p.String()
 	}
 	return got
+}
+
+func TestLoadFS_ScenarioNetwork(t *testing.T) {
+	t.Parallel()
+
+	route := "list:\n  route: GET /users\n  states:\n    ok: {}\n"
+	p := loadClean(t, map[string]string{"routes/users.yaml": route, "scenarios/bad-day.yaml": "title: A bad day\nnetwork: flaky\n"})
+	s, _ := p.Scenario("bad-day")
+	if s == nil || s.Network != model.NetworkFlaky || len(s.States) != 0 {
+		t.Errorf("scenario = %+v", s)
+	}
+	_, probs := load(t, map[string]string{"routes/users.yaml": route, "scenarios/x.yaml": "network: 3g\nstates: { users.list: ok }\n"})
+	if got := probs.String(); !strings.Contains(got, `network "3g" isn't valid`) {
+		t.Errorf("problems: %s", got)
+	}
 }

@@ -34,6 +34,14 @@ var funcs = template.FuncMap{
 		}
 		return template.HTML(`<svg class="icon" aria-hidden="true"><use href="#i-` + name + `"></use></svg>`) //nolint:gosec // the name is checked above and comes from our templates
 	},
+	// hostOf is a URL's host and port, for short labels; anything else is
+	// returned as it is.
+	"hostOf": func(raw string) string {
+		if u, err := url.Parse(raw); err == nil && u.Host != "" {
+			return u.Host
+		}
+		return raw
+	},
 }
 
 var iconName = regexp.MustCompile(`^[a-z0-9-]+$`)
@@ -90,6 +98,11 @@ func (a *API) mountUI() {
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/pin", a.pinFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/unpin", a.unpinFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/default", a.defaultFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/serve", a.serveFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"network", a.networkFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/states/{state}/preview", a.previewFromUI)
+	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/sessions", a.sessionsFromUI)
+	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/serve/default", a.serveDefaultFromUI)
 	a.mux.HandleFunc("GET "+uiPrefix+"routes/{id}/states/{state}/edit", a.editStateForm)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}", a.saveStateFromUI)
 	a.mux.HandleFunc("POST "+uiPrefix+"routes/{id}/states/{state}/check", a.checkStateFromUI)
@@ -146,8 +159,11 @@ type page struct {
 	Host   string
 	GRPC   string
 	Proxy  string
-	Nav    []navItem
-	Groups []groupItem
+	// Network is the mock-wide profile, for the top bar's selector.
+	Network  string
+	Networks []networkChoice
+	Nav      []navItem
+	Groups   []groupItem
 }
 
 func (a *API) page(req *http.Request, title string) page {
@@ -158,7 +174,7 @@ func (a *API) page(req *http.Request, title string) page {
 		"", strconv.Itoa(len(p.Routes)), strconv.Itoa(total), strconv.Itoa(len(a.collectionViews())),
 		strconv.Itoa(len(p.Scenarios)), strconv.Itoa(a.coverageView().Percent) + "%",
 	}
-	pg := page{Hosted: a.opts.Hosted, Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: p.Config.Proxy}
+	pg := page{Hosted: a.opts.Hosted, Base: uiPrefix, Docs: prefix + "docs/", Self: currentPage(req), Events: uiPrefix + "events", Name: name, Title: title, Host: req.Host, GRPC: a.grpc, Proxy: a.backend(), Network: string(a.opts.Memory.Network()), Networks: networkChoices}
 	for i, v := range views {
 		heading := ""
 		if i == 0 || v.group != views[i-1].group {

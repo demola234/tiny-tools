@@ -95,9 +95,11 @@ func read(t *testing.T, c *websocket.Conn) string {
 	return string(data)
 }
 
+// readUntil reads until want arrives. The route also pushes ticks on a timer,
+// so on a busy machine many can queue ahead of it.
 func readUntil(t *testing.T, c *websocket.Conn, want string) {
 	t.Helper()
-	for range 20 {
+	for range 500 {
 		if read(t, c) == want {
 			return
 		}

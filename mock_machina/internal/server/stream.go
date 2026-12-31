@@ -180,7 +180,7 @@ func (x *exchange) serveSSE(ctx context.Context, w http.ResponseWriter, s *strea
 		return rc.Flush()
 	}
 	var n atomic.Int64
-	err := x.schedule(ctx, s, send, &n)
+	err := x.schedule(ctx, s, x.recorded(send), &n)
 	if errors.Is(err, errClosing) && s.close != nil && s.close.Drop {
 		hangUp(w, false)
 	}
@@ -197,9 +197,9 @@ func (x *exchange) serveWS(parent context.Context, w http.ResponseWriter, s *str
 	ctx, cancel := context.WithCancel(context.WithoutCancel(parent))
 	defer cancel()
 	var n atomic.Int64
-	send := func(ctx context.Context, data []byte) error {
+	send := x.recorded(func(ctx context.Context, data []byte) error {
 		return conn.Write(ctx, websocket.MessageText, data)
-	}
+	})
 	go x.answer(ctx, cancel, conn, s, send, &n)
 	err = x.schedule(ctx, s, send, &n)
 	switch {
@@ -222,6 +222,9 @@ func (x *exchange) answer(ctx context.Context, done context.CancelFunc, conn *we
 		_, data, err := conn.Read(ctx)
 		if err != nil {
 			return
+		}
+		if x.session != nil {
+			x.session.add(false, data)
 		}
 		msg := decodeMessage(data)
 		r, ok := firstReply(s.replies, msg)
@@ -279,9 +282,24 @@ func (x *exchange) open(ctx context.Context, w http.ResponseWriter, st *model.St
 		w.Header().Set(stateHeader, rec.State)
 		w.Header().Set(routeHeader, x.rt.ID)
 	}
+	x.session = x.opts.Memory.sessions.start(Session{
+		Route: x.rt.ID, State: rec.State, Kind: string(x.rt.Method), Client: x.opts.client(x.req), Opened: x.opts.Clock.Now(),
+	}, x.opts.Clock.Now)
+	defer x.session.close()
 	if x.rt.Method == model.MethodWS {
 		x.serveWS(ctx, w, s, rec)
 		return
 	}
 	x.serveSSE(ctx, w, s, rec)
+}
+
+// recorded wraps send so the session lists what the mock sends.
+func (x *exchange) recorded(send sender) sender {
+	return func(ctx context.Context, data []byte) error {
+		err := send(ctx, data)
+		if err == nil && x.session != nil {
+			x.session.add(true, data)
+		}
+		return err
+	}
 }
