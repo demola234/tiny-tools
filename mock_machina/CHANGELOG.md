@@ -2,7 +2,7 @@
 
 All notable changes to MockMachina are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Release tags are `mock_machina/vX.Y.Z`.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-31
 
 The running mock can be steered from the dashboard: where each route's answers come from, how bad the network is, and what's happening on each route right now. And what the real backend answers can become states, with personal data swapped for fakes first.
 
